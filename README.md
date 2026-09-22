@@ -4,7 +4,7 @@ HoneyAgent Windows 客户端，当前原型版本 0.5.1。Electron + React + Typ
 
 ## 启动与打包
 
-安装 Node.js 24 LTS，然后在本仓库根目录执行：
+安装 Node.js 24.20.0（自带 npm 11.19.0，与 CI 一致），然后在本仓库根目录执行：
 
 ```powershell
 npm ci
@@ -49,6 +49,5 @@ docs/               客户端决策与迁移记录
 
 ## 协作
 
-原型迁入分支：`feat/LiShiCheng-prototype`。保留仓库原始历史，不直接改写 main。功能通过分支和 PR 合入，提交前执行测试与构建。CI 当前验证单元测试和前端构建；桌面集成测试在 Windows 本机执行。
-
+原型迁入分支：`feat/LiShiCheng-prototype`。保留仓库原始历史，不直接改写 main。功能通过分支和 PR 合入，提交前执行测试与构建。CI 在 Ubuntu 和 Windows 上执行 `npm ci`、`npm test`、`npm run build`；桌面交互集成测试在 Windows 本机执行。
 
