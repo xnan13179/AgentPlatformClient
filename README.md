@@ -23,14 +23,6 @@ npm run package:win # 生成 release/HoneyAgent-0.5.1-Windows.exe
 
 首次安装需要下载 npm 依赖和 Electron；打包还可能下载 Windows 打包工具。安装包尚未签名。不要提交 node_modules、release、dist 或本机数据。
 
-## 四仓库边界
-
-| 仓库 | 职责 |
-| --- | --- |
-| AgentPlatformClient | Windows 桌面壳、客户端界面、客户端 API 适配与测试 |
-| AgentPlatformServer | 共用业务 API、身份权限、任务调度、工具执行与数据持久化 |
-| AgentPlatformBrowser | B/S 产品入口与浏览器集成 |
-| AgentPlatformDoc | 总体架构、需求、接口约定与团队协作规范 |
 
 本仓库 `apps/web` 是桌面渲染界面的开发/构建入口，并不代表已迁移或接管 AgentPlatformBrowser。`packages/workbench` 为可提取的 React 界面模块；后续与 B/S 团队协商版本化共享包，避免长期人工复制。`contracts` 是当前原型接口快照，不是第二套服务端定义，正式合同应由 AgentPlatformServer 导出并统一版本。
 
@@ -52,8 +44,6 @@ docs/               客户端决策与迁移记录
 
 - 支持 2D/3D 拓扑切换、自动布局、观测关系推导、部署预览、攻击链回放。
 - 支持自动/协作计划、暂停恢复、人工结果、复用结果和带原因跳过。
-- 桌面端可配置硅基流动模型；密钥保留在主进程内存，不写源码。
-- 执行计划可显式保存到兼容的开发 API；本仓库不包含服务端，请向服务端组获取地址及配置。
 - 当前扫描、部署、研判与计划执行仍为演示，未实现生产执行器；关闭客户端后不会继续执行本地演示任务。
 - 0.5.1 加入界面异常恢复，原始黑屏触发原因尚未确认，见 `docs/0.5.1-recovery.md`。
 
