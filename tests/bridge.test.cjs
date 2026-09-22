@@ -1,0 +1,14 @@
+const test=require('node:test');const assert=require('node:assert/strict');const vm=require('node:vm');const fs=require('node:fs');const path=require('node:path');const {pathToFileURL}=require('node:url');
+test('desktop bridge keeps key private, rejects foreign frames, streams and clears credentials',async()=>{
+ const handlers={},sent=[],calls=[];let window;const dir=path.resolve(__dirname,'../apps/desktop');
+ class Window {constructor(options){this.options=options;this.webContents={mainFrame:{url:pathToFileURL(path.resolve(dir,'../../dist/index.html')).href},setWindowOpenHandler:()=>{},on:()=>{},session:{setPermissionRequestHandler:()=>{}},isDestroyed:()=>false,send:(name,data)=>sent.push(data)};window=this;}loadFile(){}on(){}}
+ const electron={app:{whenReady:()=>Promise.resolve(),on:()=>{},quit:()=>{}},BrowserWindow:Window,ipcMain:{handle:(name,fn)=>handlers[name]=fn},Menu:{setApplicationMenu:()=>{}}};
+ const context={require:name=>name==='electron'?electron:name==='./protocol.cjs'?require('../apps/desktop/protocol.cjs'):require(name),__dirname:dir,AbortController,AbortSignal,setTimeout,clearTimeout,fetch:async(url,options)=>{calls.push({url,options});return {ok:true,body:(async function*(){yield Buffer.from('data: {"choices":[{"delta":{"content":"测试回复"}}]}\n\ndata: [DONE]\n')})()}}};
+ vm.runInNewContext(fs.readFileSync(path.join(dir,'main.cjs'),'utf8'),context);await Promise.resolve();
+ const event={sender:window.webContents,senderFrame:window.webContents.mainFrame};
+ assert.equal(window.options.webPreferences.nodeIntegration,false);assert.equal(window.options.webPreferences.contextIsolation,true);assert.equal(window.options.webPreferences.sandbox,true);
+ assert.throws(()=>handlers['ai:config']({sender:{},senderFrame:{}}),/未授权/);
+ const c=handlers['ai:configure'](event,{key:'test-key-not-real',model:'test/model'});assert.equal(c.configured,true);assert.equal('key' in c,false);
+ await handlers['ai:chat'](event,{id:'unit-1',messages:[{role:'user',content:'hello'}],context:''});assert.equal(calls[0].url,'https://api.siliconflow.cn/v1/chat/completions');assert.equal(calls[0].options.headers.Authorization,'Bearer test-key-not-real');assert.equal(sent[0].delta,'测试回复');assert.equal(sent.at(-1).done,true);assert.ok(!JSON.stringify(sent).includes('test-key'));
+ assert.equal(handlers['ai:clear'](event).configured,false);await assert.rejects(handlers['ai:chat'](event,{id:'unit-2',messages:[],context:''}),/配置/);
+});

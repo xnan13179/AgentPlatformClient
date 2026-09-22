@@ -1,0 +1,8 @@
+import {useState} from 'react';
+import type {ExecutionPlan} from '../../contracts/src/execution';
+import {ControlPlaneClient} from '../../api-client/src';
+export default function PlanSync({id,title,plan,onLoad}:{id:string;title:string;plan:ExecutionPlan;onLoad:(p:ExecutionPlan)=>void}){
+ const [url,setUrl]=useState('http://127.0.0.1:8000'),[token,setToken]=useState(''),[version,setVersion]=useState(0),[busy,setBusy]=useState(false),[status,setStatus]=useState('仅显式保存时发送当前计划与补充资料；开发服务不执行工具。');
+ async function sync(load:boolean){setBusy(true);try{const api=new ControlPlaneClient(url,token);const result=load?await api.load(id):await api.save(id,title,plan,version);if(result.plan.schemaVersion!==1||!Array.isArray(result.plan.steps)||result.plan.steps.length!==6)throw Error('服务端返回的计划格式不兼容。');setVersion(result.serverVersion);if(load)onLoad({...result.plan,status:result.plan.status==='running'?'paused':result.plan.status});setStatus((load?'已读取':'已保存')+'服务端版本 '+result.serverVersion+'。令牌仅保留到关闭此面板。')}catch(e){setStatus((e as Error).message)}finally{setBusy(false)}}
+ return <details className="plan-sync"><summary>共享服务端 · 开发联调</summary><p>当前只同步计划存档，任务执行仍在本机。协作身份、远程执行与 Agent 尚未接入。</p><label>服务地址<input value={url} onChange={e=>{setUrl(e.target.value);setVersion(0)}}/></label><label>开发访问令牌<input type="password" autoComplete="off" value={token} onChange={e=>setToken(e.target.value)}/></label><div><button disabled={busy||!token} onClick={()=>sync(false)}>保存计划到服务端</button><button disabled={busy||!token||plan.status==='running'} onClick={()=>sync(true)}>读取并替换本机计划</button></div><p role="status">{status}</p></details>
+}
