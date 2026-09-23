@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "HoneyAgent Control Plane",
-    "description": "M0/M1 development foundation: durable demo-plan storage; not a production task executor.",
-    "version": "0.5.0"
+    "title": "AgentPlatformServer",
+    "description": "Development C/S control plane with a durable demo executor; no real scanning or deployment.",
+    "version": "0.6.0"
   },
   "paths": {
     "/health": {
@@ -22,10 +22,50 @@
         }
       }
     },
-    "/api/v1/conversations": {
+    "/api/v1/worker": {
+      "get": {
+        "summary": "Worker",
+        "operationId": "worker_api_v1_worker_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkerStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runs": {
       "post": {
-        "summary": "Create Conversation",
-        "operationId": "create_conversation_api_v1_conversations_post",
+        "summary": "Create Run",
+        "operationId": "create_run_api_v1_runs_post",
         "parameters": [
           {
             "name": "authorization",
@@ -43,7 +83,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ConversationInput"
+                "$ref": "#/components/schemas/CreateRun"
               }
             }
           }
@@ -53,7 +93,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RunView"
+                }
               }
             }
           },
@@ -70,9 +112,19 @@
         }
       },
       "get": {
-        "summary": "Conversations",
-        "operationId": "conversations_api_v1_conversations_get",
+        "summary": "List Runs",
+        "operationId": "list_runs_api_v1_runs_get",
         "parameters": [
+          {
+            "name": "conversationId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversationid"
+            }
+          },
           {
             "name": "authorization",
             "in": "header",
@@ -89,7 +141,13 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RunView"
+                  },
+                  "title": "Response List Runs Api V1 Runs Get"
+                }
               }
             }
           },
@@ -106,10 +164,10 @@
         }
       }
     },
-    "/api/v1/conversations/{identifier}/plan": {
+    "/api/v1/runs/{identifier}": {
       "get": {
-        "summary": "Get Plan",
-        "operationId": "get_plan_api_v1_conversations__identifier__plan_get",
+        "summary": "Get Run",
+        "operationId": "get_run_api_v1_runs__identifier__get",
         "parameters": [
           {
             "name": "identifier",
@@ -137,7 +195,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RunView"
+                }
               }
             }
           },
@@ -152,10 +212,12 @@
             }
           }
         }
-      },
-      "put": {
-        "summary": "Save Plan",
-        "operationId": "save_plan_api_v1_conversations__identifier__plan_put",
+      }
+    },
+    "/api/v1/runs/{identifier}/commands": {
+      "post": {
+        "summary": "Command",
+        "operationId": "command_api_v1_runs__identifier__commands_post",
         "parameters": [
           {
             "name": "identifier",
@@ -183,7 +245,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SavePlan"
+                "$ref": "#/components/schemas/Command"
               }
             }
           }
@@ -193,7 +255,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CommandReply"
+                }
               }
             }
           },
@@ -210,60 +274,21 @@
         }
       }
     },
-    "/api/v1/events": {
+    "/api/v1/runs/{identifier}/events": {
       "get": {
         "summary": "Events",
-        "operationId": "events_api_v1_events_get",
+        "operationId": "events_api_v1_runs__identifier__events_get",
         "parameters": [
           {
-            "name": "after",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0,
-              "title": "After"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
+            "name": "identifier",
+            "in": "path",
+            "required": true,
             "schema": {
               "type": "string",
-              "default": "",
-              "title": "Authorization"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
+              "format": "uuid",
+              "title": "Identifier"
             }
           },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/events/stream": {
-      "get": {
-        "summary": "Stream",
-        "operationId": "stream_api_v1_events_stream_get",
-        "parameters": [
           {
             "name": "after",
             "in": "query",
@@ -283,6 +308,22 @@
               "type": "boolean",
               "default": true,
               "title": "Follow"
+            }
+          },
+          {
+            "name": "last-event-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
             }
           },
           {
@@ -321,27 +362,134 @@
   },
   "components": {
     "schemas": {
-      "ConversationInput": {
+      "Command": {
         "properties": {
-          "id": {
+          "requestId": {
             "type": "string",
             "format": "uuid",
-            "title": "Id"
+            "title": "Requestid"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expectedversion"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "pause",
+              "resume",
+              "cancel",
+              "configure",
+              "evidence"
+            ],
+            "title": "Action"
+          },
+          "stepId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stepid"
+          },
+          "choice": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "agent",
+                  "manual",
+                  "reuse",
+                  "skip"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Choice"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Reason",
+            "default": ""
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "requestId",
+          "expectedVersion",
+          "action"
+        ],
+        "title": "Command"
+      },
+      "CommandReply": {
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/RunView"
+          },
+          "appliedVersion": {
+            "type": "integer",
+            "title": "Appliedversion"
+          },
+          "replayed": {
+            "type": "boolean",
+            "title": "Replayed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run",
+          "appliedVersion",
+          "replayed"
+        ],
+        "title": "CommandReply"
+      },
+      "CreateRun": {
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Conversationid"
           },
           "title": {
             "type": "string",
             "maxLength": 100,
             "minLength": 1,
             "title": "Title"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/ExecutionPlan"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "id",
-          "title"
+          "conversationId",
+          "title",
+          "plan"
         ],
-        "title": "ConversationInput"
+        "title": "CreateRun"
       },
       "Evidence": {
         "properties": {
@@ -600,12 +748,30 @@
         ],
         "title": "PlanEvent"
       },
-      "SavePlan": {
+      "RunView": {
         "properties": {
-          "expectedVersion": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "conversationId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Conversationid"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "revision": {
             "type": "integer",
-            "minimum": 0.0,
-            "title": "Expectedversion"
+            "title": "Revision"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
           },
           "plan": {
             "$ref": "#/components/schemas/ExecutionPlan"
@@ -614,10 +780,14 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "expectedVersion",
+          "id",
+          "conversationId",
+          "title",
+          "revision",
+          "createdAt",
           "plan"
         ],
-        "title": "SavePlan"
+        "title": "RunView"
       },
       "Step": {
         "properties": {
@@ -745,6 +915,33 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WorkerStatus": {
+        "properties": {
+          "online": {
+            "type": "boolean",
+            "title": "Online"
+          },
+          "lastSeenAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastseenat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "online",
+          "lastSeenAt"
+        ],
+        "title": "WorkerStatus"
       }
     }
   }

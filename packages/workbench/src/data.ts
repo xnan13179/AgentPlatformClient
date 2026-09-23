@@ -1,5 +1,5 @@
-import core from './lib/network-core.mjs';
-import domain from './lib/domain.mjs';
+import core from '../../domain/network.mjs';
+import domain from '../../domain/deployment.mjs';
 import type {AttackEvent,Snapshot,Geometry,Asset,Edge,Template,Deployment} from './types';
 export const templates=domain.templates as Template[];
 export const deployable=(n:Asset|undefined)=>domain.deployable(n);
