@@ -14,3 +14,15 @@ test('draft allocation shares preflight rules and never mutates input assets',as
  assert.throws(()=>createDraft({...n,managed:false},'ssh',[],{id:'d',createdAt:'fixed'}),/不可部署/);
  assert.equal(instances.length,2);assert.deepEqual(n.ports,[22,2222]);
 });
+
+test('incremental topology waits for endpoints and keeps evidence identity as data grows',async()=>{
+ const {default:c}=await import('../packages/domain/network.mjs');
+ const a={id:'a',ip:'192.0.2.1'},b={id:'b',ip:'192.0.2.2'},d={id:'d',ip:'192.0.2.3'};
+ const link={local:'a',remote:'b',localPort:'Gi1',protocol:'LLDP',evidenceId:'batch/record',collector:'fixture'};
+ assert.equal(c.infer({version:1,assets:[a],neighbors:[link]}).edges.length,0);
+ const before=c.infer({version:1,assets:[a,b],neighbors:[link]});
+ const after=c.infer({version:1,assets:[a,b,d],neighbors:[{local:'d',remote:'a',localPort:'Gi2',protocol:'LLDP'},link]});
+ assert.equal(after.edges.find(e=>e.source==='a'&&e.target==='b').id,before.edges[0].id);
+ assert.equal(before.edges[0].evidence[0].ref,'batch/record');
+ assert.match(before.edges[0].evidence[0].source,/fixture/);
+});

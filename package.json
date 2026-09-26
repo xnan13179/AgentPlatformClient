@@ -1,6 +1,6 @@
 {
   "name": "honeyagent",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "HoneyAgent Windows client - AgentPlatformClient",
   "author": "HoneyAgent",
@@ -15,7 +15,9 @@
     "preview": "vite preview --config apps/web/vite.config.mjs",
     "postinstall": "node scripts/install-electron.cjs",
     "test:desktop": "electron tests/desktop-plan.cjs",
-    "test:server": "electron tests/server-run-desktop.cjs"
+    "test:server": "electron tests/server-run-desktop.cjs",
+    "test:collection": "electron tests/collection-desktop.cjs",
+    "test:settings": "node tests/settings-runner.cjs"
   },
   "dependencies": {
     "react": "19.3.0",

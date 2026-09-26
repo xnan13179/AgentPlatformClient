@@ -46,15 +46,20 @@ export class RunClient {
     }});
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
-      const detail = typeof data.detail === 'string' ? data.detail : '';
+      const detail = typeof data.detail === 'string' ? data.detail : Array.isArray(data.detail) ? data.detail.slice(0,3).map(e=>(Array.isArray(e.loc)?e.loc.filter(k=>k!=='body').join('.')+': ':'')+(typeof e.msg==='string'?e.msg:'字段无效')).join('；') : '';
       throw new ApiError(response.status === 401 ? '访问令牌无效。' : detail || '服务端请求失败：HTTP ' + response.status, response.status);
     }
     return response;
   }
   async worker() { return (await this.request('/api/v1/worker')).json(); }
+  async previewCollection(body) { return (await this.request('/api/v1/collections/preview', {method:'POST',body:JSON.stringify(body)})).json(); }
+  async createCollection(body) { return (await this.request('/api/v1/collections', {method:'POST',body:JSON.stringify(body)})).json(); }
   async list(conversationId) { return (await this.request('/api/v1/runs?conversationId=' + encodeURIComponent(conversationId))).json(); }
   async get(id) { return (await this.request('/api/v1/runs/' + encodeURIComponent(id))).json(); }
   async create(body) { return (await this.request('/api/v1/runs', {method: 'POST', body: JSON.stringify(body)})).json(); }
+  async observations(id, body) { return (await this.request('/api/v1/runs/' + encodeURIComponent(id) + '/observations', {method: 'POST', body: JSON.stringify(body)})).json(); }
+  async previewObservations(id, body) { return (await this.request('/api/v1/runs/' + encodeURIComponent(id) + '/observations/preview', {method:'POST',body:JSON.stringify(body)})).json(); }
+  async retryAnalysis(id, batchId, body) { return (await this.request('/api/v1/runs/' + encodeURIComponent(id) + '/observations/' + encodeURIComponent(batchId) + '/retry', {method: 'POST', body: JSON.stringify(body)})).json(); }
   async command(id, body) { return (await this.request('/api/v1/runs/' + encodeURIComponent(id) + '/commands', {method: 'POST', body: JSON.stringify(body)})).json(); }
   async watch(id, after, onEvent, signal) {
     const response = await this.request('/api/v1/runs/' + encodeURIComponent(id) + '/events?after=' + after, {signal});
