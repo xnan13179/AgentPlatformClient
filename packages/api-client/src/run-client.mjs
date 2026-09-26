@@ -52,6 +52,11 @@ export class RunClient {
     return response;
   }
   async worker() { return (await this.request('/api/v1/worker')).json(); }
+  async agents() { return (await this.request('/api/v1/agents')).json(); }
+  async createAgent(body) { return (await this.request('/api/v1/agents', {method:'POST',body:JSON.stringify(body)})).json(); }
+  async revokeAgent(id) { return (await this.request('/api/v1/agents/'+encodeURIComponent(id)+'/revoke',{method:'POST'})).json(); }
+  async previewAgentInventory(body) { return (await this.request('/api/v1/agent-inventories/preview',{method:'POST',body:JSON.stringify(body)})).json(); }
+  async createAgentInventory(body) { return (await this.request('/api/v1/agent-inventories',{method:'POST',body:JSON.stringify(body)})).json(); }
   async previewInventory(body) { return (await this.request('/api/v1/inventories/preview', {method:'POST',body:JSON.stringify(body)})).json(); }
   async createInventory(body) { return (await this.request('/api/v1/inventories', {method:'POST',body:JSON.stringify(body)})).json(); }
   async previewCollection(body) { return (await this.request('/api/v1/collections/preview', {method:'POST',body:JSON.stringify(body)})).json(); }

@@ -1,5 +1,13 @@
 # AgentPlatformClient
 
+## 独立 Windows 执行节点
+
+连接“服务端任务”后，展开“执行节点 · 独立 Windows Agent”，创建接入身份，在目标机器运行相邻 Server 仓库构建的 Go Agent。面板显示机器名、在线状态、授权范围和最近心跳，可撤销身份。接入码只在面板内暂存，关闭后清除；持久 Agent 凭据仅由目标机器的 Windows 系统加密保存。
+
+选择在线节点并预检后，可下发“网卡 → 路由 → 邻居缓存”采集任务，复用现有拓扑、分步进度、报告和单步重试。采集位置是选中的 Agent 机器，不是桌面 UI 或 API 所在机器。操作说明见相邻 Server 的 `agent/README.md`，本机开发验收仍可使用回环地址，跨机器需要可信 HTTPS。
+
+`npm run test:agent` 使用合成网络记录验收注册 UI、机器预检、任务控制、API/客户端重启、失败重试与身份撤销；先安装相邻 Server 的 Python 依赖、构建客户端并释放 8000 端口。真实部署能力尚未接入。
+
 HoneyAgent Windows 客户端，当前开发版本 0.7.0。Electron + React + TypeScript，界面包含网络拓扑、蜜点部署、归因分析与独立任务。
 
 ## 启动与打包
@@ -78,7 +86,7 @@ docs/               客户端决策与迁移记录
 
 在“服务端任务”连接后，可以新建“Windows 本机网络采集”：预检保存范围与机器名称，确认后读取 Worker 本机的网卡、路由和邻居缓存，逐步保存并显示。API 与 Worker 必须同机运行在 Windows，Server 需配置授权白名单；不会采集客户端所在的另一台机器，也不主动探测填写的地址。失败步骤可单独重试，原有数据保留。
 
-本模式为采集适配器第一阶段，尚不是独立远端 Go Agent。详情与数据边界见相邻 Doc 仓库 `milestones/windows-local-inventory.md`。构建后 `npm run test:inventory` 用合成表项验收布局和任务流程，要求 8000 端口空闲。
+该入口始终采集 Worker 本机；如需选择另一台机器，请使用上方独立 Agent 入口。详情与数据边界见相邻 Doc 仓库 `milestones/windows-local-inventory.md`。构建后 `npm run test:inventory` 用合成表项验收布局和任务流程，要求 8000 端口空闲。
 
 ## 服务端持续任务
 

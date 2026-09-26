@@ -1,0 +1,16 @@
+.agent-panel>summary { display:flex;align-items:center;gap:12px; }
+.agent-panel>summary>span { font:11px var(--mono);color:#6dcdb1; }
+.agent-list { display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:10px; }
+.agent-list article { background:#0b1522;border:1px solid #233a54;border-radius:8px;padding:12px;min-width:0; }
+.agent-list article>div { display:flex;justify-content:space-between;gap:10px; }
+.agent-list article>p { font:11px var(--mono);overflow-wrap:anywhere; }
+.agent-list article>small { display:block;margin:6px 0;color:#7791af; }
+.agent-status { font-size:11px;color:#f0b76b; }.agent-status.online { color:#6dd2ad; }.agent-status.revoked,.agent-status.expired { color:#9ba7b5; }
+.agent-enroll-form,.agent-start { border-top:1px solid #23344b;margin-top:16px;padding-top:12px; }
+.agent-enroll-form>summary { cursor:pointer;color:#9bc7ff; }
+.agent-panel label { display:grid;gap:7px;margin:10px 0; }
+.agent-panel textarea { min-height:72px;resize:vertical; }
+.agent-panel .collection-choice { display:flex; }
+.agent-enrollment { border:1px solid #354f73;border-radius:8px;padding:12px;margin-top:12px;background:#101d30; }
+.agent-panel pre { white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.7 var(--mono); }
+.agent-actions { display:flex;gap:8px;flex-wrap:wrap; }
