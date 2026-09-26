@@ -50,3 +50,20 @@
 .collection-start,.collection-progress{margin:12px 0;padding:14px 16px;border:1px solid #284c73;border-radius:12px;background:#0b1624}.collection-start>summary{cursor:pointer;color:#a9cfff;font-weight:600}.collection-start p,.collection-progress p{font-size:12px;color:#9dacc1;line-height:1.6}.collection-start textarea{width:100%;min-height:65px;resize:vertical;background:#09111b;border:1px solid #29435e;border-radius:8px;color:#d2e3fa;padding:9px}.collection-start .collection-choice{display:flex;flex-direction:row;gap:8px;align-items:flex-start;font-size:12px;line-height:1.6}.collection-choice input[type=checkbox]{width:auto;flex-shrink:0;margin-top:4px}.collection-preview{margin-top:12px;padding:12px;border:1px solid #34577c;border-radius:8px}.collection-preview pre{max-height:100px;overflow:auto;font-size:11px;white-space:pre-wrap}.collection-progress h3{font-size:13px;color:#a9cfff;margin:0}.collection-results{max-height:120px;overflow:auto;font-size:12px;color:#b5cbe5}.collection-results details{padding:8px 0;border-bottom:1px solid #1d3148}.visual-workspace>.collection-progress{margin:0 0 10px}
 
 .collection-progress>summary{font-size:13px;font-weight:600;color:#a9cfff;cursor:pointer}
+
+/* The topology is the primary surface; its four counters form a compact footer. */
+.topology-page .page-heading{padding-top:12px;padding-bottom:12px}
+.topology-page .page-heading h1{font-size:25px;margin-top:4px}
+.topology-page .page-heading p{margin-top:5px}
+.topology-workspace>.graph-panel{border:1px solid #233650;border-radius:10px 10px 0 0}
+.topology-workspace>.metric-strip{border-top:0;border-radius:0 0 10px 10px;padding:7px 0;min-height:40px}
+.topology-workspace>.metric-strip strong{font-size:18px}
+.topology-workspace .topology-canvas{height:auto;min-height:250px;flex:1}
+.topology-workspace .graph-toolbar{padding-top:9px;padding-bottom:9px}
+.topology-workspace .graph-footer{padding-top:8px;padding-bottom:8px}
+@media(max-height:780px){.topology-page .page-heading{padding-top:8px;padding-bottom:8px}.topology-page .page-heading p{display:none}.topology-page .job-stages{font-size:9px}.topology-page .job-bottom{margin-top:5px}.topology-workspace .topology-canvas{min-height:200px}.topology-workspace{overflow:auto}}
+
+/* On short windows scroll the canvas section instead of shrinking the graph away. */
+.topology-workspace{overflow:auto}
+.topology-workspace>.graph-panel{flex-shrink:0;min-height:calc(clamp(320px,45dvh,550px) + 76px)}
+.topology-workspace .topology-canvas{min-height:clamp(320px,45dvh,550px)}

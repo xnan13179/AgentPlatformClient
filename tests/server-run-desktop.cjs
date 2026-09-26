@@ -22,7 +22,7 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
  try{
   win.webContents.on('console-message',event=>{if(event.level==='error')console.error('Renderer:',event.message)});
   const run=code=>win.webContents.executeJavaScript(code);
-  const click=text=>run(`{const b=[...document.querySelectorAll('button')].find(b=>b.getClientRects().length&&b.textContent.trim()===${JSON.stringify(text)});if(!b)throw Error('Missing button '+${JSON.stringify(text)});b.click()}`);
+  const click=async text=>{const query=`[...document.querySelectorAll(document.querySelector('dialog[open]')?'dialog[open] button':'button')].find(b=>b.getClientRects().length&&!b.disabled&&b.textContent.trim()===${JSON.stringify(text)})`;await until(()=>run(`!!(${query})`),'enabled button '+text);await run(`(${query}).click()`)};
   const fill=(label,value)=>run(`{const e=document.querySelector('[aria-label="'+${JSON.stringify(label)}+'"]');const proto=e.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{bubbles:true}));}`);
   await until(()=>run(`!!document.querySelector('.graph-panel')`),'renderer');
   await click('服务端任务');await fill('服务端令牌',token);await sleep(100);await click('连接服务端');

@@ -34,8 +34,9 @@ export function makeEvidenceBatch(input,{batchId,recordId}){
 }
 
 export function reviewEvidence(raw){
- const graph=network.infer(raw||{version:1,assets:[]}),counts={neighbor:(raw?.neighbors||[]).length,arp:(raw?.arp||[]).length,fdb:(raw?.fdb||[]).length,flow:(raw?.flows||[]).length};
+ const graph=network.infer(raw||{version:1,assets:[]}),counts={neighbor:(raw?.neighbors||[]).length,arp:(raw?.arp||[]).length,fdb:(raw?.fdb||[]).length,flow:(raw?.flows||[]).length,route:(raw?.routes||[]).length};
  const hints=[];
+ if(counts.route)hints.push('已保存路由配置；下一跳需要单独验证，路由记录不生成物理连线。');
  if(!graph.nodes.length)hints.push('先补充任务范围内的资产信息；连接记录会保留并等待端点。');
  if(!counts.neighbor)hints.push('尚无 LLDP/CDP 邻居记录；需要确认直接邻居时补充设备邻居表。');
  if(counts.fdb&&!counts.arp)hints.push('FDB 可结合资产 MAC；资产未记录 MAC 时，补充同观察设备、同 VLAN、同一时段的 ARP。');

@@ -47,3 +47,9 @@ test('manual evidence use case emits bounded input without managed authority or 
  const asset=makeEvidenceBatch({...base,kind:'asset',managed:true},ids);assert.ok(!('managed' in asset.assets[0]));
  assert.ok(reviewEvidence({...fixture(),fdb:[]}).hints.some(h=>h.includes('FDB')));
 });
+
+test('route evidence remains visible without inventing physical edges or deployment authority',async()=>{
+ const {reviewEvidence}=await import('../packages/domain/evidence-review.mjs');
+ const raw={version:1,assets:[{id:'pc',ip:'192.0.2.10'},{id:'gateway',ip:'192.0.2.1'}],routes:[{id:'route-1',observer:'pc',destination:'0.0.0.0/0',nextHop:'192.0.2.1',interface:'7',metric:25}]};
+ const view=reviewEvidence(raw);assert.equal(view.counts.route,1);assert.equal(view.graph.edges.length,0);assert.ok(view.graph.nodes.every(n=>!n.managed));assert.ok(view.hints.some(h=>h.includes('路由')));
+});

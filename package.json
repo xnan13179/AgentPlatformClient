@@ -17,7 +17,8 @@
     "test:desktop": "electron tests/desktop-plan.cjs",
     "test:server": "electron tests/server-run-desktop.cjs",
     "test:collection": "electron tests/collection-desktop.cjs",
-    "test:settings": "node tests/settings-runner.cjs"
+    "test:settings": "node tests/settings-runner.cjs",
+    "test:inventory": "electron tests/inventory-desktop.cjs"
   },
   "dependencies": {
     "react": "19.3.0",

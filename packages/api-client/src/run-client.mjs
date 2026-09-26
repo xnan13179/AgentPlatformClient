@@ -52,6 +52,8 @@ export class RunClient {
     return response;
   }
   async worker() { return (await this.request('/api/v1/worker')).json(); }
+  async previewInventory(body) { return (await this.request('/api/v1/inventories/preview', {method:'POST',body:JSON.stringify(body)})).json(); }
+  async createInventory(body) { return (await this.request('/api/v1/inventories', {method:'POST',body:JSON.stringify(body)})).json(); }
   async previewCollection(body) { return (await this.request('/api/v1/collections/preview', {method:'POST',body:JSON.stringify(body)})).json(); }
   async createCollection(body) { return (await this.request('/api/v1/collections', {method:'POST',body:JSON.stringify(body)})).json(); }
   async list(conversationId) { return (await this.request('/api/v1/runs?conversationId=' + encodeURIComponent(conversationId))).json(); }
