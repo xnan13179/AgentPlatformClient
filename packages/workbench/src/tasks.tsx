@@ -1,9 +1,10 @@
+import {browserOnly} from './runtime';
 import {useEffect,useState} from 'react';
 import type {Dispatch,SetStateAction} from 'react';
 import {Plus,MessageSquare,Trash2,Check,X} from 'lucide-react';
 export type Task={id:string;title:string;createdAt:string};
 export const newTask=():Task=>({id:crypto.randomUUID(),title:'内网体检 · '+new Date().toLocaleTimeString('zh-CN',{hour12:false}),createdAt:new Date().toISOString()});
-const prefix='honeyagent.v3.';
+const prefix=browserOnly?'honeyagent.web.v1.':'honeyagent.v3.';
 export function readStored<T>(key:string,fallback:T):T {try{const raw=localStorage.getItem(prefix+key);return raw===null?fallback:JSON.parse(raw)}catch{return fallback}}
 export function useStored<T>(key:string,initial:T,restore?:(v:T)=>T):[T,Dispatch<SetStateAction<T>>]{
  const [value,setValue]=useState<T>(()=>{const saved=readStored(key,initial);return restore?restore(saved):saved});

@@ -1,111 +1,865 @@
-import {InventoryProgress} from './InventoryPanel';
-import {CollectionProgress} from './CollectionPanel';
-import ObservationProgress from './ObservationProgress';
-import {useTopology} from './features/useTopology';
-import {useDeployment} from './features/useDeployment';
-import {useEffect,useRef,useState} from 'react';
-import {Network,Hexagon,GitBranch,Settings2,PanelRightClose,PanelRightOpen,Plus,Upload,Play,Pause,RotateCcw,ChevronUp,ChevronDown,Sparkles,ArrowUp,Square,Terminal,Globe,Database,FileKey,KeyRound,Check,Trash2,X,ShieldCheck,Box,LayoutGrid,Download,Info} from 'lucide-react';
-import type {AIConfig,Asset,AttackEvent,Deployment,Edge,Message,Page,TemplateId} from './types';
-import {infer,sample,templates,deployable,zoneName,events} from './data';
-import Topology3D from './Topology3D';
-import Topology2D from './Topology';
-import AISettings from './AISettings';
-import PlanEditor from './PlanEditor';
-import ServerRunPanel from './ServerRunPanel';
-import type {RemoteBinding} from '../../contracts/src/server-run';
-import type {ExecutionPlan} from '../../contracts/src/execution';
-import {createPlan,recoverPlan,advancePlan,startPlan,controlPlan,planToJob} from './plan';
-import InspectorExtra from './InspectorExtra';
-import type {ReactNode} from 'react';
-import {useStored} from './tasks';
-import type {Task} from './tasks';
-import {JobPanel,jobLabels} from './JobPanel';
-import type {Job} from './JobPanel';
-import {freshJob,advanceJob,jobStage,discoveredCount,recoverJob} from './lib/job.mjs';
-import AttackCanvas from './AttackCanvas';
-import type {AttackView} from './AttackCanvas';
-const names:Record<Page,string>={topology:'网络拓扑',deployment:'蜜点部署',analysis:'归因分析'};
-const icons={ssh:Terminal,web:Globe,database:Database,file:FileKey,credential:KeyRound,custom:Hexagon};
-const uid=()=>crypto.randomUUID();
-const errorText=(e:unknown)=>e instanceof Error?e.message:String(e);
+import { extensionIds, useExtensions } from "@honeyagent/extensions";
+import {
+  GitBranch,
+  Hexagon,
+  Info,
+  Network,
+  PanelRightClose,
+  PanelRightOpen,
+  Settings2,
+  ShieldCheck,
+  Sparkles,
+  X,
+} from "lucide-react";
+import type { ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ExecutionPlan } from "../../contracts/src/execution";
+import type { RemoteBinding } from "../../contracts/src/server-run";
+import AISettings from "./AISettings";
+import BrowserSettings from "./BrowserSettings";
+import { CollectionProgress } from "./CollectionPanel";
+import { InventoryProgress } from "./InventoryPanel";
+import { JobPanel, jobLabels } from "./JobPanel";
+import ObservationProgress from "./ObservationProgress";
+import PlanEditor from "./PlanEditor";
+import ServerRunPanel from "./ServerRunPanel";
+import { infer } from "./features/topology/data";
+import { topologyReport } from "./features/topology/report";
+import { useTopologyModule } from "./features/topology/useModule";
+import { useTopology } from "./features/topology/useTopology";
+import { discoveredCount, jobStage } from "./lib/job.mjs";
+import {
+  advancePlan,
+  controlPlan,
+  createPlan,
+  planToJob,
+  recoverPlan,
+  startPlan,
+} from "./plan";
+import { browserOnly } from "./runtime";
+import type { Task } from "./tasks";
+import { useStored } from "./tasks";
+import type { AIConfig, Message, Page } from "./types";
+import ChatPanel from "./workspace/ChatPanel";
+import type { WorkspaceContext } from "./workspace/contracts";
+const names: Record<Page, string> = {
+  topology: "网络拓扑",
+  deployment: "蜜点部署",
+  analysis: "归因分析",
+};
+const uid = () => crypto.randomUUID();
+const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+export default function App({
+  task,
+  taskRail,
+  active,
+  onStatus,
+}: {
+  task: Task;
+  taskRail: ReactNode;
+  active: boolean;
+  onStatus: (id: string, status: string) => void;
+}) {
+  const [page, setPage] = useStored<Page>(
+    task.id + ".page",
+    "topology",
+    (saved) =>
+      saved === "topology" || extensionIds.includes(saved) ? saved : "topology",
+  );
+  const [remote, setRemote] = useStored<RemoteBinding | null>(
+      task.id + ".remoteRun",
+      null,
+      (saved) => (browserOnly ? null : saved),
+    ),
+    [serverOpen, setServerOpen] = useState(false);
+  const topology = useTopology(
+    task.id,
+    remote?.run.topology,
+    !!remote && remote.run.plan.executor !== "demo",
+  );
+  const {
+    snapshot,
+    setSnapshot,
+    selected,
+    setSelected,
+    setEdge,
+    setCount,
+    setScanning,
+  } = topology;
+  const [rightOpen, setRightOpen] = useState(true),
+    [chatOpen, setChatOpen] = useStored(task.id + ".chatOpen", false),
+    [settings, setSettings] = useState(false),
+    [toast, setToast] = useState("");
+  const [messages, setMessages] = useStored<Message[]>(
+      task.id + ".messages",
+      [
+        {
+          id: "welcome",
+          role: "assistant",
+          text:
+            extensionIds.length === 0
+              ? "网络工作区已就绪。可以导入观测、查看连接证据或询问当前节点。"
+              : browserOnly
+                ? "工作区已就绪。可以探索示例网络、预览蜜点布置和回放攻击事件，聊天当前使用本地规则回复。"
+                : "工作区已就绪。你可以让我解读网络、推荐布点，或按证据复盘事件。当前使用本地演示模式，点击设置可接入硅基流动。",
+          mode: "demo",
+        },
+      ],
+      (saved) =>
+        saved.map((m) =>
+          m.pending
+            ? {
+                ...m,
+                pending: false,
+                text: m.text + "\n回答因客户端关闭而中断。",
+              }
+            : m,
+        ),
+    ),
+    [input, setInput] = useStored(task.id + ".input", ""),
+    [ai, setAI] = useState<AIConfig>({
+      configured: false,
+      model: "",
+      available: !!window.honeyagent,
+    }),
+    [live, setLive] = useState(false),
+    [includeContext, setIncludeContext] = useState(false),
+    [pending, setPending] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null),
+    threadRef = useRef<HTMLDivElement>(null),
+    chatRef = useRef<HTMLTextAreaElement>(null),
+    pendingRef = useRef<string | null>(null),
+    mainRef = useRef<HTMLElement>(null);
+  const [localPlan, setLocalPlan] = useStored<ExecutionPlan>(
+    task.id + ".executionPlan",
+    createPlan(remote?.run.plan.scope ?? snapshot.nodes.map((n) => n.ip)),
+    recoverPlan,
+  );
+  const plan = remote?.run.plan ?? localPlan,
+    setPlan = setLocalPlan;
+  const [planOpen, setPlanOpen] = useState(false),
+    [graphView, setGraphView] = useStored(task.id + ".graphView", "3d");
+  const job = {
+      ...planToJob(plan),
+      ...(remote?.run.inventory
+        ? {
+            progress: Math.round(
+              (remote.run.inventory.processed / remote.run.inventory.total) *
+                100,
+            ),
+          }
+        : {}),
+      ...(remote?.run.collection
+        ? {
+            progress: Math.round(
+              (remote.run.collection.processed /
+                remote.run.collection.targets.length) *
+                100,
+            ),
+          }
+        : {}),
+    },
+    graphRunning = plan.status !== "draft",
+    seenEvents = useRef(plan.events.length);
+  useEffect(() => {
+    if (remote) setScanning(false);
+  }, [!!remote]);
+  const current = snapshot.nodes.find((n) => n.id === selected) ||
+    snapshot.nodes[0] || {
+      id: "",
+      name: "等待资产观测",
+      ip: "",
+      subnet: "未知",
+      type: "未知",
+      managed: false,
+      risk: false,
+      ports: [],
+      os: "未知",
+      index: 0,
+    };
+  useEffect(() => {
+    window.honeyagent
+      ?.getConfig()
+      .then(setAI)
+      .catch(() => {});
+    return () => {
+      if (pendingRef.current)
+        void window.honeyagent?.cancel(pendingRef.current);
+    };
+  }, []);
+  useEffect(() => {
+    pendingRef.current = pending;
+  }, [pending]);
+  useEffect(
+    () =>
+      window.honeyagent?.onAI((e) => {
+        setMessages((all) =>
+          all.map((m) =>
+            m.id === e.id
+              ? {
+                  ...m,
+                  text:
+                    m.text +
+                    (e.delta || "") +
+                    (e.error ? "\n\n" + e.error : ""),
+                  pending: !e.done,
+                }
+              : m,
+          ),
+        );
+        if (e.done) setPending((p) => (p === e.id ? null : p));
+      }),
+    [],
+  );
+  useEffect(() => {
+    if (chatOpen && active) chatRef.current?.focus();
+  }, [chatOpen, active]);
+  useEffect(() => {
+    threadRef.current?.scrollTo({
+      top: threadRef.current.scrollHeight,
+      behavior: "smooth",
+    });
+  }, [messages, chatOpen]);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(""), 4200);
+    return () => clearTimeout(t);
+  }, [toast]);
 
-export default function App({task,taskRail,active,onStatus}:{task:Task;taskRail:ReactNode;active:boolean;onStatus:(id:string,status:string)=>void}){
- const [rightView,setRightView]=useStored(task.id+'.rightView','details');
- const [page,setPage]=useStored<Page>(task.id+'.page','topology');
- const [remote,setRemote]=useStored<RemoteBinding|null>(task.id+'.remoteRun',null),[serverOpen,setServerOpen]=useState(false);
- const topology=useTopology(task.id,remote?.run.topology,!!remote&&remote.run.plan.executor!=='demo');
- const {snapshot,setSnapshot,selected,setSelected,edge,setEdge,count,setCount,scanning,setScanning,layoutMode,setLayoutMode,filter,setFilter,geometry,startScan}=topology;
- const [rightOpen,setRightOpen]=useState(true),[chatOpen,setChatOpen]=useStored(task.id+'.chatOpen',false),[settings,setSettings]=useState(false),[toast,setToast]=useState('');
- const [attackView,setAttackView]=useStored<AttackView>(task.id+'.attackView','chain'),[cursor,setCursor]=useStored(task.id+'.cursor',4),[playing,setPlaying]=useState(false),[eventId,setEventId]=useStored(task.id+'.eventId',events[4].id),[detailTab,setDetailTab]=useStored<'event'|'evidence'|'conclusion'>(task.id+'.detailTab','event');
- const [messages,setMessages]=useStored<Message[]>(task.id+'.messages',[{id:'welcome',role:'assistant',text:'工作区已就绪。你可以让我解读网络、推荐布点，或按证据复盘事件。当前使用本地演示模式，点击设置可接入硅基流动。',mode:'demo'}],saved=>saved.map(m=>m.pending?{...m,pending:false,text:m.text+'\n回答因客户端关闭而中断。'}:m)),[input,setInput]=useStored(task.id+'.input',''),[ai,setAI]=useState<AIConfig>({configured:false,model:'',available:!!window.honeyagent}),[live,setLive]=useState(false),[includeContext,setIncludeContext]=useState(false),[pending,setPending]=useState<string|null>(null);
- const fileRef=useRef<HTMLInputElement>(null),threadRef=useRef<HTMLDivElement>(null),chatRef=useRef<HTMLTextAreaElement>(null),pendingRef=useRef<string|null>(null),mainRef=useRef<HTMLElement>(null);
- const [localPlan,setLocalPlan]=useStored<ExecutionPlan>(task.id+'.executionPlan',createPlan(remote?.run.plan.scope??snapshot.nodes.map(n=>n.ip)),recoverPlan);
- const plan=remote?.run.plan??localPlan,setPlan=setLocalPlan;
- const [planOpen,setPlanOpen]=useState(false),[graphView,setGraphView]=useStored(task.id+'.graphView','3d');
- const job={...planToJob(plan),...(remote?.run.inventory?{progress:Math.round(remote.run.inventory.processed/remote.run.inventory.total*100)}:{}),...(remote?.run.collection?{progress:Math.round(remote.run.collection.processed/remote.run.collection.targets.length*100)}:{})},graphRunning=plan.status!=='draft',seenEvents=useRef(plan.events.length);
- const Topology=graphView==='2d'?Topology2D:Topology3D;
- useEffect(()=>{if(remote)setScanning(false)},[!!remote]);
- const current=snapshot.nodes.find(n=>n.id===selected)||snapshot.nodes[0]||{id:'',name:'等待资产观测',ip:'',subnet:'未知',type:'未知',managed:false,risk:false,ports:[],os:'未知',index:0},event=events.find(e=>e.id===eventId)||events[0];
- const deployment=useDeployment(task.id,snapshot,notify);
- const {instances,draft,setDraft,chosenTemplate,setChosenTemplate,showRecommendations,setShowRecommendations,logs,recommendations,draftAsset,draftError,deploy}=deployment;
- function chooseHost(id:string,t=chosenTemplate){setRightView('details');setSelected(id);setEdge(null);setRightOpen(true);deployment.chooseHost(id,t);}
- useEffect(()=>{window.honeyagent?.getConfig().then(setAI).catch(()=>{});return()=>{if(pendingRef.current)void window.honeyagent?.cancel(pendingRef.current)}},[]);
- useEffect(()=>{pendingRef.current=pending},[pending]);
- useEffect(()=>window.honeyagent?.onAI(e=>{setMessages(all=>all.map(m=>m.id===e.id?{...m,text:m.text+(e.delta||'')+(e.error?'\n\n'+e.error:''),pending:!e.done}:m));if(e.done)setPending(p=>p===e.id?null:p)}),[]);
- useEffect(()=>{if(chatOpen&&active)chatRef.current?.focus()},[chatOpen,active]);
- useEffect(()=>{threadRef.current?.scrollTo({top:threadRef.current.scrollHeight,behavior:'smooth'})},[messages,chatOpen]);
- useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),4200);return()=>clearTimeout(t)},[toast]);
- useEffect(()=>{if(!playing)return;const t=setInterval(()=>setCursor(c=>Math.min(c+1,events.length-1)),1700);return()=>clearInterval(t)},[playing]);
- useEffect(()=>{setEventId(events[cursor].id);if(cursor===events.length-1)setPlaying(false)},[cursor]);
+  useEffect(() => {
+    if (active)
+      window.honeyagent
+        ?.getConfig()
+        .then(setAI)
+        .catch(() => {});
+  }, [active]);
+  useEffect(() => {
+    onStatus(task.id, jobLabels[job.status] || "待开始");
+  }, [job.status, task.id, onStatus]);
+  useEffect(() => {
+    if (remote || plan.status !== "running") return;
+    let previous = Date.now();
+    const timer = setInterval(() => {
+      const time = Date.now(),
+        seconds = (time - previous) / 1000;
+      previous = time;
+      setPlan((p) => advancePlan(p, seconds));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [plan.status, !!remote]);
+  useEffect(() => {
+    if (plan.events.length < seenEvents.current) seenEvents.current = 0;
+    const updates = plan.events.slice(seenEvents.current);
+    seenEvents.current = plan.events.length;
+    if (updates.length)
+      setMessages((m) => [
+        ...m,
+        ...updates.map((e) => ({
+          id: e.id,
+          role: "assistant" as const,
+          text: e.text,
+          mode: (e.type.startsWith("observation.") ||
+          e.type.startsWith("analysis.") ||
+          e.type.startsWith("collection.") ||
+          e.type.startsWith("inventory.")
+            ? "system"
+            : "demo") as Message["mode"],
+          context: "执行计划",
+        })),
+      ]);
+    if (plan.status !== "draft" && !topology.observed)
+      setCount(discoveredCount(job, snapshot.nodes.length));
+  }, [plan.id, plan.version]);
+  function confirmPlan() {
+    try {
+      setScanning(false);
+      if (plan.status === "draft") setCount(0);
+      setPlan(startPlan(plan));
+      setPlanOpen(false);
+    } catch (e) {
+      notify(errorText(e));
+    }
+  }
+  function startHealth() {
+    if (remote) {
+      setServerOpen(true);
+      return;
+    }
+    setScanning(false);
+    setPage("topology");
+    if (["completed", "cancelled"].includes(plan.status)) {
+      setPlan(
+        createPlan(
+          snapshot.nodes.map((n) => n.ip),
+          plan.mode,
+          plan.duration,
+        ),
+      );
+      seenEvents.current = 0;
+      setPlanOpen(true);
+      return;
+    }
+    if (
+      (plan.mode === "collaborative" && plan.status === "draft") ||
+      plan.status === "waiting_manual"
+    ) {
+      setPlanOpen(true);
+      return;
+    }
+    confirmPlan();
+  }
+  function stopHealth(cancel = false) {
+    if (remote) {
+      setServerOpen(true);
+      return;
+    }
+    try {
+      setPlan(controlPlan(plan, cancel ? "cancel" : "pause"));
+    } catch (e) {
+      notify(errorText(e));
+    }
+  }
+  function report() {
+    const content = topologyReport({
+      task,
+      snapshot,
+      plan,
+      job,
+      remote,
+      observed: topology.observed,
+      extraSections: extensions.flatMap(
+        (module) => module.reportSections || [],
+      ),
+    });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([content], { type: "text/markdown;charset=utf-8" }),
+    );
+    a.download = "HoneyAgent-" + task.id.slice(0, 8) + "-体检报告.md";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  function changePage(p: Page) {
+    modules.find((m) => m.id === page)?.onDeactivate?.();
+    setPage(p);
+    setChatOpen(false);
+    setEdge(null);
+  }
+  function notify(text: string) {
+    setToast(text);
+  }
+  function append(text: string) {
+    setMessages((m) => [
+      ...m,
+      {
+        id: uid(),
+        role: "assistant",
+        text,
+        mode: "demo",
+        context: names[page],
+      },
+    ]);
+  }
+  function resetData(raw: unknown) {
+    if (remote) {
+      notify("请先在服务端任务面板解除本机关联，再更换资产数据。");
+      return;
+    }
+    try {
+      const s = infer(raw);
+      if (!s.nodes.length)
+        throw Error(
+          "本地拓扑文件至少需要一台资产；仅含证据的批次请在服务端任务中导入。",
+        );
+      setPlan(
+        createPlan(
+          s.nodes.map((n) => n.ip),
+          plan.mode,
+          plan.duration,
+        ),
+      );
+      seenEvents.current = 0;
+      extensions.forEach((module) => module.onDatasetReplaced?.(s));
+      setSnapshot(s);
+      setSelected(s.nodes[0].id);
+      setCount(s.nodes.length);
+      setScanning(false);
+      setEdge(null);
+      notify(
+        `已解析 ${s.nodes.length} 台资产、${s.edges.length} 条关系。已通知关联模块更新资产引用。`,
+      );
+    } catch (e) {
+      notify(errorText(e));
+    }
+  }
+  async function importData(file: File | undefined) {
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      notify("请选择 2 MB 以内的 JSON 文件。");
+      return;
+    }
+    try {
+      resetData(JSON.parse(await file.text()));
+    } catch (e) {
+      notify("导入失败：" + errorText(e));
+    }
+  }
+  function demoReply(text: string) {
+    if (/体检/.test(text)) {
+      startHealth();
+      return;
+    }
+    if (/暂停|停止/.test(text)) {
+      modules.forEach((module) => module.onDeactivate?.());
+      setScanning(false);
+      if (job.status === "running") stopHealth();
+      else append("已暂停当前回放与动态发现。");
+      return;
+    }
+    const action = modules
+      .flatMap((module) => module.assistant.actions)
+      .find((action) => action.matches(text));
+    append(action ? action.run(text) : currentModule.assistant.reply());
+  }
 
- useEffect(()=>{if(active)window.honeyagent?.getConfig().then(setAI).catch(()=>{})},[active]);
- useEffect(()=>{onStatus(task.id,jobLabels[job.status]||'待开始')},[job.status,task.id,onStatus]);
- useEffect(()=>{if(remote||plan.status!=='running')return;let previous=Date.now();const timer=setInterval(()=>{const time=Date.now(),seconds=(time-previous)/1000;previous=time;setPlan(p=>advancePlan(p,seconds))},1000);return()=>clearInterval(timer)},[plan.status,!!remote]);
- useEffect(()=>{if(plan.events.length<seenEvents.current)seenEvents.current=0;const updates=plan.events.slice(seenEvents.current);seenEvents.current=plan.events.length;if(updates.length)setMessages(m=>[...m,...updates.map(e=>({id:e.id,role:'assistant' as const,text:e.text,mode:(e.type.startsWith('observation.')||e.type.startsWith('analysis.')||e.type.startsWith('collection.')||e.type.startsWith('inventory.')?'system':'demo') as Message['mode'],context:'执行计划'}))]);if(plan.status!=='draft'&&!topology.observed)setCount(discoveredCount(job,snapshot.nodes.length));if(plan.steps[4].status==='completed')setShowRecommendations(true)},[plan.id,plan.version]);
- function confirmPlan(){try{setScanning(false);if(plan.status==='draft')setCount(0);setPlan(startPlan(plan));setPlanOpen(false)}catch(e){notify(errorText(e))}}
- function startHealth(){if(remote){setServerOpen(true);return}setScanning(false);setPage('topology');if(['completed','cancelled'].includes(plan.status)){setPlan(createPlan(snapshot.nodes.map(n=>n.ip),plan.mode,plan.duration));seenEvents.current=0;setShowRecommendations(false);setPlanOpen(true);return}if(plan.mode==='collaborative'&&plan.status==='draft'||plan.status==='waiting_manual'){setPlanOpen(true);return}confirmPlan();}
- function stopHealth(cancel=false){if(remote){setServerOpen(true);return}try{setPlan(controlPlan(plan,cancel?'cancel':'pause'))}catch(e){notify(errorText(e))}}
- function report(){const content=['# '+task.title,'HoneyAgent 内网体检报告','数据来源：'+snapshot.label,remote?.run.inventory?'执行方式：Windows Worker 本机已有网络表项读取，不执行主动探测。':remote?.run.collection?'执行方式：指定目标的 TCP 连接探测，未执行漏洞检测。':topology.observed?'执行方式：服务端分批导入观测，未运行真实扫描或漏洞检测。':'执行方式：已有观测数据回放，未运行真实扫描或漏洞检测。','开始：'+job.startedAt,'状态：'+jobLabels[job.status],'','## 执行计划',...plan.steps.map(s=>'- '+s.title+' | '+s.status+' | '+(s.reason||'')+' | '+(s.evidenceId||'无外部依据')),'','## 补充结果（来源未独立验证）',...plan.evidence.map(e=>'- '+e.id+' | '+e.source+' | '+e.observedAt+' | '+e.summary),'','## 资产',...snapshot.nodes.map(n=>'- '+n.name+' | '+n.ip+' | 端口 '+n.ports.join(', ')+' | '+(n.risk?'风险标记待核实':'无风险标记（不代表安全）')),'','## 连接依据',...snapshot.edges.map(e=>'- '+e.source+' → '+e.target+' | '+e.kind+' | '+e.evidence.map(v=>v.source+': '+v.ref).join(', ')),'','## 布点建议',...recommendations.map(r=>'- '+r.id+'：'+r.reason),'','## 数据缺口',...snapshot.warnings.map(w=>'- '+w),'','## 逐台采集结果',...(remote?.run.collection?.results||[]).map(r=>'- '+r.target+' | '+r.ports.map(p=>p.port+':'+p.status).join(', ')+' | '+r.note),'','## Windows 本机采集',...(remote?.run.inventory?.steps||[]).flatMap(s=>['### '+s.title+' | '+s.status+' | '+(s.observedAt||''),s.error,...s.notes,...s.records.map(r=>JSON.stringify(r))]),'','## 分批观测与分析',...(remote?.run.topology?.batches||[]).map(b=>'- '+b.id+' | '+b.source+' | 已保存 | '+b.status+' | '+(b.summary||b.error||'规则分析等待中')),'','## 过程记录',...job.updates.map(u=>u.at+' '+u.text)].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:'text/markdown;charset=utf-8'}));a.download='HoneyAgent-'+task.id.slice(0,8)+'-体检报告.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
- function changePage(p:Page){setPage(p);setChatOpen(false);setEdge(null);if(p!=='analysis')setPlaying(false)}
- function notify(text:string){setToast(text)}
- function append(text:string){setMessages(m=>[...m,{id:uid(),role:'assistant',text,mode:'demo',context:names[page]}]);}
- function resetData(raw:unknown){if(remote){notify('请先在服务端任务面板解除本机关联，再更换资产数据。');return}try{const s=infer(raw);if(!s.nodes.length)throw Error('本地拓扑文件至少需要一台资产；仅含证据的批次请在服务端任务中导入。');setPlan(createPlan(s.nodes.map(n=>n.ip),plan.mode,plan.duration));seenEvents.current=0;deployment.reset();setSnapshot(s);setSelected(s.nodes[0].id);setCount(s.nodes.length);setScanning(false);setEdge(null);notify(`已解析 ${s.nodes.length} 台资产、${s.edges.length} 条关系。部署演示状态已重置。`)}catch(e){notify(errorText(e))}}
- async function importData(file:File|undefined){if(!file)return;if(file.size>2*1024*1024){notify('请选择 2 MB 以内的 JSON 文件。');return}try{resetData(JSON.parse(await file.text()))}catch(e){notify('导入失败：'+errorText(e))}}
- function demoReply(text:string){if(/体检/.test(text)){startHealth();return}if(/布局/.test(text)){setLayoutMode(m=>m==='subnet'?'hierarchy':'subnet');append('已切换自动布局。连线仍来自观测证据，不因布局变化而改变。');}
- else if(/推荐|选址|布点/.test(text)){changePage('deployment');setShowRecommendations(true);append(recommendations.length?'推荐位置已用紫色虚线圈标注：\n'+recommendations.map(r=>`${snapshot.nodes.find(n=>n.id===r.id)!.name}：${r.reason}`).join('\n')+'\n点击推荐节点，配置后确认模拟部署。':'当前没有新的可推荐位置。请检查主机纳管状态与已有实例。');}
- else if(/部署/.test(text)){changePage('deployment');chooseHost(selected,/数据库/.test(text)?'database':/web/i.test(text)?'web':'ssh');append('已进入部署配置。请核查右侧目标、端口、镜像与交互等级，再点击确认模拟部署。');}
- else if(/回放|播放|攻击链/.test(text)){changePage('analysis');setCursor(0);setPlaying(true);append('开始回放虚构演示案例。虚线表示待验证关联，动画只展示事件顺序，不证明因果。');}
- else if(/暂停|停止/.test(text)){setPlaying(false);setScanning(false);if(job.status==='running')stopHealth();else append('已暂停当前回放与动态发现。');}
- else if(/扫描|发现/.test(text)){changePage('topology');startScan();append('正在逐条呈现当前数据集中的资产。这是发现过程演示，不会扫描真实网络。');}
- else if(page==='analysis'){append(`当前事件：${event.title}。\n${event.conclusion}\n支持证据：${event.evidence.map(e=>e.id).join('、')||'无'}。\n不确定性：${event.against.join('；')}\n无法识别攻击者组织。`);}
- else{const links=snapshot.edges.filter(e=>e.source===current.id||e.target===current.id);append(`当前资产：${current.name}（${current.ip}）\n系统：${current.os||'尚未识别'} · ${current.managed?'已纳管':'未纳管'}\n已记录端口：${current.ports.join('、')||'未提供'}\n关联连接：${links.length} 条；来源：${[...new Set(links.flatMap(e=>e.evidence.map(v=>v.source)))].join('、')||'暂无'}。\n风险判断：${current.risk?'存在风险标记，尚需验证具体漏洞。':'目前没有风险标记，不能据此判断安全。'}\n部署条件：${deployable(current)?'可配置蜜点，请先核对业务端口。':'未满足纳管主机部署条件。'}\n体检进度：${jobLabels[job.status]}。本地解读基于当前已记录信息。`);}}
-
- async function send(text=input){text=text.trim();if(!text||pending)return;setInput('');setChatOpen(true);const user:Message={id:uid(),role:'user',text,mode:live?'live':'demo',context:names[page]+' · '+(page==='analysis'?event.title:current.name)};setMessages(m=>[...m,user]);if(/^(开始|启动).*(体检)$/.test(text)||text==='内网体检'){startHealth();return}if(!live){demoReply(text);return}if(!includeContext&&/节点|资产|这台|这台主机/.test(text)){append('已关联当前节点。请勾选发送当前资产 / 事件摘要后重发，让模型依据节点数据分析。');return}if(!window.honeyagent||!ai.configured||!ai.model){append('请先在桌面客户端配置硅基流动密钥与模型。');setSettings(true);return}const id=uid();setPending(id);setMessages(m=>[...m,{id,role:'assistant',text:'',mode:'live',pending:true,context:names[page]}]);const context=includeContext?JSON.stringify(page==='analysis'?{type:'虚构演示案例',page:names[page],event,visibleEvents:events.slice(0,cursor+1).map(e=>({title:e.title,time:e.time,status:e.status}))}:{page:names[page],source:snapshot.demo?'示例观测':'用户导入观测',asset:current,connections:snapshot.edges.filter(e=>e.source===current.id||e.target===current.id),deployments:instances.filter(i=>i.host===current.id).map(i=>({...i,status:'模拟 '+i.status}))}):'';try{await window.honeyagent.chat({id,messages:[...messages.filter(m=>m.mode==='live'&&!m.pending),user].slice(-16).map(m=>({role:m.role,content:m.text})),context});}catch(e){setMessages(m=>m.map(x=>x.id===id?{...x,text:'连接失败：'+errorText(e),pending:false}:x));setPending(null)}}
- const displayedSnapshot=!topology.observed&&graphRunning&&jobStage(job)<2?{...snapshot,edges:[]}:snapshot;
- const metrics=<div className="metric-strip">{(page==='deployment'?[['可部署主机',snapshot.nodes.filter(deployable).length,'eligible'],['蜜点实例',instances.filter(i=>i.status==='running').length,'purple'],['配置预览',draft?1:0,'amber'],['推荐位置',showRecommendations?recommendations.length:0,'blue']]:[['发现资产',count,''],['网络分区',new Set(snapshot.nodes.slice(0,count).map(n=>n.subnet)).size,''],['风险标记',snapshot.nodes.slice(0,count).filter(n=>n.risk).length,'amber'],['蜜点实例',instances.filter(i=>i.status==='running').length,'purple']]).map(([label,value,color])=><div key={label}><span>{label}</span><strong className={String(color)}>{String(value).padStart(2,'0')}</strong><small>{page==='deployment'?'DEPLOYMENT':'OBSERVATION'}</small></div>)}</div>;
- const summary=page==='analysis'?'追踪攻击过程，沿证据还原事实':page==='deployment'?'把诱饵放在值得观察的位置':'发现资产，识别连接与暴露面';
- return <div className={`app-shell ${rightOpen?'':'details-closed'}`}>
-  <aside className="sidebar"><div className="brand"><div className="brand-symbol"><Network size={23}/></div><div><strong>HoneyAgent</strong><small>内网欺骗防御平台</small></div></div><nav>{([['topology',Network],['analysis',GitBranch],['deployment',Hexagon]] as const).map(([p,I],i)=><button key={p} onClick={()=>changePage(p)} className={'nav-item '+(page===p?'active':'')}><I size={19}/><span>{names[p]}</span><small>0{i+1}</small></button>)}</nav>
-  {page==='deployment'?<div className="repository"><div className="nav-caption">蜜点仓库 <span>06</span></div><p>拖到节点，或选模板后点击目标</p>{templates.map(t=>{const I=icons[t.id];return <button key={t.id} draggable onDragStart={e=>{e.dataTransfer.setData('application/honeyagent-template',t.id);e.dataTransfer.setData('text/plain',t.id);e.dataTransfer.effectAllowed='copy';setChosenTemplate(t.id)}} className={'template-card '+(chosenTemplate===t.id?'selected':'')} onClick={()=>{setChosenTemplate(t.id);if(draft)chooseHost(draft.host,t.id)}}><I size={19}/><span>{t.name}<small>{t.subtitle}</small></span><span className="drag-dots">⠿</span></button>})}<div className="repo-note"><Box size={14}/>选择诱饵类型<br/>拖入拓扑配置部署位置</div></div>:null}
-  {taskRail}
-  <div className="sidebar-bottom"><button className="settings-button" aria-label="打开设置" onClick={()=>setSettings(true)}><Settings2 size={16}/><span>设置<small>{ai.configured?'硅基流动已配置':'本地演示模式'}</small></span><span className={'dot '+(ai.configured?'green':'gray')}/></button><div className="build-label"><ShieldCheck size={13}/> DESKTOP LAB <span>v0.7.0</span></div></div></aside>
-  <main className="main-panel" ref={mainRef}><header className="topbar"><div>{task.title} <span>/</span> <b>{names[page]}</b></div><div className="topbar-right"><span className="environment-tag">{window.honeyagent?'DESKTOP':'WEB PREVIEW'}</span><span className="demo-tag">{page==='analysis'?'演示事件':remote?.run.collection?'TCP 采集':snapshot.demo?'示例观测':'导入观测'}</span><button className="icon-button" aria-label="切换详情面板" onClick={()=>setRightOpen(!rightOpen)}>{rightOpen?<PanelRightClose size={18}/>:<PanelRightOpen size={18}/>}</button></div></header>
-   <div className={"visual-workspace "+(page==='topology'?'topology-page':'')} hidden={chatOpen}><div className="page-heading"><div><span className="eyebrow">{page==='topology'?'NETWORK INTELLIGENCE':page==='deployment'?'DECEPTION WORKSPACE':'THREAT INVESTIGATION'}</span><h1>{names[page]}{page==='deployment'&&<span className="mode-tag">部署编辑模式</span>}</h1><p>{summary}</p></div><div className="heading-actions">{page==='analysis'?<span className="case-badge"><ShieldCheck size={17}/>证据驱动 · 身份未定</span>:page==='deployment'?<button className="primary" onClick={()=>{setShowRecommendations(!showRecommendations);notify(showRecommendations?'已隐藏推荐位置':'已标注推荐位置；点击节点可预览部署。')}}><Sparkles size={15}/> {showRecommendations?'隐藏推荐':'智能推荐布点'}</button>:<><button onClick={()=>fileRef.current?.click()}><Upload size={14}/>导入数据</button><button disabled={topology.observed||['running','paused','waiting_manual'].includes(job.status)} className="primary" onClick={startScan}>{scanning?<Pause size={14}/>:<Play size={14}/>} {topology.observed?'按观测实时更新':scanning?'暂停发现':count===snapshot.nodes.length?'重播发现':'开始发现'}</button></>}</div></div>
-   <JobPanel label={remote?.run.inventory?"Windows 网络采集":remote?.run.collection?"TCP 资产采集":undefined} steps={remote?.run.collection||remote?.run.inventory?plan.steps:undefined} statusText={remote?.run.collection?.status==='partial'||remote?.run.inventory?.status==='partial'?'已结束 · 存在缺口':undefined} job={job} onStart={startHealth} onPause={()=>stopHealth()} onCancel={()=>stopHealth(true)} onDuration={n=>setPlan(createPlan(snapshot.nodes.map(a=>a.ip),plan.mode,n))} onPlan={()=>remote?setServerOpen(true):setPlanOpen(true)} onServer={()=>setServerOpen(true)} managed={!!remote} mode={plan.mode} onReport={report}/>{page!=='analysis'&&remote?.run.inventory&&<InventoryProgress value={remote.run.inventory} compact/>}{page!=='analysis'&&remote?.run.collection&&<CollectionProgress value={remote.run.collection} compact/>} {page!=='analysis'&&<ObservationProgress topology={remote?.run.topology} compact/>}<div className={"work-area "+(page==='topology'?'topology-workspace':'')}>{page==='analysis'?<AttackCanvas view={attackView} setView={setAttackView} cursor={cursor} setCursor={setCursor} playing={playing} setPlaying={setPlaying} selected={eventId} onSelect={e=>{setEventId(e.id);setRightOpen(true)}}/>:<>
-    {page==='deployment'&&metrics}
-    <section className="graph-panel"><div className="graph-toolbar"><div className="panel-title"><span className={'dot '+(page==='deployment'?'purple':'blue')}/>{page==='deployment'?'部署画布':'实时网络拓扑'}<span className="subtle-label">{snapshot.label}</span></div><div className="graph-controls"><div className="graph-view-toggle" role="group" aria-label="拓扑维度"><button aria-pressed={graphView==='2d'} className={graphView==='2d'?'active':''} onClick={()=>setGraphView('2d')}>2D</button><button aria-pressed={graphView==='3d'} className={graphView==='3d'?'active':''} onClick={()=>setGraphView('3d')}>3D</button></div><select aria-label="拓扑布局" value={layoutMode} onChange={e=>setLayoutMode(e.target.value)}><option value="subnet">分区布局</option><option value="hierarchy">连接分层</option></select><select aria-label="筛选资产" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">全部资产</option><option value="risk">风险资产</option><option value="honey">蜜点节点</option></select><button className="icon-button" title="切换自动布局" aria-label="切换自动布局" onClick={()=>setLayoutMode(m=>m==='subnet'?'hierarchy':'subnet')}><LayoutGrid size={15}/></button></div></div>
-    <Topology key={snapshot.label+layoutMode} snapshot={displayedSnapshot} geometry={geometry} count={page==='deployment'?snapshot.nodes.length:count} editing={page==='deployment'} selected={selected} instances={instances} draft={draft} recommendations={showRecommendations?recommendations.map(r=>r.id):[]} filter={filter} onSelect={id=>{setSelected(id);setEdge(null);setRightOpen(true);if(page==='deployment')chooseHost(id)}} onDrop={(id,t)=>chooseHost(id,t)} onEdge={e=>{setEdge(e);setRightOpen(true);setRightView('details')}}/>
-    <div className="graph-footer"><span><span className="dot green"/>{scanning?'按观测记录逐条呈现':page==='deployment'?'配置预览 → 确认模拟部署':remote?.run.inventory?'Windows 网络表项；路由 / ARP 不代表物理直连':remote?.run.collection?'TCP 发现资产；连线需补充连接证据':'连接来自 LLDP / FDB / 流量证据'}</span><span>{snapshot.edges.length} 条关系 · {snapshot.isolated.length} 台关系未知</span></div></section>
-    {page==='topology'&&metrics}
-    {page==='deployment'?<section className="instances"><div className="section-title"><h3>蜜点实例 <span>{instances.length}</span></h3><small>按目标主机查看监听端口与实例状态</small></div>{instances.length?instances.map(i=><div className="instance-row" key={i.id}><Hexagon size={19}/><div><strong>{templates.find(t=>t.id===i.template)!.name}</strong><small>{i.ip}:{i.port} · {i.level}</small></div><span className={'status-pill '+(i.status==='running'?'green':'amber')}>{i.status==='running'?'模拟运行中':i.status==='failed'?'启动已中断':'模拟启动中'}</span><button className="icon-button" aria-label={`移除${i.ip}:${i.port}实例`} onClick={()=>{deployment.remove(i.id);notify('已移除模拟实例。')}}><Trash2 size={14}/></button></div>):<div className="empty-instances"><Hexagon size={24}/><span>从左侧拖一个蜜点到蓝色节点，创建第一份部署预览。</span></div>}</section>:<section className="observation-note"><div><span className="dot blue"/> {remote?.run.collection||remote?.run.inventory?'服务端采集与补充观测':snapshot.demo?'实验室样例':'用户导入数据'} · {snapshot.collectedAt}</div><p>{snapshot.warnings.length?`${snapshot.warnings.length} 项数据缺口：${snapshot.warnings.slice(0,2).join('；')}`:'证据类型分别保留；同一网段不等于直接连接。'}</p><div><button onClick={()=>resetData(sample)}><RotateCcw size={13}/>恢复样例</button><button onClick={()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(sample,null,2)],{type:'application/json'}));a.download='honeyagent-sample.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}}><Download size={13}/>样例 JSON</button><a href="./data-format.md" download>数据格式</a></div></section>}
-   </>}</div></div>
-   <section className="chat-page" hidden={!chatOpen} aria-label="AI 聊天界面"><div className="chat-page-heading"><span className="spark-box"><Sparkles size={22}/></span><div><span className="eyebrow">HONEYAGENT COPILOT</span><h1>和 AI 一起探索网络</h1><p>{task.title} · {pending?'正在生成回答':jobLabels[job.status]}</p></div></div><div className="chat-body" id={task.id+'-chat'}><div className="chat-thread" ref={threadRef}>{messages.map(m=><div key={m.id} className={'chat-message '+m.role}>{m.role==='assistant'&&<div className="message-heading"><Sparkles size={14}/>HoneyAgent <small>{m.mode==='live'?'硅基流动':m.mode==='system'?'服务端事件':'本地演示'}{m.context?' · '+m.context:''}</small></div>}<p>{m.text||'正在连接模型…'}{m.pending&&<span className="typing-cursor"/>}</p></div>)}</div><div className="composer-wrap"><div className="suggestions">{(page==='analysis'?['播放攻击链','解释当前事件']:page==='deployment'?['推荐布点位置','这个节点详情']:['开始内网体检','这个节点详情','推荐布点位置']).map(t=><button key={t} disabled={!!pending} onClick={()=>send(t)}>{t} ↗</button>)}</div><form className="composer" onSubmit={e=>{e.preventDefault();void send()}}><div className="composer-context"><span>⌘ {names[page]}</span><span>{page==='analysis'?event.title:current.name+' · '+current.ip}</span></div><textarea ref={chatRef} aria-label="发送 AI 指令" placeholder={live?'向硅基流动模型提问…':'描述你的目标，或询问当前工作区…'} maxLength={5000} rows={2} value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send()}}}/><div className="composer-bottom"><div><select aria-label="AI 模式" value={live?'live':'demo'} disabled={!!pending} onChange={e=>{setLive(e.target.value==='live');if(e.target.value==='live'&&!ai.configured)setSettings(true)}}><option value="demo">✧ 本地演示</option><option value="live">✧ 硅基流动</option></select>{live&&<label className="context-consent"><input type="checkbox" checked={includeContext} onChange={e=>setIncludeContext(e.target.checked)}/>发送当前资产 / 事件摘要</label>}</div>{pending?<button type="button" className="send-button" aria-label="停止 AI 回答" onClick={()=>void window.honeyagent?.cancel(pending)}><Square size={15}/></button>:<button className="send-button" aria-label="发送消息" disabled={!input.trim()}><ArrowUp size={18}/></button>}</div></form><div className="composer-footnote">{live?'真实模型回复 · 建议不会自动执行 · 页面摘要按开关发送':'本地规则回复 · 扫描与部署均为演示'}<span>Shift + Enter 换行</span></div></div></div></section>
-  <nav className="workspace-switcher" aria-label="中央界面切换"><div role="tablist" aria-label="工作区视图"><button role="tab" aria-selected={!chatOpen} className={!chatOpen?'active':''} onClick={()=>setChatOpen(false)}><Network size={17}/>{names[page]}</button><button role="tab" aria-selected={chatOpen} className={chatOpen?'active':''} onClick={()=>setChatOpen(true)}><Sparkles size={17}/>AI 聊天{pending&&<span className="dot blue"/>}</button></div><span className="switcher-status"><i className={'dot '+(job.status==='running'?'blue':'gray')}/>{jobLabels[job.status]}{job.status==='running'?' · '+Math.floor(job.elapsed/60)+' 分 '+Math.floor(job.elapsed%60)+' 秒':''}</span></nav>
-  </main>
-  {rightOpen&&<aside className="details"><div className="details-heading"><span>{page==='analysis'?'调查上下文':page==='deployment'?'部署配置':'资产与证据'}</span><button className="icon-button" aria-label="关闭详情" onClick={()=>setRightOpen(false)}><X size={18}/></button></div><div className="inspector-tabs" role="tablist" aria-label="详情视图">{[['details',page==='analysis'?'研判':page==='deployment'?'配置':'资产'],['connections','关联'],['risk','风险'],['activity','进展']].map(([key,label])=><button key={key} role="tab" aria-selected={rightView===key} className={rightView===key?'active':''} onClick={()=>setRightView(key)}>{label}</button>)}</div><div className="details-body">{rightView!=='details'?<InspectorExtra view={rightView} page={page} snapshot={snapshot} current={current} event={event} job={job} instances={instances} logs={logs} onEdge={e=>{setEdge(e);setRightView('details')}} onSelect={id=>{setSelected(id);setEdge(null)}}/>:page==='analysis'?<><div className="detail-tabs">{([['event','事件详情'],['evidence','证据链'],['conclusion','归因结论']] as const).map(([t,l])=><button className={detailTab===t?'active':''} key={t} onClick={()=>setDetailTab(t)}>{l}</button>)}</div><span className={'event-status '+event.status}>{event.status==='confirmed'?'样例观测确认':event.status==='inferred'?'待验证推断':event.status==='honeypot'?'蜜点采集证据':'尚缺证据'}</span><h2>{event.title}</h2><p className="detail-subtitle">{event.time} · SW-2026-009</p>{detailTab==='event'?<><div className="kv-list">{[['来源 IP',event.source],['目标资产',event.target],['攻击技术',event.technique],['协议',event.protocol],['关联账户',event.account]].map(([k,v])=><div key={k}><span>{k}</span><b>{v}</b></div>)}</div><div className="insight-card"><Sparkles size={16}/><h3>当前判断</h3><p>{event.conclusion}</p></div><button className="wide-button" onClick={()=>setDetailTab('evidence')}>查看 {event.evidence.length} 条原始证据 →</button></>:detailTab==='evidence'?<><p className="detail-description">展开记录查看事件摘要、原始日志与证据编号。</p>{event.evidence.length?event.evidence.map(ev=><details className="evidence-card" key={ev.id} open><summary><span>{ev.id}</span>{ev.kind}</summary><p>{ev.summary}</p><pre>{ev.raw}</pre></details>):<div className="empty-evidence">暂无可引用证据，不生成虚构日志。</div>}<div className="detail-section"><h3>尚未获得</h3><p>原始 PCAP、文件 Hash、IOC 查询结果及可靠组织情报。</p></div></>:<><div className="attribution-verdict"><span>攻击者 / 组织</span><strong>无法确定</strong><small>置信度：证据不足，不给出数值</small></div><div className="detail-section"><h3>支持证据</h3>{event.supports.length?event.supports.map(t=><p className="support" key={t}>＋ {t}</p>):<p>无支持证据。</p>}</div><div className="detail-section"><h3>反对证据与不确定性</h3>{event.against.map(t=><p className="uncertainty" key={t}>－ {t}</p>)}</div><div className="kv-list"><div><span>使用工具</span><b>{event.id==='honeypot'?'记录到 Shell 命令，工具家族未知':'未知'}</b></div><div><span>TTP 特征</span><b>{event.technique}</b></div><div><span>历史相似度</span><b>未接入历史事件库</b></div></div></>}</>:page==='deployment'?<><div className="detail-emblem purple-emblem"><Hexagon size={29}/></div><h2>{draft?'部署预览':'选择部署位置'}</h2><p className="detail-subtitle">{draft?draftAsset?.name:'从仓库拖放，或点击蓝色节点'}</p>{draft?<><div className="preview-banner"><span className="dot amber"/>草稿 · 尚未执行</div><label>目标主机<select value={draft.host} onChange={e=>chooseHost(e.target.value,draft.template)}>{snapshot.nodes.filter(deployable).map(n=><option key={n.id} value={n.id}>{n.name}</option>)}</select></label><label>蜜点类型<select value={draft.template} onChange={e=>chooseHost(draft.host,e.target.value as TemplateId)}>{templates.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label><label>监听 IP<input value={draft.ip} onChange={e=>setDraft({...draft,ip:e.target.value})}/><small>仅接受目标主机当前已知 IP</small></label><label>监听端口<input type="number" min="1" max="65535" value={draft.port||''} onChange={e=>setDraft({...draft,port:Number(e.target.value)})}/></label><label>容器镜像<input placeholder="registry/image:tag" value={draft.image} onChange={e=>setDraft({...draft,image:e.target.value})}/><small>demo/ 为示例引用，不保证存在真实镜像</small></label><label>交互等级<select value={draft.level} onChange={e=>setDraft({...draft,level:e.target.value as Deployment['level']})}><option>低交互</option><option>中交互</option><option>高交互</option></select></label><div className={'validation '+(draftError?'bad':'good')}>{draftError||'预检通过：目标可用，未发现已知端口冲突。'}</div><button className="primary wide-button" disabled={!!draftError} onClick={deploy}><Check size={16}/>确认模拟部署</button><button className="wide-button" onClick={()=>setDraft(null)}>取消预览</button></>:<div className="insight-card"><Sparkles size={17}/><h3>让诱饵贴近真实业务</h3><p>蓝色光圈为可部署主机，紫色虚线为规则推荐，六边形为蜜点实例。置灰节点不能部署。</p></div>}{showRecommendations&&<div className="detail-section"><h3>推荐位置</h3>{recommendations.map(r=><button className="recommendation-item" key={r.id} onClick={()=>chooseHost(r.id)}><strong>{snapshot.nodes.find(n=>n.id===r.id)?.name}</strong><small>{r.reason}</small></button>)}</div>}{logs.length>0&&<div className="detail-section"><h3>执行记录 · 模拟</h3>{logs.slice(0,5).map((l,i)=><p className="execution-log" key={i}>{l}</p>)}</div>}</>:edge?<><div className="detail-emblem"><GitBranch size={27}/></div><h2>连接证据</h2><p className="detail-subtitle">{edge.source} → {edge.target}</p><div className="preview-banner">{edge.kind==='physical'?'邻居观测':edge.kind==='inferred'?'推测可达 · 非物理直连':'通信观测 · 不代表攻击'}</div>{edge.evidence.map((ev,i)=><div className="evidence-card" key={i}><h3>{ev.source} · {ev.ref}</h3><p>{ev.detail}</p><small>{ev.time}</small></div>)}<button className="wide-button" onClick={()=>setEdge(null)}>返回资产详情</button></>:<><div className="detail-emblem"><Network size={28}/></div><h2>{current.name}</h2><p className="detail-subtitle mono">{current.ip}</p><div className="asset-tags"><span>{current.managed?'已纳管':'未纳管'}</span><span>{current.type==='unknown'?'类型未知':current.type}</span></div><div className="kv-list">{[['网络分区',zoneName(current.subnet,snapshot.demo)],['子网',current.subnet],['MAC 地址',current.mac||'未提供'],['系统',current.os],['观测时间',snapshot.collectedAt],['关联连接',String(snapshot.edges.filter(e=>e.source===current.id||e.target===current.id).length)],['业务端口',current.ports.join(' / ')||'未提供'],['风险标记',current.risk?'待核实':'未标记'],['数据来源',remote?.run.collection?'服务端观测':snapshot.demo?'演示样例':'用户导入']].map(([k,v])=><div key={k}><span>{k}</span><b>{v}</b></div>)}</div><button className="primary wide-button" onClick={()=>{setChatOpen(true);setInput("这个节点有哪些服务、连接和风险？");chatRef.current?.focus()}}><Sparkles size={15}/>询问 AI：这个节点</button><div className="detail-section"><h3>关联证据</h3>{snapshot.edges.filter(e=>e.source===current.id||e.target===current.id).map(e=><button className="evidence-link" key={e.id} onClick={()=>{setEdge(e);setRightView('details')}}>{e.evidence[0]?.source}<span>{e.source===current.id?e.target:e.source} ↗</span></button>)}</div><button className="wide-button" onClick={()=>{changePage('deployment');chooseHost(current.id)}}><Hexagon size={15}/>在此配置蜜点</button><div className="insight-card"><Sparkles size={16}/><h3>证据驱动</h3><p>风险标记需要复核；没有风险标记不代表主机安全。</p></div></>}</div><div className="details-footer"><ShieldCheck size={15}/><span>{page==='analysis'?'关联事件，追溯攻击路径':page==='deployment'?'选择位置，配置诱饵策略':'发现资产，查看连接关系'}<small>{page==='analysis'?'选择事件查看日志、关联依据与研判结论':page==='deployment'?'选择模板与目标主机，预检后确认部署':'点击节点查看资产，点击连线查看观测依据'}</small></span></div></aside>}
-  <ServerRunPanel open={serverOpen} onClose={()=>setServerOpen(false)} task={task} plan={plan} binding={remote} onBinding={value=>{setRemote(value);if(!value){setPlan(createPlan(localPlan.scope,plan.mode,plan.duration));seenEvents.current=0}}}/>{planOpen&&!remote&&<PlanEditor conversationId={task.id} title={task.title} plan={plan} onChange={setPlan} onClose={()=>setPlanOpen(false)} onStart={confirmPlan}/>}<input ref={fileRef} hidden type="file" accept=".json,application/json" onChange={e=>{void importData(e.target.files?.[0]);e.target.value=''}}/>{settings&&<AISettings onClose={()=>setSettings(false)} onConfig={c=>{setAI(c);if(!c.configured)setLive(false)}}/>}{toast&&<div className="toast" role="status"><Info size={16}/>{toast}</div>}
- </div>;
+  async function send(text = input) {
+    text = text.trim();
+    if (!text || pending) return;
+    setInput("");
+    setChatOpen(true);
+    const user: Message = {
+      id: uid(),
+      role: "user",
+      text,
+      mode: live ? "live" : "demo",
+      context: names[page] + " · " + currentModule.assistant.label,
+    };
+    setMessages((m) => [...m, user]);
+    if (/^(开始|启动).*(体检)$/.test(text) || text === "内网体检") {
+      startHealth();
+      return;
+    }
+    if (!live) {
+      demoReply(text);
+      return;
+    }
+    if (!includeContext && /节点|资产|这台|这台主机/.test(text)) {
+      append(
+        "已关联当前节点。请勾选发送当前资产 / 事件摘要后重发，让模型依据节点数据分析。",
+      );
+      return;
+    }
+    if (!window.honeyagent || !ai.configured || !ai.model) {
+      append("请先在桌面客户端配置硅基流动密钥与模型。");
+      setSettings(true);
+      return;
+    }
+    const id = uid();
+    setPending(id);
+    setMessages((m) => [
+      ...m,
+      {
+        id,
+        role: "assistant",
+        text: "",
+        mode: "live",
+        pending: true,
+        context: names[page],
+      },
+    ]);
+    const context = includeContext
+      ? JSON.stringify(currentModule.assistant.context)
+      : "";
+    try {
+      await window.honeyagent.chat({
+        id,
+        messages: [
+          ...messages.filter((m) => m.mode === "live" && !m.pending),
+          user,
+        ]
+          .slice(-16)
+          .map((m) => ({ role: m.role, content: m.text })),
+        context,
+      });
+    } catch (e) {
+      setMessages((m) =>
+        m.map((x) =>
+          x.id === id
+            ? { ...x, text: "连接失败：" + errorText(e), pending: false }
+            : x,
+        ),
+      );
+      setPending(null);
+    }
+  }
+  const displayedSnapshot =
+    !topology.observed && graphRunning && jobStage(job) < 2
+      ? { ...snapshot, edges: [] }
+      : snapshot;
+  const workspaceContext: WorkspaceContext = {
+    taskId: task.id,
+    page,
+    topology,
+    current,
+    graphView,
+    setGraphView,
+    displayedSnapshot,
+    job,
+    plan,
+    sourceLabel:
+      remote?.run.collection || remote?.run.inventory
+        ? "服务端采集与补充观测"
+        : snapshot.demo
+          ? "演示样例"
+          : "用户导入",
+    graphFooter: remote?.run.inventory
+      ? "Windows 网络表项；路由 / ARP 不代表物理直连"
+      : remote?.run.collection
+        ? "TCP 发现资产；连线需补充连接证据"
+        : "连接来自 LLDP / FDB / 流量证据",
+    notify,
+    navigate: changePage,
+    openDetails: () => setRightOpen(true),
+    ask: (text) => {
+      setChatOpen(true);
+      setInput(text);
+      chatRef.current?.focus();
+    },
+  };
+  const extensions = useExtensions(workspaceContext);
+  const prepareDeployment = extensions.find(
+    (module) => module.commands?.["deployment.prepare"],
+  )?.commands?.["deployment.prepare"];
+  const topologyModule = useTopologyModule(workspaceContext, {
+    onImport: () => fileRef.current?.click(),
+    resetData,
+    onDeploy: prepareDeployment,
+    decorations: extensions.find((module) => module.decorations)?.decorations,
+  });
+  const modules = [topologyModule, ...extensions];
+  const currentModule =
+    modules.find((module) => module.id === page) || topologyModule;
+  return (
+    <div className={`app-shell ${rightOpen ? "" : "details-closed"}`}>
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-symbol">
+            <Network size={23} />
+          </div>
+          <div>
+            <strong>HoneyAgent</strong>
+            <small>内网欺骗防御平台</small>
+          </div>
+        </div>
+        <nav>
+          {modules.map((module, i) => {
+            const p = module.id,
+              I =
+                p === "topology"
+                  ? Network
+                  : p === "analysis"
+                    ? GitBranch
+                    : Hexagon;
+            return (
+              <button
+                key={p}
+                onClick={() => changePage(p)}
+                className={"nav-item " + (page === p ? "active" : "")}
+              >
+                <I size={19} />
+                <span>{names[p]}</span>
+                <small>0{i + 1}</small>
+              </button>
+            );
+          })}
+        </nav>
+        {currentModule.sidebar}
+        {taskRail}
+        <div className="sidebar-bottom">
+          <button
+            className="settings-button"
+            aria-label="打开设置"
+            onClick={() => setSettings(true)}
+          >
+            <Settings2 size={16} />
+            <span>
+              设置
+              <small>{ai.configured ? "硅基流动已配置" : "本地演示模式"}</small>
+            </span>
+            <span className={"dot " + (ai.configured ? "green" : "gray")} />
+          </button>
+          <div className="build-label">
+            <ShieldCheck size={13} />{" "}
+            {browserOnly ? "WEB WORKSPACE" : "DESKTOP LAB"} <span>v0.7.0</span>
+          </div>
+        </div>
+      </aside>
+      <main className="main-panel" ref={mainRef}>
+        <header className="topbar">
+          <div>
+            {task.title} <span>/</span> <b>{names[page]}</b>
+          </div>
+          <div className="topbar-right">
+            <span className="environment-tag">
+              {browserOnly
+                ? "WEB"
+                : window.honeyagent
+                  ? "DESKTOP"
+                  : "WEB PREVIEW"}
+            </span>
+            <span className="demo-tag">
+              {page === "analysis"
+                ? "演示事件"
+                : remote?.run.collection
+                  ? "TCP 采集"
+                  : snapshot.demo
+                    ? "示例观测"
+                    : "导入观测"}
+            </span>
+            <button
+              className="icon-button"
+              aria-label="切换详情面板"
+              onClick={() => setRightOpen(!rightOpen)}
+            >
+              {rightOpen ? (
+                <PanelRightClose size={18} />
+              ) : (
+                <PanelRightOpen size={18} />
+              )}
+            </button>
+          </div>
+        </header>
+        <div
+          className={
+            "visual-workspace " + (page === "topology" ? "topology-page" : "")
+          }
+          hidden={chatOpen}
+        >
+          <div className="page-heading">
+            <div>
+              <span className="eyebrow">{currentModule.eyebrow}</span>
+              <h1>
+                {currentModule.title}
+                {page === "deployment" && (
+                  <span className="mode-tag">部署编辑模式</span>
+                )}
+              </h1>
+              <p>{currentModule.summary}</p>
+            </div>
+            <div className="heading-actions">{currentModule.heading}</div>
+          </div>
+          <JobPanel
+            label={
+              remote?.run.inventory
+                ? "Windows 网络采集"
+                : remote?.run.collection
+                  ? "TCP 资产采集"
+                  : undefined
+            }
+            steps={
+              remote?.run.collection || remote?.run.inventory
+                ? plan.steps
+                : undefined
+            }
+            statusText={
+              remote?.run.collection?.status === "partial" ||
+              remote?.run.inventory?.status === "partial"
+                ? "已结束 · 存在缺口"
+                : undefined
+            }
+            job={job}
+            onStart={startHealth}
+            onPause={() => stopHealth()}
+            onCancel={() => stopHealth(true)}
+            onDuration={(n) =>
+              setPlan(
+                createPlan(
+                  snapshot.nodes.map((a) => a.ip),
+                  plan.mode,
+                  n,
+                ),
+              )
+            }
+            onPlan={() => (remote ? setServerOpen(true) : setPlanOpen(true))}
+            onServer={browserOnly ? undefined : () => setServerOpen(true)}
+            managed={!!remote}
+            mode={plan.mode}
+            onReport={report}
+          />
+          {page !== "analysis" && remote?.run.inventory && (
+            <InventoryProgress value={remote.run.inventory} compact />
+          )}
+          {page !== "analysis" && remote?.run.collection && (
+            <CollectionProgress value={remote.run.collection} compact />
+          )}{" "}
+          {page !== "analysis" && (
+            <ObservationProgress topology={remote?.run.topology} compact />
+          )}
+          <div
+            className={
+              "work-area " + (page === "topology" ? "topology-workspace" : "")
+            }
+          >
+            {currentModule.workspace}
+          </div>
+        </div>
+        <ChatPanel
+          task={task}
+          title={currentModule.title}
+          assistant={currentModule.assistant}
+          chatOpen={chatOpen}
+          pending={pending}
+          job={job}
+          messages={messages}
+          threadRef={threadRef}
+          chatRef={chatRef}
+          send={send}
+          live={live}
+          input={input}
+          setInput={setInput}
+          setLive={setLive}
+          ai={ai}
+          setSettings={setSettings}
+          includeContext={includeContext}
+          setIncludeContext={setIncludeContext}
+        />
+        <nav className="workspace-switcher" aria-label="中央界面切换">
+          <div role="tablist" aria-label="工作区视图">
+            <button
+              role="tab"
+              aria-selected={!chatOpen}
+              className={!chatOpen ? "active" : ""}
+              onClick={() => setChatOpen(false)}
+            >
+              <Network size={17} />
+              {names[page]}
+            </button>
+            <button
+              role="tab"
+              aria-selected={chatOpen}
+              className={chatOpen ? "active" : ""}
+              onClick={() => setChatOpen(true)}
+            >
+              <Sparkles size={17} />
+              AI 聊天{pending && <span className="dot blue" />}
+            </button>
+          </div>
+          <span className="switcher-status">
+            <i
+              className={"dot " + (job.status === "running" ? "blue" : "gray")}
+            />
+            {jobLabels[job.status]}
+            {job.status === "running"
+              ? " · " +
+                Math.floor(job.elapsed / 60) +
+                " 分 " +
+                Math.floor(job.elapsed % 60) +
+                " 秒"
+              : ""}
+          </span>
+        </nav>
+      </main>
+      {rightOpen && (
+        <aside className="details">
+          <div className="details-heading">
+            <span>{currentModule.inspectorTitle}</span>
+            <button
+              className="icon-button"
+              aria-label="关闭详情"
+              onClick={() => setRightOpen(false)}
+            >
+              <X size={18} />
+            </button>
+          </div>
+          <div className="inspector-tabs" role="tablist" aria-label="详情视图">
+            {[
+              ["details", currentModule.detailLabel],
+              ["connections", "关联"],
+              ["risk", "风险"],
+              ["activity", "进展"],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                role="tab"
+                aria-selected={currentModule.rightView === key}
+                className={currentModule.rightView === key ? "active" : ""}
+                onClick={() => currentModule.setRightView(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="details-body">{currentModule.inspector}</div>
+          <div className="details-footer">
+            <ShieldCheck size={15} />
+            <span>
+              {currentModule.footer}
+              <small>{currentModule.footerHint}</small>
+            </span>
+          </div>
+        </aside>
+      )}
+      {!browserOnly && (
+        <ServerRunPanel
+          open={serverOpen}
+          onClose={() => setServerOpen(false)}
+          task={task}
+          plan={plan}
+          binding={remote}
+          onBinding={(value) => {
+            setRemote(value);
+            if (!value) {
+              setPlan(createPlan(localPlan.scope, plan.mode, plan.duration));
+              seenEvents.current = 0;
+            }
+          }}
+        />
+      )}
+      {planOpen && !remote && (
+        <PlanEditor
+          conversationId={task.id}
+          title={task.title}
+          plan={plan}
+          onChange={setPlan}
+          onClose={() => setPlanOpen(false)}
+          onStart={confirmPlan}
+        />
+      )}
+      <input
+        ref={fileRef}
+        hidden
+        type="file"
+        accept=".json,application/json"
+        onChange={(e) => {
+          void importData(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      {settings && browserOnly && (
+        <BrowserSettings
+          onClose={() => setSettings(false)}
+          view={graphView}
+          onView={setGraphView}
+          rightOpen={rightOpen}
+          onRight={() => setRightOpen((v) => !v)}
+        />
+      )}{" "}
+      {settings && !browserOnly && (
+        <AISettings
+          onClose={() => setSettings(false)}
+          onConfig={(c) => {
+            setAI(c);
+            if (!c.configured) setLive(false);
+          }}
+        />
+      )}
+      {toast && (
+        <div className="toast" role="status">
+          <Info size={16} />
+          {toast}
+        </div>
+      )}
+    </div>
+  );
 }
-
-

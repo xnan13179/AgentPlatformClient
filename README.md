@@ -116,4 +116,18 @@ docs/               客户端决策与迁移记录
 
 ### 分支与检查
 
-原型迁入分支：`feat/LiShiCheng-prototype`。保留仓库原始历史，不直接改写 main。功能通过分支和 PR 合入，提交前执行测试与构建。CI 在 Ubuntu 和 Windows 上执行 `npm ci`、`npm test`、`npm run build`；桌面交互集成测试在 Windows 本机执行。
+原型迁入分支：`feat/LiShiCheng-prototype`。保留仓库原始历史，不直接改写 main。功能通过分支和 PR 合入，提交前执行测试与构建。CI 在 Ubuntu 和 Windows 上执行 `npm ci`、`npm test`、`npm run build`、`npm run build:web`、`npm run check:modules`；桌面交互集成测试在 Windows 本机执行。
+
+## 独立网页版交付
+
+网页版使用 apps/browser 入口，共享领域规则与 UI，不依赖 Electron。运行 npm run dev:web / npm run build:web；使用 npm run export:web -- <新输出目录> 导出带锁文件的纯前端源码。说明见 [网页版交付说明](apps/browser/README.md)。导出不修改 AgentPlatformBrowser 仓库。业务接口由 B/S 团队适配，继续保持 UI、领域规则和传输层分离。
+
+## 页面模块拆分：网络拓扑主责，平台统一运行
+
+尽量降低与 UI 的耦合：网络拓扑、蜜点部署和归因分析分别维护工作区、详情与模块状态，公共框架组装共享任务和界面。我们主要负责网络拓扑开发和维护，另外两个模块保留现有 UI 与接入边界，交给对应团队。**这是代码职责拆分，不拆产品，也不单独运行拓扑。**
+
+- Windows 客户端：`npm run desktop`，始终包含三个页面。
+- 网页开发：`npm run dev:web`，始终包含三个页面。
+- 网页预览：`npm run build:web` 后运行 `npm run preview:web`。
+- `npm run check:modules` 和 `npm run test:modules` 仅用于内部依赖边界测试，产物在忽略目录 `.local/module-check/`，不作为产品交付或预览入口。
+- 目录、契约、旧数据兼容与验收见 [工作区模块边界](docs/workspace-modules.md)。

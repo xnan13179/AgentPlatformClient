@@ -21,3 +21,6 @@ coverage/
 *.zip
 test-results/
 playwright-report/
+
+dist-web/
+dist-topology/

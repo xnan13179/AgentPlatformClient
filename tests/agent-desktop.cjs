@@ -52,6 +52,9 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
   command=(await protocol(enrollment.id,'poll')).command;assert.equal(command.stepId,'connections');
   await protocol(enrollment.id,'results',{commandId:command.id,observedAt:new Date().toISOString(),outcome:'completed',rows:rows.connections});
   await until(async()=>(await binding())?.run.inventory.status==='partial','partial result');
+  // Wait for background observation analysis to stop advancing the optimistic run revision.
+  // This scenario verifies step retry; concurrent command conflicts are a separate API behavior.
+  await until(async()=>{const latest=await binding();const batches=latest?.run.topology.batches||[];return batches.length===2&&batches.every(b=>['completed','failed'].includes(b.status))},'batch analysis settled before retry');
   await button('仅重试路由与网关');await until(async()=>(await binding())?.run.inventory.steps[1].status==='pending','retry queued');command=(await protocol(enrollment.id,'poll')).command;assert.equal(command.attempt,2);
   await protocol(enrollment.id,'results',{commandId:command.id,observedAt:new Date().toISOString(),outcome:'completed',rows:rows.services});
   await until(async()=>(await binding())?.run.inventory.status==='completed','remote completed');
@@ -69,7 +72,7 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
   const rejected=await fetch('http://127.0.0.1:8000/agent-protocol/v1/agents/'+enrollment.id+'/heartbeat',{method:'POST',headers:{Authorization:'Bearer '+secret}});assert.equal(rejected.status,401);
   console.log('PASS: Agent enrollment UI, masked transient code, machine preview, pause/resume, API restart, step retry, result deduplication, client restore and revoke');console.log('Fixture: '+fixture);
   clearTimeout(timer);cleanup();app.exit(0);
- }catch(e){console.error(e);clearTimeout(timer);cleanup();app.exit(1)}
+ }catch(e){console.error(e);try{console.error('Server notice:',await win.webContents.executeJavaScript(`document.querySelector('.server-notice')?.textContent`))}catch{}clearTimeout(timer);cleanup();app.exit(1)}
 }));
 (async()=>{try{
  await new Promise((resolve,reject)=>{const s=net.createServer();s.once('error',()=>reject(Error('Port 8000 is in use')));s.listen(8000,'127.0.0.1',()=>s.close(resolve))});
