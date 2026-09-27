@@ -59,3 +59,23 @@ npm run preview:web  # 三页面网页预览
 - Windows：`npm run test:desktop`、`npm run test:web`、`npm run test:modules`。
 - `test:modules` 使用隔离浏览器和合成数据，覆盖禁用模块的旧状态、2D/3D、节点聊天、计划暂停/取消、观测导入、独立任务与刷新恢复。
 - 涉及公共任务连接时，继续运行现有 server/collection/inventory/agent 集成测试；测试使用专用本地数据与替身，不扫描真实网络。
+
+## 模块样式与自动依赖检查（2026-09-27）
+
+每个模块在自己的 `useModule.tsx` 导入 `styles.css`。App 根节点使用 `data-feature={page}`，覆盖当前页的侧栏、画布和详情，避免增加布局包装层。CSS 选择器必须以对应的 `[data-feature="..."]` 加后代选择器开头；归因目录名为 attribution，页面 ID 为 analysis。模块内动画定义使用目录名作为前缀。不要使用全局 @import、@font-face 或越界的兄弟选择器。
+
+公共基础样式、2D/3D 画布、证据卡片、状态标签仍在公共层，因为不止一个模块使用；它们的修改需要跨页回归。新的弹窗若挂到 app-shell 之外，应明确设计公共弹窗接口或独立作用域，不能靠添加全局规则绕过检查。
+
+`scripts/check-architecture.mjs` 使用 TypeScript AST 和 tsconfig 的模块解析检查导入、导出转发、类型引用和动态导入，支持路径别名；计算出的动态导入不允许用于绕过边界。规则包括：
+
+1. feature 不能引用另一个 feature 的实现或样式，类型也统一通过公共契约交换。
+2. 公共组件不能反向引用 feature。App 仅保留已声明的拓扑组装入口；extensions 仅可引用两个扩展的 useModule。
+3. feature 不引用 App/扩展组装层，避免依赖循环。
+4. domain、contracts、api-client 不引用 workbench、apps、React 或 Electron。
+5. feature 下所有 CSS 自动解析并检查作用域和动画命名；语法错误直接使检查失败。
+
+`npm test` 首先执行边界检查，再运行单元测试。反例测试覆盖跨模块引用、共享层反向依赖、别名/转导出/类型/动态导入、越界 CSS、全局动画等。已有 Rollup 实际依赖检查继续保留，二者互补。
+
+CI 新增 Windows 界面任务：构建后执行 test:desktop、test:web、test:modules。普通双系统安装/单元/构建检查不删减。网页回归额外把其他模块的类名放入当前页，并注入仅限部署页的测试样式，验证不会跨页应用。
+
+共享改动通过 PR 模板列明，不配置 CODEOWNERS 或远程分支保护。测试无法自动判断所有产品语义是否兼容；共享契约、存储格式或画布行为变更仍需要团队评审。

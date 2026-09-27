@@ -1,0 +1,182 @@
+/* Owned by deployment. Keep selectors inside its data-feature scope. */
+[data-feature="deployment"] .repository {
+  overflow: auto;
+  scrollbar-width: thin;
+  min-height: 0;
+}
+[data-feature="deployment"] .repository > .nav-caption {
+  margin-top: 25px;
+}
+[data-feature="deployment"] .repository > p {
+  font-size: 10px;
+  color: #6b819f;
+  margin: 0 8px 13px;
+}
+[data-feature="deployment"] .template-card {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 10px;
+  text-align: left;
+  background: #0d1522;
+  border-color: #202f44;
+  margin-bottom: 8px;
+  padding: 11px 10px;
+  font-size: 12px;
+  cursor: grab;
+}
+[data-feature="deployment"] .template-card:active {
+  cursor: grabbing;
+}
+[data-feature="deployment"] .template-card > svg {
+  color: #7b96c2;
+  flex-shrink: 0;
+}
+[data-feature="deployment"] .template-card small {
+  display: block;
+  font-size: 9px;
+  margin-top: 5px;
+}
+[data-feature="deployment"] .template-card.selected {
+  background: #132340;
+  border-color: #426aa4;
+}
+[data-feature="deployment"] .template-card.selected > svg {
+  color: #84b5ff;
+}
+[data-feature="deployment"] .drag-dots {
+  margin-left: auto;
+  color: #476080;
+  font-size: 16px;
+}
+[data-feature="deployment"] .repo-note {
+  font-size: 10px;
+  line-height: 1.9;
+  color: #5c718e;
+  padding: 9px 10px;
+  display: block;
+}
+[data-feature="deployment"] .repo-note svg {
+  vertical-align: middle;
+  margin-right: 5px;
+}
+[data-feature="deployment"] .instances {
+  margin-top: 18px;
+}
+[data-feature="deployment"] .empty-instances {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  padding: 24px;
+  border: 1px dashed #2b3650;
+  border-radius: 7px;
+  color: #687c9c;
+  font-size: 12px;
+}
+[data-feature="deployment"] .empty-instances svg {
+  color: #776593;
+}
+[data-feature="deployment"] .instance-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 13px;
+  border: 1px solid #303149;
+  border-radius: 7px;
+  background: #131424;
+  margin-bottom: 8px;
+}
+[data-feature="deployment"] .instance-row > svg {
+  color: #b18bdf;
+}
+[data-feature="deployment"] .instance-row strong {
+  font-size: 12px;
+  font-weight: 500;
+}
+[data-feature="deployment"] .instance-row small {
+  display: block;
+  font: 10px Consolas;
+  color: #81779e;
+  margin-top: 4px;
+}
+[data-feature="deployment"] .validation {
+  font-size: 11px;
+  line-height: 1.8;
+  margin-top: 15px;
+  padding: 10px;
+  border: 1px solid #25483e;
+  border-radius: 6px;
+  background: #0e211e;
+}
+[data-feature="deployment"] .validation.good {
+  color: #78bca5;
+}
+[data-feature="deployment"] .validation.bad {
+  border-color: #684435;
+  background: #261b17;
+  color: #e0a278;
+}
+[data-feature="deployment"] .recommendation-item {
+  width: 100%;
+  text-align: left;
+  align-items: flex-start;
+  flex-direction: column;
+  padding: 10px;
+  border-color: #3f3559;
+  background: #1a1727;
+  margin-bottom: 8px;
+}
+[data-feature="deployment"] .recommendation-item strong {
+  font-size: 12px;
+  color: #bd9ee5;
+  font-weight: 500;
+}
+[data-feature="deployment"] .recommendation-item small {
+  font-size: 11px;
+  line-height: 1.7;
+}
+[data-feature="deployment"] .execution-log {
+  font:
+    10px/1.8 Consolas,
+    "Microsoft YaHei" !important;
+}
+@media (max-width: 1200px) {
+  [data-feature="deployment"] .template-card {
+    gap: 7px;
+    padding: 10px 7px;
+  }
+  [data-feature="deployment"] .template-card small {
+    font-size: 8px;
+  }
+}
+@media (max-width: 620px) {
+  [data-feature="deployment"] .repo-note,
+  [data-feature="deployment"] .repository > p {
+    display: none;
+  }
+  [data-feature="deployment"] .template-card {
+    padding: 10px 0;
+    justify-content: center;
+  }
+  [data-feature="deployment"] .template-card > span {
+    display: none;
+  }
+  [data-feature="deployment"] .repository {
+    margin-top: 25px;
+  }
+  [data-feature="deployment"] .instance-row {
+    gap: 7px;
+    padding: 10px;
+  }
+  [data-feature="deployment"] .empty-instances {
+    font-size: 11px;
+    padding: 18px 12px;
+  }
+}
+[data-feature="deployment"] .repository {
+  flex-shrink: 0;
+}
+[data-feature="deployment"] .repository .template-card {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}

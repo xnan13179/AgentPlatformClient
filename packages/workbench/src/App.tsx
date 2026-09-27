@@ -541,7 +541,7 @@ export default function App({
   const currentModule =
     modules.find((module) => module.id === page) || topologyModule;
   return (
-    <div className={`app-shell ${rightOpen ? "" : "details-closed"}`}>
+    <div data-feature={page} className={`app-shell ${rightOpen ? "" : "details-closed"}`}>
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-symbol">
