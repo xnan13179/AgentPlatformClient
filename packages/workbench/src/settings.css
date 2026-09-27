@@ -1,0 +1,12 @@
+.settings-tabs{display:flex;gap:8px;border-bottom:1px solid #23354d;margin:16px 0;padding-bottom:12px}
+.settings-tabs button{flex:1;background:transparent;border-color:transparent}
+.settings-tabs button.active{background:#163052;border-color:#355c8e;color:#c4ddff}
+.settings-dialog h2{display:flex;align-items:center;gap:10px}
+.settings-dialog .remember-model{display:flex;flex-direction:row;align-items:flex-start;gap:10px;margin:16px 0;color:#b7cde7}
+.remember-model>input{width:16px;height:16px;margin:3px 0;flex:none}
+.remember-model>span{font-size:12px;line-height:1.7}.remember-model svg{vertical-align:middle;margin-right:4px}
+.remember-model small{display:block;font-size:11px;font-weight:400;margin-top:4px;color:#8ba0ba}
+.env-import{margin:0 0 12px;font-size:12px}
+.server-config-help h3{font-size:15px;color:#c3d8f3;margin:18px 0}
+.server-config-help p{font-size:12px;line-height:1.9;color:#95aac5;margin:12px 0}
+.server-config-help pre{background:#080f19;border:1px solid #29405d;border-radius:8px;padding:16px;font:12px/2 Consolas,monospace;color:#9fc7fa;overflow:auto}
