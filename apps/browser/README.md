@@ -1,4 +1,6 @@
-# HoneyAgent 网页前端交付版
+# HoneyAgent 网页前端参考版
+
+> **仅供参考。** 本团队负责 C/S 客户端开发与维护。此网页入口是从客户端提取的可运行 UI/交互参考，不是 B/S 正式方案。B/S 产品形式、页面布局、技术选型、功能实现和部署方式均由 B/S 团队自行决定，可选择复用、调整或不采用。下文为现有参考实现的运行说明，不对 B/S 团队作实现约束。
 
 React + TypeScript + Vite，无 Electron 运行依赖。保留网络拓扑、蜜点部署、归因分析、独立任务、聊天与右侧详情 UI。业务执行、在线模型、认证和服务端由 B/S 团队接入。
 
@@ -20,14 +22,14 @@ npm run preview
 
 产物在 `dist-web/`，可交给 Nginx 等静态服务器；相对资源路径支持子目录部署。不要直接双击 index.html，应通过 HTTP/HTTPS 打开。静态包附有 `serve.mjs`，安装 Node 后运行 `node serve.mjs` 即可本地查看，无需 npm 安装。
 
-## 交付范围
+## 参考实现范围
 
 - 拓扑：2D/3D、逐节点发现动画、选择详情、分区布局、JSON 导入与基于观测的关系推导。
 - 蜜点：模板选择、目标节点、配置预览、本地模拟部署状态。
 - 归因：样例攻击链、实体关系、可控制回放的时间线、证据详情。
 - 任务与聊天：浏览器本地保存独立任务、规则回复、执行计划与进度演示。
 
-这是前端交付，不包含真实扫描、远程部署、在线 AI 或真实攻击者识别。没有后端也能运行。密钥、用户数据、Windows 程序均不在包内。
+这是前端参考实现，不包含真实扫描、远程部署、在线 AI 或真实攻击者识别。没有后端也能运行。密钥、用户数据、Windows 程序均不在包内。
 
 ## B/S 接入位置与边界
 
@@ -52,4 +54,4 @@ npm run preview
 
 ## 网络拓扑开发与维护职责
 
-产品始终保留网络拓扑、蜜点部署、归因分析三个页面，统一启动，不提供单独的拓扑应用。我们主要维护 features/topology/；其他模块保留现有展示与集成边界，交由对应团队。修改拓扑 UI 优先在 TopologyWorkspace.tsx 与 TopologyInspector.tsx 中完成；共享接口见 packages/workbench/src/workspace/contracts.ts。
+当前 C/S 产品及本参考实现保留网络拓扑、蜜点部署、归因分析三个页面，统一启动；该组织方式不限制 B/S 团队的产品设计。我们主要维护 features/topology/；其他模块保留现有展示与集成边界，交由对应团队。修改拓扑 UI 优先在 TopologyWorkspace.tsx 与 TopologyInspector.tsx 中完成；共享接口见 packages/workbench/src/workspace/contracts.ts。
