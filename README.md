@@ -118,9 +118,11 @@ docs/               客户端决策与迁移记录
 
 原型迁入分支：`feat/LiShiCheng-prototype`。保留仓库原始历史，不直接改写 main。功能通过分支和 PR 合入，提交前执行测试与构建。CI 在 Ubuntu 和 Windows 上执行 `npm ci`、`npm test`、`npm run build`、`npm run build:web`、`npm run check:modules`；桌面交互集成测试在 Windows 本机执行。
 
-## 独立网页版交付
+## 网页版参考实现（非 B/S 正式方案）
 
-网页版使用 apps/browser 入口，共享领域规则与 UI，不依赖 Electron。运行 npm run dev:web / npm run build:web；使用 npm run export:web -- <新输出目录> 导出带锁文件的纯前端源码。说明见 [网页版交付说明](apps/browser/README.md)。导出不修改 AgentPlatformBrowser 仓库。业务接口由 B/S 团队适配，继续保持 UI、领域规则和传输层分离。
+**本团队负责 C/S 客户端。网页版仅供参考，具体产品形式、UI、技术方案、功能与部署方式由 B/S 团队决定，可复用、调整或不采用。**
+
+当前参考实现使用 apps/browser 入口，共享领域规则与 UI，不依赖 Electron。运行 npm run dev:web / npm run build:web；使用 npm run export:web -- <新输出目录> 导出带锁文件的纯前端源码。说明见 [网页版参考说明](apps/browser/README.md)。导出不修改 AgentPlatformBrowser 仓库。业务接口由 B/S 团队适配，继续保持 UI、领域规则和传输层分离。
 
 ## 页面模块拆分：网络拓扑主责，平台统一运行
 
