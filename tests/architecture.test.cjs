@@ -1,0 +1,104 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs"),
+  os = require("node:os"),
+  path = require("node:path");
+const checker = import("../scripts/check-architecture.mjs");
+const base = "packages/workbench/src/";
+test("feature boundaries reject cross-feature code, types, and composition backdoors", async () => {
+  const { dependencyViolation: check } = await checker;
+  assert.ok(
+    check(
+      base + "features/topology/view.tsx",
+      base + "features/deployment/data.ts",
+    ),
+  );
+  assert.ok(check(base + "features/attribution/view.tsx", base + "App.tsx"));
+  assert.ok(
+    check(
+      base + "workspace/GraphPanel.tsx",
+      base + "features/deployment/data.ts",
+    ),
+  );
+  assert.equal(
+    check(base + "features/topology/view.tsx", base + "workspace/contracts.ts"),
+    null,
+  );
+  assert.equal(
+    check(
+      base + "workspace/extensions.ts",
+      base + "features/deployment/useModule.tsx",
+    ),
+    null,
+  );
+  assert.ok(
+    check(
+      base + "workspace/extensions.ts",
+      base + "features/deployment/data.ts",
+    ),
+  );
+  assert.ok(check("packages/domain/network.mjs", "react"));
+  assert.ok(check("packages/contracts/src/network.ts", base + "types.ts"));
+});
+test("feature CSS cannot escape its scope or define global animations", async () => {
+  const { cssViolations: check } = await checker;
+  assert.deepEqual(
+    check(
+      '@media(max-width:900px){[data-feature="analysis"] .card{color:red}} @keyframes attribution-pulse{from{opacity:0}to{opacity:1}}',
+      "attribution",
+    ),
+    [],
+  );
+  for (const css of [
+    ".card{color:red}",
+    '[data-feature="analysis"] .card,body{color:red}',
+    '[data-feature="analysis"] + .app-shell{color:red}',
+    '[data-feature="deployment"] .card{color:red}',
+    '@import "other.css";',
+    "@keyframes pulse{from{opacity:0}}",
+  ])
+    assert.ok(check(css, "attribution").length, css);
+});
+test("AST checker follows aliases, re-exports, type imports and dynamic imports", async () => {
+  const { checkArchitecture } = await checker;
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "honeyagent-boundary-"));
+  const write = (name, text) => {
+    const file = path.join(root, name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text);
+  };
+  try {
+    write(
+      "tsconfig.json",
+      JSON.stringify({
+        compilerOptions: {
+          moduleResolution: "Bundler",
+          paths: { "@other": ["./" + base + "features/deployment/data.ts"] },
+        },
+      }),
+    );
+    write(
+      base + "features/deployment/data.ts",
+      "export const value=1; export type T=string;",
+    );
+    write(
+      base + "features/topology/view.ts",
+      `export {value} from '@other';\nimport type {T} from '@other';\nconst load=()=>import('@other');`,
+    );
+    assert.equal(
+      checkArchitecture(root).filter((e) =>
+        e.includes("Feature implementation"),
+      ).length,
+      3,
+    );
+    write(
+      base + "features/topology/view.ts",
+      `const name='@other'; const load=()=>import(name);`,
+    );
+    assert.ok(
+      checkArchitecture(root).some((e) => e.includes("Computed imports")),
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

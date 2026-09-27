@@ -1,0 +1,186 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import ts from "typescript";
+import postcss from "postcss";
+
+const normalize = (value) => value.replaceAll("\\", "/");
+const featureOf = (file) =>
+  normalize(file).match(/packages\/workbench\/src\/features\/([^/]+)\//)?.[1];
+const composition = new Map([
+  [
+    "packages/workbench/src/App.tsx",
+    new Set([
+      "topology/data.ts",
+      "topology/report.ts",
+      "topology/useModule.tsx",
+      "topology/useTopology.ts",
+    ]),
+  ],
+  [
+    "packages/workbench/src/workspace/extensions.ts",
+    new Set(["deployment/useModule.tsx", "attribution/useModule.tsx"]),
+  ],
+]);
+
+export function dependencyViolation(from, to) {
+  from = normalize(from);
+  to = normalize(to);
+  const owner = featureOf(from),
+    target = featureOf(to);
+  if (target && owner !== target) {
+    const entry = to.split("/features/")[1];
+    if (!composition.get(from)?.has(entry))
+      return "Feature implementation may only be imported by its own module or its declared composition entry";
+  }
+  if (
+    owner &&
+    (composition.has(to) || to.endsWith("/workspace/noExtensions.ts"))
+  )
+    return "Features must not import the application composition layer";
+  if (
+    /^packages\/(domain|contracts|api-client)\//.test(from) &&
+    (/^packages\/workbench\//.test(to) ||
+      /^apps\//.test(to) ||
+      /^(react|react-dom|electron)(\/|$)/.test(to))
+  )
+    return "Domain, contracts and transport must not depend on UI or desktop";
+  return null;
+}
+
+export function cssViolations(text, feature, file = "styles.css") {
+  const scope = `[data-feature="${feature === "attribution" ? "analysis" : feature}"]`;
+  const errors = [],
+    root = postcss.parse(text, { from: file });
+  root.walkAtRules((rule) => {
+    if (!["media", "supports", "container", "keyframes"].includes(rule.name))
+      errors.push(`Unsupported feature at-rule @${rule.name}`);
+    if (rule.name === "keyframes" && !rule.params.startsWith(`${feature}-`))
+      errors.push("Feature animation names must have a module prefix");
+  });
+  root.walkRules((rule) => {
+    if (rule.parent.type === "atrule" && rule.parent.name === "keyframes")
+      return;
+    for (const selector of postcss.list.comma(rule.selector)) {
+      const suffix = selector.slice(scope.length);
+      if (
+        !selector.startsWith(scope) ||
+        !/^\s+[^+~\s]/.test(suffix) ||
+        suffix.includes("[data-feature") ||
+        selector.includes(":global")
+      )
+        errors.push(`Unscoped feature selector: ${selector}`);
+    }
+  });
+  return errors;
+}
+
+function filesIn(dir) {
+  return fs
+    .readdirSync(dir, { withFileTypes: true })
+    .flatMap((entry) =>
+      entry.isDirectory()
+        ? filesIn(path.join(dir, entry.name))
+        : [path.join(dir, entry.name)],
+    );
+}
+export function checkArchitecture(root) {
+  const errors = [];
+  const config = ts.readConfigFile(
+    path.join(root, "tsconfig.json"),
+    ts.sys.readFile,
+  );
+  if (config.error)
+    throw new Error(
+      ts.flattenDiagnosticMessageText(config.error.messageText, "\n"),
+    );
+  const options = ts.parseJsonConfigFileContent(
+    config.config,
+    ts.sys,
+    root,
+  ).options;
+  for (const file of filesIn(path.join(root, "packages"))) {
+    const relative = normalize(path.relative(root, file)),
+      feature = featureOf(relative);
+    if (file.endsWith(".css") && feature) {
+      errors.push(
+        ...cssViolations(fs.readFileSync(file, "utf8"), feature, relative).map(
+          (e) => `${relative}: ${e}`,
+        ),
+      );
+    }
+    if (!/\.(?:[cm]?js|tsx?)$/.test(file)) continue;
+    const source = ts.createSourceFile(
+      file,
+      fs.readFileSync(file, "utf8"),
+      ts.ScriptTarget.Latest,
+      true,
+    );
+    function inspect(node) {
+      let spec;
+      if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node))
+        spec = node.moduleSpecifier;
+      else if (
+        ts.isImportEqualsDeclaration(node) &&
+        ts.isExternalModuleReference(node.moduleReference)
+      )
+        spec = node.moduleReference.expression;
+      else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument))
+        spec = node.argument.literal;
+      else if (
+        ts.isCallExpression(node) &&
+        (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+          (ts.isIdentifier(node.expression) &&
+            node.expression.text === "require"))
+      ) {
+        spec = node.arguments[0];
+        if (!spec || !ts.isStringLiteralLike(spec))
+          errors.push(
+            `${relative}: Computed imports cannot be boundary-checked; use a literal import`,
+          );
+      }
+      if (spec && ts.isStringLiteralLike(spec)) {
+        const resolved = ts.resolveModuleName(
+          spec.text,
+          file,
+          options,
+          ts.sys,
+        ).resolvedModule;
+        let target = resolved
+          ? normalize(path.relative(root, resolved.resolvedFileName))
+          : spec.text;
+        if (spec.text.endsWith(".css") && spec.text.startsWith("."))
+          target = normalize(
+            path.relative(root, path.resolve(path.dirname(file), spec.text)),
+          );
+        if (target.includes("node_modules/")) target = spec.text;
+        if (
+          !resolved &&
+          !spec.text.endsWith(".css") &&
+          (spec.text.startsWith(".") || spec.text.startsWith("@honeyagent/"))
+        )
+          errors.push(`${relative}: Unresolved local import ${spec.text}`);
+        const violation = dependencyViolation(relative, target);
+        if (violation) errors.push(`${relative} → ${target}: ${violation}`);
+      }
+      ts.forEachChild(node, inspect);
+    }
+    inspect(source);
+  }
+  return errors;
+}
+if (
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  const errors = checkArchitecture(
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."),
+  );
+  if (errors.length) {
+    console.error(errors.join("\n"));
+    process.exitCode = 1;
+  } else
+    console.log(
+      "Architecture boundaries passed: feature imports, UI-independent layers and scoped feature styles.",
+    );
+}

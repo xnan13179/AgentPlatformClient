@@ -1,3 +1,4 @@
+import "./styles.css";
 import { ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useStored } from "../../tasks";

@@ -1,0 +1,445 @@
+/* Owned by attribution. Keep selectors inside its data-feature scope. */
+[data-feature="analysis"] .attack-legend i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+[data-feature="analysis"] .case-badge {
+  font-size: 11px;
+  display: flex;
+  gap: 7px;
+  color: #91a6c4;
+  white-space: nowrap;
+}
+[data-feature="analysis"] .attack-legend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+[data-feature="analysis"] .investigation {
+  border: 1px solid #27314b;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #090f1b;
+}
+[data-feature="analysis"] .investigation-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  border-bottom: 1px solid #233049;
+  background: #0d1422;
+  gap: 10px;
+}
+[data-feature="analysis"] .scenario-tag {
+  font:
+    9px Consolas,
+    "Microsoft YaHei";
+  color: #647e9f;
+}
+[data-feature="analysis"] .attack-canvas,
+[data-feature="analysis"] .entity-canvas {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 50% 50%, #2b214541, transparent 65%), #090f1b;
+}
+[data-feature="analysis"] .attack-canvas > svg,
+[data-feature="analysis"] .entity-canvas > svg {
+  display: block;
+  width: 100%;
+  height: clamp(365px, calc(100dvh - 420px), 640px);
+}
+[data-feature="analysis"] .attack-link {
+  fill: none;
+  stroke: #79669e;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 6;
+}
+[data-feature="analysis"] .link-label {
+  font:
+    9px "Microsoft YaHei",
+    sans-serif;
+  fill: #6e7392;
+}
+[data-feature="analysis"] .attack-node {
+  --state: #e66c7f;
+  cursor: pointer;
+}
+[data-feature="analysis"] .attack-node.inferred {
+  --state: #e1a362;
+}
+[data-feature="analysis"] .attack-node.honeypot {
+  --state: #b88bff;
+}
+[data-feature="analysis"] .attack-node.missing {
+  --state: #6b7f98;
+}
+[data-feature="analysis"] .attack-card {
+  fill: #131c2c;
+  stroke: var(--state);
+  stroke-opacity: 0.5;
+  stroke-width: 1;
+}
+[data-feature="analysis"] .attack-aura {
+  fill: none;
+  stroke: var(--state);
+  stroke-opacity: 0;
+  stroke-width: 2;
+}
+[data-feature="analysis"] .attack-node.selected .attack-card {
+  fill: #222039;
+  stroke-opacity: 1;
+  stroke-width: 2;
+}
+[data-feature="analysis"] .attack-node.current .attack-aura {
+  animation: attribution-auraPulse 2.8s ease-in-out infinite;
+}
+[data-feature="analysis"] .attack-node circle {
+  fill: var(--state);
+}
+[data-feature="analysis"] .attack-step {
+  font: 9px "Microsoft YaHei";
+  fill: var(--state);
+}
+[data-feature="analysis"] .attack-title {
+  font-size: 15px;
+  font-weight: 500;
+  fill: #d0d9e9;
+}
+[data-feature="analysis"] .attack-subtitle {
+  font-size: 9px;
+  fill: #7d8da7;
+}
+[data-feature="analysis"] .attack-time {
+  font: 10px Consolas;
+  fill: #7a7794;
+}
+[data-feature="analysis"] .attack-node.future {
+  opacity: 0.17;
+  cursor: default;
+}
+[data-feature="analysis"] .attack-node.revealed {
+  animation: attribution-nodeIn 0.6s ease-out;
+}
+[data-feature="analysis"] .attack-legend {
+  display: flex;
+  justify-content: center;
+  gap: 13px;
+  flex-wrap: wrap;
+  padding: 12px 10px 18px;
+  font-size: 9px;
+  color: #7184a3;
+}
+[data-feature="analysis"] .attack-legend > span:last-child {
+  width: 100%;
+  justify-content: center;
+  color: #526783;
+  margin-top: 2px;
+}
+[data-feature="analysis"] .replay-panel {
+  padding: 17px 20px 19px;
+  border-top: 1px solid #29324d;
+  background: linear-gradient(110deg, #131a2b, #0d1422);
+}
+[data-feature="analysis"] .replay-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  gap: 8px;
+}
+[data-feature="analysis"] .replay-heading .eyebrow {
+  font-size: 8px;
+  color: #777493;
+  display: block;
+  margin-bottom: 6px;
+}
+[data-feature="analysis"] .replay-heading strong {
+  font: 17px Consolas;
+  color: #c3b7e8;
+}
+[data-feature="analysis"] .replay-heading strong > span {
+  font: 12px "Microsoft YaHei";
+  margin-left: 10px;
+  color: #97a9c3;
+}
+[data-feature="analysis"] .replay-buttons {
+  display: flex;
+  gap: 7px;
+}
+[data-feature="analysis"] .replay-buttons button {
+  font-size: 11px;
+  padding: 7px 9px;
+}
+[data-feature="analysis"] .replay-panel > input {
+  display: block;
+  width: 100%;
+  height: 4px;
+  padding: 0;
+  margin: 0 0 16px;
+}
+[data-feature="analysis"] .timeline-ticks {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+[data-feature="analysis"] .timeline-ticks button {
+  position: relative;
+  display: block;
+  background: none;
+  border: 0;
+  font: 9px Consolas;
+  color: #4b5c77;
+  padding: 7px 0 0;
+}
+[data-feature="analysis"] .timeline-ticks small {
+  display: block;
+  font: 9px "Microsoft YaHei";
+  margin-top: 6px;
+  color: inherit;
+}
+[data-feature="analysis"] .timeline-ticks i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #3a445a;
+  position: absolute;
+  left: calc(50% - 2px);
+  top: -5px;
+}
+[data-feature="analysis"] .timeline-ticks button.passed {
+  color: #9d95b8;
+}
+[data-feature="analysis"] .timeline-ticks button.passed i {
+  background: #a18bc9;
+  box-shadow: 0 0 9px #9d6de342;
+}
+[data-feature="analysis"] .detail-tabs {
+  display: flex;
+  gap: 9px;
+  border-bottom: 1px solid #24304b;
+  margin: -8px 0 22px;
+}
+[data-feature="analysis"] .detail-tabs button {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 10px 0;
+  font-size: 11px;
+  flex: 1;
+  white-space: nowrap;
+  color: #60799b;
+}
+[data-feature="analysis"] .detail-tabs button.active {
+  border-bottom: 2px solid #8c86ee;
+  color: #b3b1ef;
+}
+[data-feature="analysis"] .event-status {
+  font-size: 10px;
+  color: #c495eb;
+  background: #211d32;
+  padding: 4px 8px;
+  border: 1px solid #45355f;
+  border-radius: 4px;
+  display: inline-block;
+  margin-bottom: 12px;
+}
+[data-feature="analysis"] .event-status.confirmed {
+  color: #e799a3;
+  background: #261b26;
+  border-color: #53313d;
+}
+[data-feature="analysis"] .event-status.inferred {
+  color: #dfb17c;
+  background: #272017;
+  border-color: #56452c;
+}
+[data-feature="analysis"] .event-status.missing {
+  color: #889ab6;
+  background: #192130;
+  border-color: #33405a;
+}
+[data-feature="analysis"] .attribution-verdict {
+  background: linear-gradient(120deg, #221f36, #141b2b);
+  border: 1px solid #403451;
+  border-radius: 8px;
+  padding: 15px;
+  margin-top: 22px;
+}
+[data-feature="analysis"] .attribution-verdict > span {
+  display: block;
+  font-size: 11px;
+  color: #a19ab7;
+}
+[data-feature="analysis"] .attribution-verdict strong {
+  display: block;
+  font-size: 23px;
+  font-weight: 500;
+  color: #baa8e4;
+  margin: 10px 0;
+}
+[data-feature="analysis"] .attribution-verdict small {
+  font-size: 10px;
+  line-height: 1.7;
+  display: block;
+}
+[data-feature="analysis"] .detail-section .support {
+  color: #83ab9c;
+}
+[data-feature="analysis"] .detail-section .uncertainty {
+  color: #b6a086;
+}
+[data-feature="analysis"] .empty-evidence {
+  padding: 25px 12px;
+  border: 1px dashed #314057;
+  margin-top: 20px;
+  font-size: 12px;
+  color: #7288a5;
+  line-height: 1.8;
+}
+[data-feature="analysis"] .entity-line {
+  stroke: #395b84;
+  stroke-width: 1.3;
+}
+[data-feature="analysis"] .entity-orb {
+  fill: #12233a;
+  stroke: #4e80bd;
+  stroke-width: 1.5;
+  cursor: pointer;
+}
+[data-feature="analysis"] .entity-orb.honeypot {
+  fill: #2c2145;
+  stroke: #ab83e0;
+}
+[data-feature="analysis"] .entity-icon {
+  fill: #a7c4e9;
+  font: 14px Consolas;
+}
+[data-feature="analysis"] .entity-label {
+  fill: #9aaecb;
+  font-size: 11px;
+}
+[data-feature="analysis"] .entity-center {
+  fill: #1e1c36;
+  stroke: #876bc0;
+  stroke-width: 2;
+}
+[data-feature="analysis"] .entity-note {
+  text-align: center;
+  font-size: 10px;
+  color: #607998;
+  padding: 8px 15px 20px;
+  line-height: 1.8;
+}
+[data-feature="analysis"] .event-table {
+  padding: 17px;
+}
+[data-feature="analysis"] .table-head {
+  display: grid;
+  grid-template-columns: 110px 1fr 100px;
+  font-size: 10px;
+  color: #59718f;
+  padding: 8px 12px 12px;
+}
+[data-feature="analysis"] .event-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 110px 1fr 100px;
+  text-align: left;
+  border: 1px solid #23314b;
+  margin-bottom: 8px;
+  background: #111a2b;
+  padding: 15px 12px;
+  font-size: 12px;
+  gap: 5px;
+}
+[data-feature="analysis"] .event-row small {
+  display: block;
+  font-size: 10px;
+  margin-top: 6px;
+}
+[data-feature="analysis"] .event-row.active {
+  border-color: #6d5a9a;
+  background: #201d34;
+}
+[data-feature="analysis"] .event-row.muted-row {
+  opacity: 0.45;
+}
+[data-feature="analysis"] .evidence-count {
+  font: 10px Consolas;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #9e8bc2;
+}
+@media (max-width: 1200px) {
+  [data-feature="analysis"] .scenario-tag {
+    display: none;
+  }
+  [data-feature="analysis"] .case-badge {
+    font-size: 10px;
+  }
+}
+@media (max-width: 620px) {
+  [data-feature="analysis"] .case-badge {
+    display: none;
+  }
+  [data-feature="analysis"] .investigation-toolbar {
+    padding: 8px;
+  }
+  [data-feature="analysis"] .attack-canvas > svg,
+  [data-feature="analysis"] .entity-canvas > svg {
+    height: 330px;
+  }
+  [data-feature="analysis"] .replay-panel {
+    padding: 13px 10px;
+  }
+  [data-feature="analysis"] .replay-heading strong {
+    font-size: 14px;
+  }
+  [data-feature="analysis"] .replay-heading strong > span {
+    font-size: 10px;
+    display: block;
+    margin: 4px 0 0;
+  }
+  [data-feature="analysis"] .replay-buttons button {
+    font-size: 10px;
+    padding: 6px;
+  }
+  [data-feature="analysis"] .timeline-ticks button {
+    font-size: 8px;
+  }
+  [data-feature="analysis"] .timeline-ticks small {
+    font-size: 8px;
+  }
+  [data-feature="analysis"] .event-table {
+    padding: 8px;
+  }
+  [data-feature="analysis"] .event-row,
+  [data-feature="analysis"] .table-head {
+    grid-template-columns: 65px 1fr 65px;
+    padding: 10px 7px;
+    font-size: 10px;
+  }
+  [data-feature="analysis"] .event-row small,
+  [data-feature="analysis"] .evidence-count {
+    font-size: 8px;
+  }
+}
+@keyframes attribution-nodeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes attribution-auraPulse {
+  50% {
+    stroke-opacity: 0.5;
+  }
+}

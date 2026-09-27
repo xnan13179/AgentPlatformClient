@@ -30,6 +30,23 @@ app.whenReady().then(async()=>{
    assert.ok(await run(`!!document.querySelector('.space-canvas')`));
    assert.equal(await run(`document.body.textContent.includes('服务端任务')`),false);
   }
+  // Deliberately reuse feature CSS classes outside their owner: no style may leak.
+  for(const [index,feature,probe,property,expected] of [[0,'topology','attack-card','fill','rgb(0, 0, 0)'],[2,'deployment','attack-card','fill','rgb(0, 0, 0)'],[1,'analysis','template-card','paddingTop','0px']]){
+   await run(`document.querySelectorAll('.sidebar nav button')[${index}].click()`);await sleep(150);
+   assert.equal(await run(`document.querySelector('.app-shell').dataset.feature`),feature);
+   const padding=await run(`{const e=document.createElement('div');e.className=${JSON.stringify(probe)};document.querySelector('.main-panel').append(e);const padding=getComputedStyle(e)[${JSON.stringify(property)}];e.remove();padding}`);
+   assert.equal(padding,expected,'foreign module class must not style this page');
+  }
+  // A generic button rule inside deployment's scope must not affect topology/analysis.
+  const styleKey=await win.webContents.insertCSS('[data-feature="deployment"] .page-heading { outline: 7px solid rgb(1, 2, 3); }');
+  for(const [index,width] of [[2,'7px'],[0,'0px'],[1,'0px']]){
+   await run(`document.querySelectorAll('.sidebar nav button')[${index}].click()`);await sleep(100);
+   const actual=await run(`({style:getComputedStyle(document.querySelector('.page-heading')).outlineStyle,color:getComputedStyle(document.querySelector('.page-heading')).outlineColor})`);
+   if(width==='0px')assert.equal(actual.style,'none','other pages must have no visible outline');
+   else {assert.equal(actual.style,'solid');assert.equal(actual.color,'rgb(1, 2, 3)');}
+  }
+  await win.webContents.removeInsertedCSS(styleKey);
+  await run(`document.querySelectorAll('.sidebar nav button')[0].click()`);await sleep(100);
   await click('恢复样例');await click('2D');await click('3D');
   await run(`document.querySelector('[data-node="web"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);await sleep(150);
   await click('在此配置蜜点');assert.ok(await run(`!!document.querySelector('.preview-banner')`));await click('确认模拟部署');await sleep(1500);

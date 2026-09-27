@@ -131,3 +131,15 @@ docs/               客户端决策与迁移记录
 - 网页预览：`npm run build:web` 后运行 `npm run preview:web`。
 - `npm run check:modules` 和 `npm run test:modules` 仅用于内部依赖边界测试，产物在忽略目录 `.local/module-check/`，不作为产品交付或预览入口。
 - 目录、契约、旧数据兼容与验收见 [工作区模块边界](docs/workspace-modules.md)。
+
+## 多人协作与改动隔离
+
+尽量降低与 UI 的耦合：网络拓扑、蜜点部署、归因分析分别维护自己的模块，产品仍是一个应用、三个页面。日常功能修改优先限制在对应的 `packages/workbench/src/features/<模块>/` 目录；领域推导、传输和数据契约不依赖页面实现。
+
+- `npm run check:architecture`：检查跨模块引用、公共层反向依赖、模块 CSS 作用域；`npm test` 和 CI 自动执行。
+- 模块样式放各自 `styles.css`，以 `[data-feature="topology|deployment|analysis"]` 为范围；不直接修改公共样式来实现单页效果。
+- 公共画布、任务存储、`workspace/contracts.ts`、领域与传输接口的修改，必须在 PR 中列出影响范围、兼容性和回归结果。模板位于 `.github/pull_request_template.md`。
+- CI 同时检查完整应用与内部模块边界，并新增 Windows 的三组界面回归。内部边界测试不是独立拓扑产品。
+- 当前不配置 CODEOWNERS，不修改 main 保护规则；审核人与合并策略由团队决定。自动检查降低误改风险，不等于所有共享改动天然兼容。
+
+详见 [工作区模块边界](docs/workspace-modules.md) 与 [2026-09-27 协作隔离变更记录](docs/changes/2026-09-27-collaboration-guards.md)。

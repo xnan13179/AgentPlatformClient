@@ -1,3 +1,4 @@
+import "./styles.css";
 import { Pause, Play, Upload } from "lucide-react";
 import { jobLabels } from "../../JobPanel";
 import { useStored } from "../../tasks";
