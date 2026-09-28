@@ -1,5 +1,5 @@
 import { Check, Hexagon, Sparkles } from "lucide-react";
-import type { Deployment, TemplateId } from "../../types";
+import type { Deployment } from "../../types";
 import type { HoneypointCatalogItem } from "../../../../contracts/src/network";
 import type { WorkspaceContext } from "../../workspace/contracts";
 import { deployable, templates } from "./data";
@@ -64,7 +64,7 @@ export default function DeploymentInspector({
             </select>
           </label>
           <label>
-            模拟监听 IP
+            目标资产 IP
             <input
               value={draft.ip}
               onChange={(e) => setDraft({ ...draft, ip: e.target.value })}
@@ -72,7 +72,7 @@ export default function DeploymentInspector({
             <small>仅接受目标主机当前已知 IP</small>
           </label>
           <label>
-            模拟占位端口
+            位置占位端口
             <input
               type="number"
               min="1"
@@ -83,31 +83,30 @@ export default function DeploymentInspector({
               }
             />
           </label>
-          <label>
-            模拟镜像引用
-            <input
-              placeholder="registry/image:tag"
-              value={draft.image}
-              onChange={(e) => setDraft({ ...draft, image: e.target.value })}
-            />
-            <small>demo/ 为示例引用，不保证存在真实镜像</small>
-          </label>
-          <label>
-            交互等级
-            <select
-              value={draft.level}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  level: e.target.value as Deployment["level"],
-                })
-              }
-            >
-              <option>低交互</option>
-              <option>中交互</option>
-              <option>高交互</option>
-            </select>
-          </label>
+          {!draft.catalogId && (
+            <>
+              <label>
+                模拟镜像引用
+                <input
+                  placeholder="registry/image:tag"
+                  value={draft.image}
+                  onChange={(e) => setDraft({ ...draft, image: e.target.value })}
+                />
+                <small>demo/ 为示例引用，不保证存在真实镜像</small>
+              </label>
+              <label>
+                交互等级
+                <select
+                  value={draft.level}
+                  onChange={(e) => setDraft({ ...draft, level: e.target.value as Deployment["level"] })}
+                >
+                  <option>低交互</option>
+                  <option>中交互</option>
+                  <option>高交互</option>
+                </select>
+              </label>
+            </>
+          )}
           <div className={"validation " + (draftError ? "bad" : "good")}>
             {draftError || "预检通过：目标可用，未发现已知端口冲突。"}
           </div>
