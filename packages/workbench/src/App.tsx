@@ -387,7 +387,7 @@ export default function App({
   }
   function changePage(p: Page) {
     if (p === "deployment" && task.kind !== "deployment") { onSectionChange("deployment"); return; }
-    if (p !== "deployment" && task.kind === "deployment") { onSectionChange("topology", p); return; }
+    if (p !== "deployment" && (task.kind === "deployment" || emptyDeployment)) { onSectionChange("topology", p); return; }
     setWarehouseOpen(false);
     modules.find((m) => m.id === page)?.onDeactivate?.();
     modules.find((m) => m.id === p)?.onActivate?.();
