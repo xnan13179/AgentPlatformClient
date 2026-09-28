@@ -22,7 +22,9 @@ export default function DeploymentOverview({
         <div>
           <span className="eyebrow">CURRENT TASK · DEPLOYMENT OVERVIEW</span>
           <h2>当前任务概览</h2>
-          <p>资产输入：{context.sourceTitle ?? "当前任务资产"}。汇总本部署任务的蜜点实例；以下状态均为本地模拟。</p>
+          <p>资产输入：{context.sourceTitle ?? "当前任务资产"} · {context.topology.snapshot.label}（{context.topology.snapshot.nodes.length} 台资产）。创建任务时复制的快照；以下部署状态均为本地模拟。</p>
+          {context.topology.snapshot.demo && <small className="deployment-source-note">当前使用演示资产快照。</small>}
+          {!!context.topology.snapshot.warnings.length && <small className="deployment-source-note">源快照有 {context.topology.snapshot.warnings.length} 项证据缺口；请在原拓扑任务中核对。</small>}
         </div>
       </div>
 

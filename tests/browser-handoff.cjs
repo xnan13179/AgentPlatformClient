@@ -33,6 +33,7 @@ app.whenReady().then(async()=>{
   }
   await run(`[...document.querySelectorAll('.sidebar nav button')].find(b=>b.textContent.includes('蜜点部署')).click()`);await sleep(150);
   assert.ok(await run(`!!document.querySelector('.deployment-create')`),'deployment starts with a task creation page');
+  assert.match(await run(`document.querySelector('.deployment-source-preview').textContent`),/演示快照/,'source preview distinguishes demo data');
   await click('创建蜜点部署任务');await sleep(150);
   assert.ok(await run(`!!document.querySelector('.deployment-overview')`),'deployment task has its own overview');
   await click('蜜点仓库');await sleep(150);
@@ -64,6 +65,7 @@ app.whenReady().then(async()=>{
   for(let attempt=0;attempt<30 && !await run(`document.querySelector('.instances')?.textContent.includes('模拟运行中')`);attempt++)await sleep(100);
   assert.match(await run(`document.querySelector('.instances').textContent`),/模拟运行中/);
   await run(`document.querySelector('.sidebar nav button').click()`);await sleep(100);
+  const currentGraph=await run(`document.querySelector('.graph-panel .subtle-label').textContent`);
   const changedAssets={version:1,label:'更换网络',assets:[{id:'web',name:'另一台主机',ip:'192.0.2.99',subnet:'192.0.2.0/24',type:'server',managed:true},{id:'unclassified',name:'待识别测试设备',ip:'192.0.2.100'}]};
   await click('新建拓扑任务');
   assert.equal(await run(`document.querySelectorAll('.task-setup-options button:disabled').length`),3,'reference browser must not expose online collection');await click('导入已有数据');
@@ -73,7 +75,7 @@ app.whenReady().then(async()=>{
   assert.equal(await run(`!!document.querySelector('.task-setup-preview')`),false,'invalid file cannot be confirmed');
   await run(`{const input=document.querySelector('[aria-label="拓扑任务数据文件"]'),transfer=new DataTransfer();transfer.items.add(new File([${JSON.stringify(JSON.stringify(changedAssets))}],'changed.json',{type:'application/json'}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));}`);await sleep(200);
   assert.match(await run(`document.querySelector('.task-setup-preview').textContent`),/2 台资产/);
-  assert.equal(await run(`document.querySelectorAll('.space-node').length`),12,'preview must not replace current graph');
+  assert.equal(await run(`document.querySelector('.graph-panel .subtle-label').textContent`),currentGraph,'preview must not replace current graph');
   await click('确认导入并查看拓扑');await sleep(200);
   await run(`document.querySelector('.topology-inventory').open=true`);
   assert.match(await run(`document.querySelector('.topology-inventory').textContent`),/1 台类型待识别/);
@@ -85,6 +87,11 @@ app.whenReady().then(async()=>{
   await run(`document.querySelector('.workspace-switcher [role="tab"]').click()`);await sleep(100);
   const history=await run(`Object.keys(localStorage).filter(k=>k.endsWith('.instances')).flatMap(k=>JSON.parse(localStorage[k]))`);
   assert.equal(history.length,1,'deployment task retains its instance history');assert.equal(history[0].status,'running','a deployment task keeps its copied asset snapshot');
+  await run(`[...document.querySelectorAll('.sidebar nav button')].find(b=>b.textContent.includes('蜜点部署')).click()`);await click('新建部署任务');await sleep(100);
+  assert.match(await run(`document.querySelector('.deployment-source-preview').textContent`),/更换网络.*2 台资产/,'deployment uses the newly imported topology snapshot');
+  await click('创建蜜点部署任务');await sleep(100);
+  assert.match(await run(`document.querySelector('.deployment-overview-intro').textContent`),/更换网络（2 台资产）/,'new deployment task keeps its selected input');
+  assert.equal(await run(`document.querySelectorAll('.deployment-overview-instances tbody tr').length`),0,'new deployment task has independent instances');
   await run(`[...document.querySelectorAll('.sidebar nav button')].find(b=>b.textContent.includes('归因分析')).click()`);await sleep(200);
   assert.ok(await run(`document.body.textContent.includes('攻击链')`));
   await run(`document.querySelector('[aria-label="打开设置"]').click()`);await sleep(150);

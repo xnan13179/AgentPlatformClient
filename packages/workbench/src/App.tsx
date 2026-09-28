@@ -708,7 +708,22 @@ export default function App({
           }
           hidden={chatOpen && !showingWarehouse && !emptyDeployment}
         >
-          {showingWarehouse ? modules.find((module) => module.id === "deployment")?.warehouse : emptyDeployment ? <div className="deployment-create"><span className="eyebrow">DEPLOYMENT TASK</span><h1>{onCancelDeployment ? "新建蜜点部署任务" : "还没有蜜点部署任务"}</h1><p>部署任务以一份已有的内网体检资产快照为输入。创建时复制该快照；之后本任务的概览、布点记录和 AI 聊天独立保存。</p><label>任务名称<input value={deploymentTitle} onChange={(event) => setDeploymentTitle(event.target.value)} placeholder="例如：办公区蜜点部署" maxLength={40} /></label><label>选择资产输入<select value={sourceId} onChange={(event) => setSourceId(event.target.value)}>{sourceTasks.map((source) => <option key={source.id} value={source.id}>{source.title}</option>)}</select></label>{creationError && <p role="alert" className="validation bad">{creationError}</p>}<div className="warehouse-actions"><button className="primary" onClick={onCreateDeployment}>创建蜜点部署任务</button>{onCancelDeployment && <button onClick={onCancelDeployment}>取消</button>}</div><p className="warehouse-hint">蜜点类型与参数在全局蜜点仓库配置。当前部署为本地模拟，不会对目标主机执行操作。</p></div> : <>
+          {showingWarehouse ? modules.find((module) => module.id === "deployment")?.warehouse : emptyDeployment ? <div className="deployment-create">
+            <span className="eyebrow">DEPLOYMENT TASK</span>
+            <h1>{onCancelDeployment ? "新建蜜点部署任务" : "还没有蜜点部署任务"}</h1>
+            <p>选择一项拓扑任务的当前资产快照作为输入。创建时复制快照；之后拓扑任务的新观测不会自动覆盖本任务的概览、布点记录和 AI 聊天。</p>
+            <label>任务名称<input value={deploymentTitle} onChange={(event) => setDeploymentTitle(event.target.value)} placeholder="例如：办公区蜜点部署" maxLength={40} /></label>
+            <label>选择资产输入<select value={sourceId} onChange={(event) => setSourceId(event.target.value)}>{sourceTasks.map((source) => <option key={source.id} value={source.id}>{source.title}</option>)}</select></label>
+            <div className="deployment-source-preview" aria-label="资产输入预览">
+              <strong>{snapshot.label}</strong>
+              <span>{snapshot.nodes.length} 台资产 · {snapshot.edges.length} 条连接证据</span>
+              <small>{snapshot.demo ? "演示快照：仅用于本地试用" : "当前拓扑快照：请核对资产和证据缺口后再创建"}</small>
+              {!!snapshot.warnings.length && <small>{snapshot.warnings.length} 项证据缺口；可先在拓扑任务中查看明细。</small>}
+            </div>
+            {creationError && <p role="alert" className="validation bad">{creationError}</p>}
+            <div className="warehouse-actions"><button className="primary" onClick={onCreateDeployment}>创建蜜点部署任务</button>{onCancelDeployment && <button onClick={onCancelDeployment}>取消</button>}</div>
+            <p className="warehouse-hint">蜜点类型与参数在全局蜜点仓库配置。当前部署为本地模拟，不会对目标主机执行操作。</p>
+          </div> : <>
           <div className="page-heading">
             <div>
               <span className="eyebrow">{currentModule.eyebrow}</span>

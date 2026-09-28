@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { HoneypointCatalogItem, Snapshot } from "../../contracts/src/network";
+import type { RemoteBinding } from "../../contracts/src/server-run";
 import Workspace from "./App";
 import { TaskRail, clearLegacyDeploymentStorage, deleteTaskStorage, newDeploymentTask, newTask, readStored, saveTaskSnapshot, useStored } from "./tasks";
 import type { Task } from "./tasks";
+import { deploymentSourceSnapshot } from "./workspace/deploymentSource.mjs";
 
 const catalogKinds = new Set(["file", "account", "parasitic", "path", "command"]);
 const recoverCatalog = (saved: HoneypointCatalogItem[]) => Array.isArray(saved)
@@ -45,8 +47,12 @@ export default function Shell() {
     const source = sourceTasks.find((task) => task.id === sourceId);
     if (!source) return;
     const task = newDeploymentTask(source, deploymentTitle);
-    const snapshot = latestSnapshots.current.get(source.id) ?? readStored<Snapshot | null>(source.id + ".snapshot", null);
-    if (!snapshot) { setCreationError("所选体检任务尚无可用资产快照，请先完成资产导入或观测。"); return; }
+    const binding = readStored<RemoteBinding | null>(source.id + ".remoteRun", null);
+    const savedSnapshot = deploymentSourceSnapshot(readStored<Snapshot | null>(source.id + ".snapshot", null), binding) as Snapshot | null;
+    const liveSnapshot = latestSnapshots.current.get(source.id);
+    const snapshot = liveSnapshot?.demo && savedSnapshot && !savedSnapshot.demo
+      ? savedSnapshot : liveSnapshot ?? savedSnapshot;
+    if (!snapshot?.nodes.length) { setCreationError("所选拓扑任务尚无可用资产快照，请先完成导入或等待资产观测。"); return; }
     if (!saveTaskSnapshot(task.id, snapshot)) return;
     setTasks((all) => [task, ...all]); setActive(task.id); setSection("deployment"); setWarehouseOpen(false); setDeploymentTitle(""); setCreatingDeployment(false); setCreationError("");
   }

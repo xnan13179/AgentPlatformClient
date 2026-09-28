@@ -206,6 +206,9 @@
 [data-feature="deployment"] .deployment-create p { color:#9db0c9; font-size:12px; line-height:1.8; }
 [data-feature="deployment"] .deployment-create label { display:block; color:#bed1e9; font-size:12px; margin:24px 0 16px; }
 [data-feature="deployment"] .deployment-create select, [data-feature="deployment"] .deployment-create input { display:block; width:100%; margin-top:8px; }
+[data-feature="deployment"] .deployment-source-preview { display:grid; gap:6px; padding:12px 14px; border:1px solid #314969; border-radius:8px; background:#101d2c; color:#c6dcf8; font-size:12px; }
+[data-feature="deployment"] .deployment-source-preview strong { color:#edf3ff; }
+[data-feature="deployment"] .deployment-source-preview small, [data-feature="deployment"] .deployment-source-note { display:block; color:#91a9c6; font-size:11px; line-height:1.7; }
 [data-feature="deployment"] .catalog-preview { margin:12px 0; padding:12px; border:1px solid #365075; border-radius:8px; background:#13233a; color:#bbd2ed; font-size:11px; }
 [data-feature="deployment"] .catalog-preview strong { display:block; color:#e0edff; margin-bottom:8px; }
 [data-feature="deployment"] .catalog-preview div { display:flex; justify-content:space-between; gap:12px; padding:3px 0; }
