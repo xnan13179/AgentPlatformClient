@@ -24,7 +24,7 @@
     "build:web": "tsc --noEmit && vite build --config apps/browser/vite.config.mjs",
     "preview:web": "vite preview --config apps/browser/vite.config.mjs",
     "export:web": "node scripts/export-web.mjs",
-    "test:web": "electron tests/browser-handoff.cjs",
+    "test:web": "npm run build:web && electron tests/browser-handoff.cjs",
     "check:modules": "tsc --noEmit && vite build --config apps/browser/vite.config.mjs --mode module-check --outDir ../../.local/module-check",
     "test:modules": "electron tests/topology-workspace.cjs",
     "check:architecture": "node scripts/check-architecture.mjs"

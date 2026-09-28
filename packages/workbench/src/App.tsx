@@ -64,6 +64,8 @@ export default function App({
   setWarehouseOpen,
   emptyDeployment = false,
   onSectionChange,
+  requestedPage,
+  onRequestedPageApplied,
   sourceTasks,
   sourceId,
   setSourceId,
@@ -83,7 +85,9 @@ export default function App({
   warehouseOpen: boolean;
   setWarehouseOpen: Dispatch<SetStateAction<boolean>>;
   emptyDeployment?: boolean;
-  onSectionChange: (section: "topology" | "deployment") => void;
+  onSectionChange: (section: "topology" | "deployment", targetPage?: "topology" | "analysis") => void;
+  requestedPage: "topology" | "analysis" | null;
+  onRequestedPageApplied: () => void;
   sourceTasks: Task[];
   sourceId: string;
   setSourceId: (id: string) => void;
@@ -99,6 +103,7 @@ export default function App({
     (saved) =>
       task.kind === "deployment" ? "deployment" : saved === "topology" || saved === "analysis" ? saved : "topology",
   );
+  useEffect(() => { if (task.kind !== "deployment" && requestedPage) { setPage(requestedPage); onRequestedPageApplied(); } }, [task.kind, requestedPage, setPage, onRequestedPageApplied]);
   const [remote, setRemote] = useStored<RemoteBinding | null>(
       task.id + ".remoteRun",
       null,
@@ -377,7 +382,7 @@ export default function App({
   }
   function changePage(p: Page) {
     if (p === "deployment" && task.kind !== "deployment") { onSectionChange("deployment"); return; }
-    if (p !== "deployment" && task.kind === "deployment") { onSectionChange("topology"); return; }
+    if (p !== "deployment" && task.kind === "deployment") { onSectionChange("topology", p); return; }
     setWarehouseOpen(false);
     modules.find((m) => m.id === page)?.onDeactivate?.();
     modules.find((m) => m.id === p)?.onActivate?.();

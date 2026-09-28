@@ -21,6 +21,7 @@ export default function Shell() {
   const [deploymentTitle, setDeploymentTitle] = useState("");
   const [creatingDeployment, setCreatingDeployment] = useState(false);
   const [creationError, setCreationError] = useState("");
+  const [requestedPage, setRequestedPage] = useState<"topology" | "analysis" | null>(null);
   const latestSnapshots = useRef(new Map<string, Snapshot>());
   const status = useCallback((id: string, value: string) => setStatuses((current) => current[id] === value ? current : { ...current, [id]: value }), []);
   useEffect(() => { const listener = () => setStorageError(true); window.addEventListener("task-storage-error", listener); return () => window.removeEventListener("task-storage-error", listener); }, []);
@@ -30,8 +31,9 @@ export default function Shell() {
   const selected = sectionTasks.some((task) => task.id === active) ? active : sectionTasks[0]?.id;
   const sourceId = sourceTasks.some((task) => task.id === deploymentSourceId) ? deploymentSourceId : sourceTasks[0]?.id ?? "";
 
-  function chooseSection(next: "topology" | "deployment") {
+  function chooseSection(next: "topology" | "deployment", targetPage?: "topology" | "analysis") {
     if (next === "deployment" && section === "topology" && selected) setDeploymentSourceId(selected);
+    setRequestedPage(next === "topology" ? targetPage ?? null : null);
     setSection(next); setWarehouseOpen(false);
     setCreationError("");
     setCreatingDeployment(false);
@@ -58,5 +60,5 @@ export default function Shell() {
   const showCreateDeployment = section === "deployment" && (creatingDeployment || !sectionTasks.length);
   const rail = <TaskRail tasks={sectionTasks} active={showCreateDeployment ? "" : selected ?? ""} statuses={statuses} kind={section} onNew={section === "topology" ? createTopology : () => { setCreatingDeployment(true); setWarehouseOpen(false); }} onSelect={(id) => { setActive(id); setCreatingDeployment(false); setWarehouseOpen(false); }} onRename={(id, title) => setTasks((all) => all.map((task) => task.id === id ? { ...task, title } : task))} onDelete={remove} />;
   const visibleTasks = showCreateDeployment ? sourceTasks.filter((task) => task.id === sourceId).slice(0, 1) : tasks.filter((task) => task.id === selected);
-  return <>{storageError && <div className="storage-error" role="alert">本机存储空间不足，最新记录未保存。请导出报告并清理不需要的任务。</div>}{visibleTasks.map((task) => <Workspace key={task.id} task={task} active onStatus={status} onSnapshot={(id, snapshot) => latestSnapshots.current.set(id, snapshot)} catalog={catalog} setCatalog={setCatalog} warehouseOpen={warehouseOpen} setWarehouseOpen={setWarehouseOpen} emptyDeployment={showCreateDeployment} onSectionChange={chooseSection} sourceTasks={sourceTasks} sourceId={sourceId} setSourceId={setDeploymentSourceId} deploymentTitle={deploymentTitle} setDeploymentTitle={setDeploymentTitle} creationError={creationError} onCreateDeployment={createDeployment} onCancelDeployment={sectionTasks.length ? () => setCreatingDeployment(false) : undefined} taskRail={rail} />)}</>;
+  return <>{storageError && <div className="storage-error" role="alert">本机存储空间不足，最新记录未保存。请导出报告并清理不需要的任务。</div>}{visibleTasks.map((task) => <Workspace key={task.id} task={task} active onStatus={status} onSnapshot={(id, snapshot) => latestSnapshots.current.set(id, snapshot)} catalog={catalog} setCatalog={setCatalog} warehouseOpen={warehouseOpen} setWarehouseOpen={setWarehouseOpen} emptyDeployment={showCreateDeployment} onSectionChange={chooseSection} requestedPage={requestedPage} onRequestedPageApplied={() => setRequestedPage(null)} sourceTasks={sourceTasks} sourceId={sourceId} setSourceId={setDeploymentSourceId} deploymentTitle={deploymentTitle} setDeploymentTitle={setDeploymentTitle} creationError={creationError} onCreateDeployment={createDeployment} onCancelDeployment={sectionTasks.length ? () => setCreatingDeployment(false) : undefined} taskRail={rail} />)}</>;
 }
