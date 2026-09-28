@@ -54,4 +54,4 @@ npm run preview
 
 ## 网络拓扑开发与维护职责
 
-当前 C/S 产品及本参考实现保留网络拓扑、蜜点部署、归因分析三个页面，统一启动；该组织方式不限制 B/S 团队的产品设计。我们主要维护 features/topology/；其他模块保留现有展示与集成边界，交由对应团队。修改拓扑 UI 优先在 TopologyWorkspace.tsx 与 TopologyInspector.tsx 中完成；共享接口见 packages/workbench/src/workspace/contracts.ts。
+当前 C/S 产品及本参考实现保留网络拓扑、蜜点部署、归因分析三个页面，统一启动；该组织方式不限制 B/S 团队的产品设计。我们主要维护 features/topology/；其他模块保留现有展示与集成边界，交由对应团队。修改拓扑 UI 优先在 features/topology/ui/TopologyWorkspace.tsx 与 TopologyInspector.tsx 中完成；共享接口见 packages/workbench/src/workspace/contracts.ts。目录归属见 docs/workbench-structure.md。

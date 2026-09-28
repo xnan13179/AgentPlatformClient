@@ -5,13 +5,17 @@
 ## 目录与职责
 
 - `packages/workbench/src/App.tsx`：任务级组装、共享执行计划与聊天会话、服务端绑定、导航和通知。不得重新加入部署草稿或攻击事件的业务判断。
-- `features/topology/TopologyWorkspace.tsx`：拓扑工作区布局、指标和观测数据说明。
-- `features/topology/TopologyInspector.tsx`：资产、连接证据详情；可选动作由组装层注入。
-- `features/topology/useTopology.ts`：任务隔离的资产快照、选中节点、布局、筛选及增量展示。领域推导仍在 `packages/domain`。
-- `features/topology/useModule.tsx`：模块界面槽位与 AI 上下文/动作适配；`report.ts` 构造拓扑报告。
+- `features/topology/ui/TopologyWorkspace.tsx`：拓扑工作区布局、指标和观测数据说明。
+- `features/topology/ui/TopologyInspector.tsx`：资产、连接证据详情；可选动作由组装层注入。
+- `features/topology/state/useTopology.ts`：任务隔离的资产快照、选中节点、布局、筛选及增量展示。领域推导仍在 `packages/domain`。
+- `features/topology/useModule.tsx`：模块界面槽位与 AI 上下文/动作适配；`model/report.ts` 构造拓扑报告。
 - `features/deployment/`：部署草稿、模板、预检、模拟实例及其 UI，独立维护。
 - `features/attribution/`：演示事件、回放状态、攻击链和证据 UI，独立维护。
-- `workspace/`：共享画布、聊天展示、详情通用组件与模块契约。
+- `workspace/graph/`：共享 2D/3D 画布；`workspace/` 还存放聊天展示、详情通用组件与模块契约。
+- `task/state/`、`task/ui/`、`task/setup/`、`task/progress/`：任务数据与本机存储、列表与操作、创建流程、过程展示分别维护。
+- `platform/` 与 `settings/`：平台采集/连接界面和应用设置；服务端执行规则不放在客户端。
+
+完整目录归属见 [客户端工作台目录与职责](workbench-structure.md)。
 
 **尽量降低与 UI 的耦合**：业务规则放 domain，传输放 api-client；组件消费契约，不根据 CSS 类名/页面结构决定业务。修改布局不应改变网络推导。2D/3D 共用同一份图数据与选中资产。
 

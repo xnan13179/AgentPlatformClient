@@ -144,7 +144,7 @@ docs/               客户端决策与迁移记录
 - CI 同时检查完整应用与内部模块边界，并新增 Windows 的三组界面回归。内部边界测试不是独立拓扑产品。
 - 当前不配置 CODEOWNERS，不修改 main 保护规则；审核人与合并策略由团队决定。自动检查降低误改风险，不等于所有共享改动天然兼容。
 
-详见 [工作区模块边界](docs/workspace-modules.md) 与 [2026-09-27 协作隔离变更记录](docs/changes/2026-09-27-collaboration-guards.md)。
+详见 [客户端工作台目录与职责](docs/workbench-structure.md)、[工作区模块边界](docs/workspace-modules.md) 与 [2026-09-27 协作隔离变更记录](docs/changes/2026-09-27-collaboration-guards.md)。
 
 ## 新建拓扑任务
 

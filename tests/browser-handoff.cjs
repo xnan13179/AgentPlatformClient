@@ -22,14 +22,25 @@ app.whenReady().then(async()=>{
  const run=code=>win.webContents.executeJavaScript(code);
  const click=async text=>{await run(`{const b=[...document.querySelectorAll('button')].find(b=>b.getClientRects().length&&(b.querySelector("strong")?.textContent.trim()||b.textContent.trim())===${JSON.stringify(text)});if(!b)throw Error('Missing '+${JSON.stringify(text)});b.click()}`);await sleep(150)};
  try{
-  for(const route of ['/','/preview/']){
+ for(const route of ['/','/preview/']){
    await win.loadURL(base+route);await sleep(500);
+   for(let attempt=0;attempt<20 && !await run(`!!document.querySelector('.sidebar nav button')`);attempt++)await sleep(100);
    assert.equal(await run(`typeof window.honeyagent`),'undefined');
    assert.deepEqual(await run(`[...document.querySelectorAll('.sidebar nav button span')].map(e=>e.textContent)`),['网络拓扑','归因分析','蜜点部署'],'product always includes all three pages');
    assert.equal(await run(`typeof require`),'undefined');
    assert.ok(await run(`!!document.querySelector('.space-canvas')`));
    assert.equal(await run(`document.body.textContent.includes('服务端任务')`),false);
   }
+  await run(`[...document.querySelectorAll('.sidebar nav button')].find(b=>b.textContent.includes('蜜点部署')).click()`);await sleep(150);
+  assert.ok(await run(`!!document.querySelector('.deployment-create')`),'deployment starts with a task creation page');
+  assert.match(await run(`document.querySelector('.deployment-source-preview').textContent`),/演示快照/,'source preview distinguishes demo data');
+  await click('创建蜜点部署任务');await sleep(150);
+  assert.ok(await run(`!!document.querySelector('.deployment-overview')`),'deployment task has its own overview');
+  await click('蜜点仓库');await sleep(150);
+  await run(`{const fields=[...document.querySelectorAll('.warehouse-card:first-child input')],setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;['测试文件蜜点','bait.docx','bait-tracked.docx'].forEach((value,index)=>{setter.call(fields[index],value);fields[index].dispatchEvent(new Event('input',{bubbles:true}))})}`);
+  await click('保存配置');await sleep(150);
+  assert.match(await run(`document.querySelector('.warehouse-list').textContent`),/测试文件蜜点/);
+  await run(`[...document.querySelectorAll('.sidebar nav button')].find(b=>b.textContent.includes('蜜点部署')).click()`);await sleep(150);
   // Deliberately reuse feature CSS classes outside their owner: no style may leak.
   for(const [index,feature,probe,property,expected] of [[0,'topology','attack-card','fill','rgb(0, 0, 0)'],[2,'deployment','attack-card','fill','rgb(0, 0, 0)'],[1,'analysis','template-card','paddingTop','0px']]){
    await run(`document.querySelectorAll('.sidebar nav button')[${index}].click()`);await sleep(150);
@@ -46,12 +57,15 @@ app.whenReady().then(async()=>{
    else {assert.equal(actual.style,'solid');assert.equal(actual.color,'rgb(1, 2, 3)');}
   }
   await win.webContents.removeInsertedCSS(styleKey);
-  await run(`document.querySelectorAll('.sidebar nav button')[0].click()`);await sleep(100);
-  await click('恢复样例');await click('2D');await click('3D');
+  await run(`document.querySelectorAll('.sidebar nav button')[2].click()`);await sleep(100);
+  await run(`document.querySelector('.workspace-switcher button:nth-child(2)').click()`);await sleep(100);
+  await click('2D');
   await run(`document.querySelector('[data-node="web"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);await sleep(150);
-  await click('在此配置蜜点');assert.ok(await run(`!!document.querySelector('.preview-banner')`));await click('确认模拟部署');await sleep(1500);
+  assert.ok(await run(`!!document.querySelector('.preview-banner')`));await click('确认模拟部署');
+  for(let attempt=0;attempt<30 && !await run(`document.querySelector('.instances')?.textContent.includes('模拟运行中')`);attempt++)await sleep(100);
   assert.match(await run(`document.querySelector('.instances').textContent`),/模拟运行中/);
   await run(`document.querySelector('.sidebar nav button').click()`);await sleep(100);
+  const currentGraph=await run(`document.querySelector('.graph-panel .subtle-label').textContent`);
   const changedAssets={version:1,label:'更换网络',assets:[{id:'web',name:'另一台主机',ip:'192.0.2.99',subnet:'192.0.2.0/24',type:'server',managed:true},{id:'unclassified',name:'待识别测试设备',ip:'192.0.2.100'}]};
   await click('新建拓扑任务');
   assert.equal(await run(`document.querySelectorAll('.task-setup-options button:disabled').length`),3,'reference browser must not expose online collection');await click('导入已有数据');
@@ -61,7 +75,7 @@ app.whenReady().then(async()=>{
   assert.equal(await run(`!!document.querySelector('.task-setup-preview')`),false,'invalid file cannot be confirmed');
   await run(`{const input=document.querySelector('[aria-label="拓扑任务数据文件"]'),transfer=new DataTransfer();transfer.items.add(new File([${JSON.stringify(JSON.stringify(changedAssets))}],'changed.json',{type:'application/json'}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));}`);await sleep(200);
   assert.match(await run(`document.querySelector('.task-setup-preview').textContent`),/2 台资产/);
-  assert.equal(await run(`document.querySelectorAll('.space-node').length`),12,'preview must not replace current graph');
+  assert.equal(await run(`document.querySelector('.graph-panel .subtle-label').textContent`),currentGraph,'preview must not replace current graph');
   await click('确认导入并查看拓扑');await sleep(200);
   await run(`document.querySelector('.topology-inventory').open=true`);
   assert.match(await run(`document.querySelector('.topology-inventory').textContent`),/1 台类型待识别/);
@@ -72,8 +86,12 @@ app.whenReady().then(async()=>{
   assert.match(await run(`document.querySelector('.composer-context').textContent`),/192\.0\.2\.100/,'asset question must reference newly selected asset');
   await run(`document.querySelector('.workspace-switcher [role="tab"]').click()`);await sleep(100);
   const history=await run(`Object.keys(localStorage).filter(k=>k.endsWith('.instances')).flatMap(k=>JSON.parse(localStorage[k]))`);
-  assert.equal(history.length,1,'dataset replacement retains instance history');assert.equal(history[0].status,'failed','same asset ID with changed IP must invalidate prior target');
-  assert.equal(await run(`document.querySelector('.metric-strip').lastElementChild.querySelector('strong').textContent`),'00','invalidated instances are not counted as running');
+  assert.equal(history.length,1,'deployment task retains its instance history');assert.equal(history[0].status,'running','a deployment task keeps its copied asset snapshot');
+  await run(`[...document.querySelectorAll('.sidebar nav button')].find(b=>b.textContent.includes('蜜点部署')).click()`);await click('新建部署任务');await sleep(100);
+  assert.match(await run(`document.querySelector('.deployment-source-preview').textContent`),/更换网络.*2 台资产/,'deployment uses the newly imported topology snapshot');
+  await click('创建蜜点部署任务');await sleep(100);
+  assert.match(await run(`document.querySelector('.deployment-overview-intro').textContent`),/更换网络（2 台资产）/,'new deployment task keeps its selected input');
+  assert.equal(await run(`document.querySelectorAll('.deployment-overview-instances tbody tr').length`),0,'new deployment task has independent instances');
   await run(`[...document.querySelectorAll('.sidebar nav button')].find(b=>b.textContent.includes('归因分析')).click()`);await sleep(200);
   assert.ok(await run(`document.body.textContent.includes('攻击链')`));
   await run(`document.querySelector('[aria-label="打开设置"]').click()`);await sleep(150);
@@ -81,7 +99,7 @@ app.whenReady().then(async()=>{
   assert.equal(await run(`document.querySelectorAll('input[type="password"]').length`),0);
   await run(`document.querySelector('[aria-label="关闭设置"]').click()`);
   await click('AI 聊天');await click('解释当前事件 ↗');await sleep(300);assert.ok(await run(`document.querySelectorAll('.chat-message').length>=3`));assert.equal(await run(`document.querySelector('[aria-label="AI 模式"]').options.length`),1);
-  await click('新建任务');assert.equal(await run(`[...document.querySelectorAll('.task-entry')].filter(e=>e.getClientRects().length).length`),2);
+  await click('新建体检任务');assert.equal(await run(`[...document.querySelectorAll('.task-entry')].filter(e=>e.getClientRects().length).length`),2);
   await win.reload();await sleep(500);assert.equal(await run(`[...document.querySelectorAll('.task-entry')].filter(e=>e.getClientRects().length).length`),2);
   assert.ok(await run(`Object.keys(localStorage).some(k=>k.startsWith('honeyagent.web.v1.'))`));
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);

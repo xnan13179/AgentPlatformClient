@@ -1,7 +1,7 @@
 import "./styles.css";
 import { Pause, Play } from "lucide-react";
-import { jobLabels } from "../../JobPanel";
-import { useStored } from "../../tasks";
+import { jobLabels } from "../../task/ui/JobPanel";
+import { useStored } from "../../task/state/storage";
 import type {
   GraphDecorations,
   WorkspaceContext,
@@ -10,8 +10,8 @@ import type {
 import { emptyDecorations } from "../../workspace/contracts";
 import NetworkInspectorViews from "../../workspace/NetworkInspectorViews";
 import TaskActivity from "../../workspace/TaskActivity";
-import TopologyInspector from "./TopologyInspector";
-import TopologyWorkspace from "./TopologyWorkspace";
+import TopologyInspector from "./ui/TopologyInspector";
+import TopologyWorkspace from "./ui/TopologyWorkspace";
 export function useTopologyModule(
   context: WorkspaceContext,
   {

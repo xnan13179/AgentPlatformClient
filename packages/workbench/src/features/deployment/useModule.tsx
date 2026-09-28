@@ -1,15 +1,7 @@
 import "./styles.css";
-import {
-  Database,
-  FileKey,
-  Globe,
-  Hexagon,
-  KeyRound,
-  Sparkles,
-  Terminal,
-} from "lucide-react";
-import { useEffect } from "react";
-import { useStored } from "../../tasks";
+import { ArrowRight, Sparkles } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useStored } from "../../task/state/storage";
 import NetworkInspectorViews from "../../workspace/NetworkInspectorViews";
 import TaskActivity from "../../workspace/TaskActivity";
 import type {
@@ -17,19 +9,15 @@ import type {
   WorkspaceContext,
   WorkspaceModule,
 } from "../../workspace/contracts";
-import DeploymentInspector from "./DeploymentInspector";
-import DeploymentRepository from "./DeploymentRepository";
-import DeploymentWorkspace from "./DeploymentWorkspace";
-import { deployable, templates } from "./data";
-import { useDeployment } from "./useDeployment";
-const icons = {
-  ssh: Terminal,
-  web: Globe,
-  database: Database,
-  file: FileKey,
-  credential: KeyRound,
-  custom: Hexagon,
-};
+import DeploymentInspector from "./ui/DeploymentInspector";
+import type { HoneypointCatalogItem } from "../../../../contracts/src/network";
+import { kindTemplate } from "./model/catalog";
+import HoneypointWarehouse from "./ui/HoneypointWarehouse";
+import DeploymentOverview from "./ui/DeploymentOverview";
+import DeploymentRepository from "./ui/DeploymentRepository";
+import DeploymentWorkspace from "./ui/DeploymentWorkspace";
+import { deployable, templates } from "./model/data";
+import { useDeployment } from "./state/useDeployment";
 export function useDeploymentModule(
   context: WorkspaceContext,
 ): WorkspaceModule {
@@ -38,28 +26,46 @@ export function useDeploymentModule(
   const [rightView, setRightView] = useStored(
     context.taskId + ".deployment.rightView",
     "details",
+    undefined,
+    context.isDeploymentTask,
   );
-  const deployment = useDeployment(context.taskId, snapshot, notify);
+  const [view, setView] = useState<"overview" | "editor">("overview");
+  const [selectedCatalogId, setSelectedCatalogId] = useState<string | null>(null);
+  const selectedCatalog = context.catalog.find((item) => item.id === selectedCatalogId && item.enabled) ?? context.catalog.find((item) => item.enabled);
+  function showOverview() {
+    setView("overview");
+    setRightView("details");
+  }
+  function showEditor() {
+    setView("editor");
+    setRightView("repository");
+    context.openDetails();
+  }
+  const deployment = useDeployment(context.taskId, snapshot, notify, context.isDeploymentTask);
   const {
     instances,
     draft,
-    setDraft,
     chosenTemplate,
-    setChosenTemplate,
     showRecommendations,
     setShowRecommendations,
     logs,
     recommendations,
-    draftAsset,
-    draftError,
-    deploy,
   } = deployment;
-  function chooseHost(id: string, t = chosenTemplate) {
+  function chooseHost(id: string, choice?: string) {
+    setView("editor");
     setRightView("details");
     setSelected(id);
     setEdge(null);
     context.openDetails();
-    deployment.chooseHost(id, t);
+    const catalogItem: HoneypointCatalogItem | undefined = context.catalog.find((item) => item.id === choice && item.enabled) ?? (choice ? undefined : selectedCatalog);
+    if (catalogItem) {
+      setSelectedCatalogId(catalogItem.id);
+      deployment.chooseHost(id, kindTemplate[catalogItem.kind], catalogItem);
+    } else if (choice && templates.some((template) => template.id === choice)) {
+      deployment.chooseHost(id, choice as typeof chosenTemplate);
+    } else {
+      notify("请先在全局蜜点仓库保存并启用一份配置。");
+    }
   }
   useEffect(() => {
     if (
@@ -76,23 +82,17 @@ export function useDeploymentModule(
       ? recommendations.map((r) => r.id)
       : [],
     eligible: snapshot.nodes.filter(deployable).map((n) => n.id),
-    acceptedDropTypes: templates.map((t) => t.id),
+    acceptedDropTypes: context.catalog.filter((item) => item.enabled).map((item) => item.id),
   };
-  const sidebar = (
-    <DeploymentRepository
-      context={context}
-      model={deployment}
-      chooseHost={chooseHost}
-    />
-  );
   const details = (
     <DeploymentInspector
       context={context}
       model={deployment}
       chooseHost={chooseHost}
+      catalog={context.catalog}
     />
   );
-  const workspace = (
+  const editor = (
     <DeploymentWorkspace
       context={context}
       model={deployment}
@@ -104,15 +104,24 @@ export function useDeploymentModule(
   return {
     id: "deployment",
     title: "蜜点部署",
+    taskStatus: instances.some((instance) => instance.status === "running") ? "模拟运行中" : instances.length ? "待复核" : "待部署",
     eyebrow: "DECEPTION WORKSPACE",
-    summary: "把诱饵放在值得观察的位置",
+    summary: view === "overview" ? "查看当前任务的蜜点分布、覆盖与状态" : "把诱饵放在值得观察的位置",
+    modeLabel: view === "editor" ? "部署编辑模式" : undefined,
+    showJobPanel: false,
+    showTaskProgress: false,
+    showInspector: view === "editor",
     inspectorTitle: "部署配置",
     detailLabel: "配置",
     footer: "选择位置，配置诱饵策略",
     footerHint: "选择模板与目标主机，预检后确认部署",
-    sidebar,
-    workspace,
-    heading: (
+    workspaceTabs: [
+      { id: "overview", label: "全局概览", selected: view === "overview", onSelect: showOverview },
+      { id: "editor", label: "蜜点部署", selected: view === "editor", onSelect: showEditor },
+    ],
+    warehouse: <HoneypointWarehouse items={context.catalog} setItems={context.setCatalog} notify={notify} />,
+    workspace: view === "overview" ? <DeploymentOverview context={context} model={deployment} onEdit={showEditor} onHost={chooseHost} /> : editor,
+    heading: view === "overview" ? <button className="primary" onClick={showEditor}>进入蜜点部署 <ArrowRight size={15} /></button> : (
       <button
         className="primary"
         onClick={() => {
@@ -129,7 +138,9 @@ export function useDeploymentModule(
       </button>
     ),
     inspector:
-      rightView === "details" ? (
+      rightView === "repository" ? (
+        <DeploymentRepository items={context.catalog} selectedId={selectedCatalog?.id} onSelect={setSelectedCatalogId} chooseHost={chooseHost} draftHost={draft?.host} openWarehouse={context.openWarehouse} />
+      ) : rightView === "details" ? (
         details
       ) : rightView === "activity" ? (
         <TaskActivity job={job} logs={logs} />
@@ -151,11 +162,19 @@ export function useDeploymentModule(
       ),
     rightView,
     setRightView,
+    inspectorTabs: [
+      {id: "details", label: "配置"},
+      {id: "repository", label: "可用蜜点"},
+      {id: "connections", label: "关联"},
+      {id: "risk", label: "风险"},
+      {id: "activity", label: "进展"},
+    ],
+    onActivate: showOverview,
     decorations,
     commands: {
       "deployment.prepare": (id) => {
         context.navigate("deployment");
-        chooseHost(id);
+        if (context.isDeploymentTask) chooseHost(id);
       },
     },
     onDatasetReplaced: (next) => deployment.reconcile(next),
@@ -184,6 +203,7 @@ export function useDeploymentModule(
           matches: (text) => /推荐|选址|布点/.test(text),
           run: () => {
             context.navigate("deployment");
+            showEditor();
             setShowRecommendations(true);
             return recommendations.length
               ? "推荐位置已用紫色虚线圈标注：\n" +
@@ -201,6 +221,7 @@ export function useDeploymentModule(
           matches: (text) => /部署/.test(text),
           run: (text) => {
             context.navigate("deployment");
+            if (!context.isDeploymentTask) return "请先创建独立的蜜点部署任务，并选择内网体检资产快照。";
             chooseHost(
               current.id,
               /数据库/.test(text)

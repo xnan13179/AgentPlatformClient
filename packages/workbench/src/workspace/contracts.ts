@@ -1,6 +1,7 @@
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import type { ExecutionPlan } from "../../../contracts/src/execution";
-import type { Job } from "../JobPanel";
+import type { HoneypointCatalogItem } from "../../../contracts/src/network";
+import type { Job } from "../task/state/taskModel";
 import type { Asset, Page, Snapshot, Edge, Geometry } from "../types";
 export type GraphDecorations = {
   markers: { host: string }[];
@@ -18,6 +19,8 @@ export const emptyDecorations: GraphDecorations = {
 };
 export type WorkspaceContext = {
   taskId: string;
+  isDeploymentTask: boolean;
+  sourceTitle?: string;
   page: Page;
   topology: {
     snapshot: Snapshot;
@@ -47,6 +50,9 @@ export type WorkspaceContext = {
   navigate: (page: Page) => void;
   openDetails: () => void;
   ask: (text: string) => void;
+  catalog: HoneypointCatalogItem[];
+  setCatalog: Dispatch<SetStateAction<HoneypointCatalogItem[]>>;
+  openWarehouse: () => void;
 };
 export type AssistantAction = {
   id: string;
@@ -66,6 +72,14 @@ export type WorkspaceModule = {
   heading: ReactNode;
   workspace: ReactNode;
   inspector: ReactNode;
+  modeLabel?: string;
+  showJobPanel?: boolean;
+  showTaskProgress?: boolean;
+  showInspector?: boolean;
+  inspectorTabs?: { id: string; label: string }[];
+  workspaceTabs?: { id: string; label: string; selected: boolean; onSelect: () => void }[];
+  taskStatus?: string;
+  warehouse?: ReactNode;
   rightView: string;
   setRightView: (view: string) => void;
   assistant: {
@@ -79,5 +93,6 @@ export type WorkspaceModule = {
   decorations?: GraphDecorations;
   reportSections?: string[];
   onDeactivate?: () => void;
+  onActivate?: () => void;
   onDatasetReplaced?: (snapshot: Snapshot) => void;
 };

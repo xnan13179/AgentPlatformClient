@@ -1,16 +1,16 @@
 import "./styles.css";
 import { ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useStored } from "../../tasks";
+import { useStored } from "../../task/state/storage";
 import TaskActivity from "../../workspace/TaskActivity";
 import type {
   WorkspaceContext,
   WorkspaceModule,
 } from "../../workspace/contracts";
-import type { AttackView } from "./AttackCanvas";
-import AttackCanvas from "./AttackCanvas";
-import AttributionInspector from "./AttributionInspector";
-import { events } from "./data";
+import type { AttackView } from "./ui/AttackCanvas";
+import AttackCanvas from "./ui/AttackCanvas";
+import AttributionInspector from "./ui/AttributionInspector";
+import { events } from "./model/data";
 export function useAttributionModule(
   context: Pick<
     WorkspaceContext,
