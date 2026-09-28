@@ -1,6 +1,6 @@
-import TaskProgress from "./TaskProgress";
-import PlatformSettings from "./PlatformSettings";
-import LocalTaskDetails from "./LocalTaskDetails";
+import TaskProgress from "./task/progress/TaskProgress";
+import PlatformSettings from "./settings/PlatformSettings";
+import LocalTaskDetails from "./task/ui/LocalTaskDetails";
 import { extensionIds, useExtensions } from "@honeyagent/extensions";
 import {
   GitBranch,
@@ -20,15 +20,15 @@ import type { ExecutionPlan } from "../../contracts/src/execution";
 import type { HoneypointCatalogItem } from "../../contracts/src/network";
 import type { Dispatch, SetStateAction } from "react";
 import type { RemoteBinding } from "../../contracts/src/server-run";
-import AISettings from "./AISettings";
-import BrowserSettings from "./BrowserSettings";
-import { JobPanel, jobLabels } from "./JobPanel";
-import PlanEditor from "./PlanEditor";
-import ServerRunPanel from "./ServerRunPanel";
-import { infer } from "./features/topology/data";
-import { topologyReport } from "./features/topology/report";
+import AISettings from "./settings/AISettings";
+import BrowserSettings from "./settings/BrowserSettings";
+import { JobPanel, jobLabels } from "./task/ui/JobPanel";
+import PlanEditor from "./task/ui/PlanEditor";
+import ServerRunPanel from "./platform/server/ServerRunPanel";
+import { infer } from "./features/topology/model/data";
+import { topologyReport } from "./features/topology/model/report";
 import { useTopologyModule } from "./features/topology/useModule";
-import { useTopology } from "./features/topology/useTopology";
+import { useTopology } from "./features/topology/state/useTopology";
 import { discoveredCount, jobStage } from "./lib/job.mjs";
 import {
   advancePlan,
@@ -37,10 +37,10 @@ import {
   planToJob,
   recoverPlan,
   startPlan,
-} from "./plan";
+} from "./task/state/plan";
 import { browserOnly } from "./runtime";
-import type { Task } from "./tasks";
-import { useStored } from "./tasks";
+import type { Task } from "./task/state/taskModel";
+import { useStored } from "./task/state/storage";
 import type { AIConfig, Message, Page } from "./types";
 import ChatPanel from "./workspace/ChatPanel";
 import type { WorkspaceContext } from "./workspace/contracts";

@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { HoneypointCatalogItem, Snapshot } from "../../contracts/src/network";
 import type { RemoteBinding } from "../../contracts/src/server-run";
 import Workspace from "./App";
-import { TaskRail, clearLegacyDeploymentStorage, deleteTaskStorage, newDeploymentTask, newTask, readStored, saveTaskSnapshot, useStored } from "./tasks";
-import type { Task } from "./tasks";
-import { deploymentSourceSnapshot } from "./workspace/deploymentSource.mjs";
+import TaskRail from "./task/ui/TaskRail";
+import { newDeploymentTask, newTask } from "./task/state/taskModel";
+import type { Task } from "./task/state/taskModel";
+import { clearLegacyDeploymentStorage, deleteTaskStorage, readStored, saveTaskSnapshot, useStored } from "./task/state/storage";
+import { deploymentSourceSnapshot } from "./task/state/deploymentSource.mjs";
 
 const catalogKinds = new Set(["file", "account", "parasitic", "path", "command"]);
 const recoverCatalog = (saved: HoneypointCatalogItem[]) => Array.isArray(saved)

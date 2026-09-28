@@ -1,7 +1,7 @@
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import type { ExecutionPlan } from "../../../contracts/src/execution";
 import type { HoneypointCatalogItem } from "../../../contracts/src/network";
-import type { Job } from "../JobPanel";
+import type { Job } from "../task/state/taskModel";
 import type { Asset, Page, Snapshot, Edge, Geometry } from "../types";
 export type GraphDecorations = {
   markers: { host: string }[];

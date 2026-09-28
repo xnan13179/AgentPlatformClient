@@ -1,9 +1,9 @@
 import { ArrowUp, Sparkles, Square } from "lucide-react";
 import type { RefObject } from "react";
-import type { Job } from "../JobPanel";
-import { jobLabels } from "../JobPanel";
+import type { Job } from "../task/state/taskModel";
+import { jobLabels } from "../task/ui/JobPanel";
 import { browserOnly } from "../runtime";
-import type { Task } from "../tasks";
+import type { Task } from "../task/state/taskModel";
 import type { Message } from "../types";
 import type { WorkspaceModule } from "./contracts";
 type Props = {

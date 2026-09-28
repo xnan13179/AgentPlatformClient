@@ -1,7 +1,7 @@
 import "./styles.css";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useStored } from "../../tasks";
+import { useStored } from "../../task/state/storage";
 import NetworkInspectorViews from "../../workspace/NetworkInspectorViews";
 import TaskActivity from "../../workspace/TaskActivity";
 import type {
@@ -9,15 +9,15 @@ import type {
   WorkspaceContext,
   WorkspaceModule,
 } from "../../workspace/contracts";
-import DeploymentInspector from "./DeploymentInspector";
+import DeploymentInspector from "./ui/DeploymentInspector";
 import type { HoneypointCatalogItem } from "../../../../contracts/src/network";
-import { kindTemplate } from "./catalog";
-import HoneypointWarehouse from "./HoneypointWarehouse";
-import DeploymentOverview from "./DeploymentOverview";
-import DeploymentRepository from "./DeploymentRepository";
-import DeploymentWorkspace from "./DeploymentWorkspace";
-import { deployable, templates } from "./data";
-import { useDeployment } from "./useDeployment";
+import { kindTemplate } from "./model/catalog";
+import HoneypointWarehouse from "./ui/HoneypointWarehouse";
+import DeploymentOverview from "./ui/DeploymentOverview";
+import DeploymentRepository from "./ui/DeploymentRepository";
+import DeploymentWorkspace from "./ui/DeploymentWorkspace";
+import { deployable, templates } from "./model/data";
+import { useDeployment } from "./state/useDeployment";
 export function useDeploymentModule(
   context: WorkspaceContext,
 ): WorkspaceModule {

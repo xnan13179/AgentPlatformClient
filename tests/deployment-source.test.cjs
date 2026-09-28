@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 test('deployment source uses observed topology and refuses an empty online run instead of copying demo assets', async () => {
-  const { deploymentSourceSnapshot } = await import('../packages/workbench/src/workspace/deploymentSource.mjs');
+  const { deploymentSourceSnapshot } = await import('../packages/workbench/src/task/state/deploymentSource.mjs');
   const saved = { label: '旧演示', demo: true, nodes: [{ id: 'demo' }], edges: [], warnings: [] };
   assert.equal(deploymentSourceSnapshot(saved, null), saved);
   const binding = { run: { plan: { executor: 'server' }, topology: {

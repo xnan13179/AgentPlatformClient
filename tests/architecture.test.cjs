@@ -9,19 +9,19 @@ test("feature boundaries reject cross-feature code, types, and composition backd
   const { dependencyViolation: check } = await checker;
   assert.ok(
     check(
-      base + "features/topology/view.tsx",
-      base + "features/deployment/data.ts",
+      base + "features/topology/ui/view.tsx",
+      base + "features/deployment/model/data.ts",
     ),
   );
-  assert.ok(check(base + "features/attribution/view.tsx", base + "App.tsx"));
+  assert.ok(check(base + "features/attribution/ui/view.tsx", base + "App.tsx"));
   assert.ok(
     check(
-      base + "workspace/GraphPanel.tsx",
-      base + "features/deployment/data.ts",
+      base + "workspace/graph/GraphPanel.tsx",
+      base + "features/deployment/model/data.ts",
     ),
   );
   assert.equal(
-    check(base + "features/topology/view.tsx", base + "workspace/contracts.ts"),
+    check(base + "features/topology/ui/view.tsx", base + "workspace/contracts.ts"),
     null,
   );
   assert.equal(
@@ -34,11 +34,14 @@ test("feature boundaries reject cross-feature code, types, and composition backd
   assert.ok(
     check(
       base + "workspace/extensions.ts",
-      base + "features/deployment/data.ts",
+      base + "features/deployment/model/data.ts",
     ),
   );
   assert.ok(check("packages/domain/network.mjs", "react"));
   assert.ok(check("packages/contracts/src/network.ts", base + "types.ts"));
+  assert.ok(check(base + "features/deployment/state/useDeployment.ts", base + "features/deployment/ui/DeploymentInspector.tsx"));
+  assert.ok(check(base + "features/deployment/model/data.ts", "react"));
+  assert.ok(check(base + "task/state/storage.ts", base + "task/ui/TaskRail.tsx"));
 });
 test("feature CSS cannot escape its scope or define global animations", async () => {
   const { cssViolations: check } = await checker;
@@ -73,16 +76,16 @@ test("AST checker follows aliases, re-exports, type imports and dynamic imports"
       JSON.stringify({
         compilerOptions: {
           moduleResolution: "Bundler",
-          paths: { "@other": ["./" + base + "features/deployment/data.ts"] },
+          paths: { "@other": ["./" + base + "features/deployment/model/data.ts"] },
         },
       }),
     );
     write(
-      base + "features/deployment/data.ts",
+      base + "features/deployment/model/data.ts",
       "export const value=1; export type T=string;",
     );
     write(
-      base + "features/topology/view.ts",
+      base + "features/topology/ui/view.ts",
       `export {value} from '@other';\nimport type {T} from '@other';\nconst load=()=>import('@other');`,
     );
     assert.equal(
@@ -92,11 +95,15 @@ test("AST checker follows aliases, re-exports, type imports and dynamic imports"
       3,
     );
     write(
-      base + "features/topology/view.ts",
+      base + "features/topology/ui/view.ts",
       `const name='@other'; const load=()=>import(name);`,
     );
     assert.ok(
       checkArchitecture(root).some((e) => e.includes("Computed imports")),
+    );
+    write(base + "LoosePanel.tsx", "export default function LoosePanel(){return null}");
+    assert.ok(
+      checkArchitecture(root).some((e) => e.includes("LoosePanel.tsx: Put shared code")),
     );
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

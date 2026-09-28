@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const load=()=>Promise.all([import('../packages/workbench/src/task-progress.mjs'),import('../packages/domain/plan.mjs')]);
+const load=()=>Promise.all([import('../packages/workbench/src/task/progress/task-progress.mjs'),import('../packages/domain/plan.mjs')]);
 test('demo progress remains explicit, prior step outputs survive advancement and projection never mutates task',async()=>{
  const [{describeProgress},engine]=await load();let p=engine.startPlan(engine.createPlan(['192.0.2.1','192.0.2.2']));p=engine.advancePlan(p,15);const before=JSON.stringify(p);const cards=describeProgress(p);
  assert.equal(cards[0].status,'completed');assert.ok(cards[0].rows.some(r=>r.includes('192.0.2.1')));assert.match(cards[0].rows[0],/不表示/);assert.equal(cards[1].status,'running');assert.equal(JSON.stringify(p),before);

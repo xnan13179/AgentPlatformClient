@@ -11,10 +11,10 @@ const composition = new Map([
   [
     "packages/workbench/src/App.tsx",
     new Set([
-      "topology/data.ts",
-      "topology/report.ts",
+      "topology/model/data.ts",
+      "topology/model/report.ts",
       "topology/useModule.tsx",
-      "topology/useTopology.ts",
+      "topology/state/useTopology.ts",
     ]),
   ],
   [
@@ -28,6 +28,18 @@ export function dependencyViolation(from, to) {
   to = normalize(to);
   const owner = featureOf(from),
     target = featureOf(to);
+  const featureLogic = from.match(/packages\/workbench\/src\/features\/([^/]+)\/(model|state)\//)?.[1];
+  if (from.includes("/features/") && from.includes("/model/") &&
+      /^(react|react-dom)(\/|$)/.test(to))
+    return "Feature model must not depend on React";
+  if (featureLogic && (
+    to.includes(`/features/${featureLogic}/ui/`) ||
+    to === `packages/workbench/src/features/${featureLogic}/styles.css`
+  ))
+    return "Feature state and model must not depend on their UI or styles";
+  if (from.includes("packages/workbench/src/task/state/") &&
+      /packages\/workbench\/src\/task\/(ui|setup|progress)\//.test(to))
+    return "Task state must not depend on task presentation";
   if (target && owner !== target) {
     const entry = to.split("/features/")[1];
     if (!composition.get(from)?.has(entry))
@@ -86,6 +98,15 @@ function filesIn(dir) {
 }
 export function checkArchitecture(root) {
   const errors = [];
+  const workbenchSource = path.join(root, "packages", "workbench", "src");
+  const rootEntries = new Set([
+    "App.tsx", "ErrorBoundary.tsx", "main.tsx", "runtime.ts",
+    "Shell.tsx", "styles.css", "types.ts",
+  ]);
+  if (fs.existsSync(workbenchSource))
+    for (const entry of fs.readdirSync(workbenchSource, { withFileTypes: true }))
+      if (entry.isFile() && !rootEntries.has(entry.name))
+        errors.push(`packages/workbench/src/${entry.name}: Put shared code in task, platform, settings, workspace or a feature`);
   const config = ts.readConfigFile(
     path.join(root, "tsconfig.json"),
     ts.sys.readFile,

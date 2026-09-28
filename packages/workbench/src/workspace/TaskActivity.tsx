@@ -1,5 +1,5 @@
-import type { Job } from "../JobPanel";
-import { jobLabels } from "../JobPanel";
+import type { Job } from "../task/state/taskModel";
+import { jobLabels } from "../task/ui/JobPanel";
 export default function TaskActivity({
   job,
   logs = [],
