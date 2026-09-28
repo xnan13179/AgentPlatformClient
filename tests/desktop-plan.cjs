@@ -5,9 +5,19 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const timeout=setTimeout(()=>{console.error('Desktop test timed out');app.exit(1)},30000);
 app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',async()=>{try{
  const run=async code=>{try{return await win.webContents.executeJavaScript(code)}catch(error){console.error('Renderer command failed:',code);throw error}};
- const click=text=>run(`{const b=[...document.querySelectorAll('button')].find(b=>b.getClientRects().length&&b.textContent.trim()===${JSON.stringify(text)});if(!b)throw Error('Missing button '+${JSON.stringify(text)});b.click()}`);
+ const click=text=>run(`{const b=[...document.querySelectorAll('button')].find(b=>b.getClientRects().length&&(b.querySelector("strong")?.textContent.trim()||b.textContent.trim())===${JSON.stringify(text)});if(!b)throw Error('Missing button '+${JSON.stringify(text)});b.click()}`);
  for(let i=0;i<30;i++){if(await run(`!!document.querySelector('.graph-view-toggle')`))break;await sleep(100)}
  assert.deepEqual(await run(`[...document.querySelectorAll('.job-heading button')].map(b=>b.textContent.trim())`),['查看任务'],'task bar has one management entry');
+ await click('新建拓扑任务');await sleep(100);
+ assert.equal(await run(`document.querySelectorAll('.setup-cards button').length`),4);
+ assert.equal(await run(`!!document.querySelector('.server-connection')`),false,'goal selection asks no technical connection questions');
+ fs.mkdirSync('.local',{recursive:true});fs.writeFileSync('.local/topology-new-task.png',(await win.webContents.capturePage()).toPNG());
+ await click('检查设备或网段');await sleep(100);
+ assert.ok(await run(`!!document.querySelector('.setup-connection')`));
+ assert.equal(await run(`!!document.querySelector('[aria-label="采集目标"]')`),false,'parameters only appear after connection');
+ await click('← 重新选择');await click('导入已有数据');await sleep(100);
+ assert.equal(await run(`!!document.querySelector('.server-connection')`),false,'file import does not require connection');
+ await run(`document.querySelector('[aria-label="关闭任务"]').click()`);
  await click('恢复样例');await sleep(150);
  await click('2D');await sleep(150);assert.equal(await run(`document.querySelector('.graph-view-toggle button').getAttribute('aria-pressed')`),'true');
  await click('3D');await sleep(150);assert.ok(await run(`document.querySelectorAll('.space-node').length>0`));
@@ -25,7 +35,7 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
  assert.equal(await run(`document.querySelectorAll('.instance-row').length`),0);
  await run(`document.querySelectorAll('.sidebar nav button')[0].click()`);await sleep(100);
  console.log('PASS: shared topology selection, deployment preview, execution, page switch and removal');
- await click('查看任务');assert.equal(await run(`document.querySelector('.local-plan-options').open`),false,'demo plan starts collapsed');await run(`document.querySelector('.local-plan-options').open=true`);await click('配置本地演示计划');await sleep(150);assert.ok(await run(`document.querySelector('dialog[aria-label="本地演示计划"]').open`));assert.equal(await run(`document.querySelectorAll('dialog[open]').length`),1,'plan editor replaces task view rather than stacking dialogs');
+ await click('查看任务');assert.equal(await run(`!!document.querySelector('.local-plan-options')`),false,'normal tasks exclude demo controls');assert.equal(await run(`!!document.querySelector('.server-connection')`),false,'normal tasks exclude connection setup');await run(`document.querySelector('[aria-label="关闭任务"]').click()`);await run(`document.querySelector('[aria-label="打开设置"]').click()`);await click('演示与试用');await click('配置本地演示计划');await sleep(150);assert.ok(await run(`document.querySelector('dialog[aria-label="本地演示计划"]').open`));assert.equal(await run(`document.querySelectorAll('dialog[open]').length`),1,'plan editor replaces task view rather than stacking dialogs');
  assert.equal(await run(`document.querySelector('[aria-label="执行模式"]').value`),'collaborative');
  assert.match(await run(`document.querySelector('dialog[aria-label="本地演示计划"]').textContent`),/协作模式/);
  win.show();win.focus();await sleep(300);

@@ -7,22 +7,23 @@ export type ImportPreview = {
   warnings: string[];
   apply: () => void;
 };
+type Mode = "tcp" | "local" | "agent";
 export default function TopologyTaskSetup({
   connection,
+  connected,
   online,
   previewImport,
   blocked,
   busy,
 }: {
   connection: ReactNode;
-  online: (mode: "tcp" | "local" | "agent") => ReactNode;
+  connected: boolean;
+  online: (mode: Mode) => ReactNode;
   previewImport: (file: File) => Promise<ImportPreview>;
   blocked: boolean;
   busy: boolean;
 }) {
-  const [source, setSource] = useState<"file" | "online" | "">("");
-  const [location, setLocation] = useState<"worker" | "agent" | "">("");
-  const [method, setMethod] = useState<"tcp" | "local" | "">("");
+  const [goal, setGoal] = useState<Mode | "file" | "">("");
   const [preview, setPreview] = useState<ImportPreview | null>(null),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(false);
@@ -43,163 +44,130 @@ export default function TopologyTaskSetup({
   if (blocked)
     return (
       <p role="status">
-        当前任务已有运行或正在执行。请从左侧新建独立任务后创建拓扑采集，当前结果会保留。
+        当前任务正在执行。请先查看任务并暂停或结束，再从左侧“新建任务”开始另一项检查。已有结果会保留。
       </p>
     );
-  const mode = location === "agent" ? "agent" : method || null;
+  const titles = {
+    tcp: "检查设备或网段",
+    local: "读取平台电脑的网络信息",
+    agent: "读取已接入电脑的网络信息",
+    file: "导入已有数据",
+  };
   return (
     <section className="task-setup" aria-label="拓扑任务配置">
-      <p>
-        为当前独立任务配置数据来源。在线结果逐步保存和回传；导入文件不会发起扫描。
-      </p>
-      <fieldset disabled={locked}>
-        <legend>1 · 数据来源</legend>
-        <div className="task-setup-options">
-          <button
-            aria-pressed={source === "file"}
-            onClick={() => {
-              setSource("file");
-              setError("");
-            }}
-          >
-            导入已有数据
-          </button>
-          <button
-            disabled={browserOnly}
-            aria-pressed={source === "online"}
-            onClick={() => {
-              setSource("online");
-              setPreview(null);
-              setError("");
-            }}
-          >
-            在线采集
-          </button>
-        </div>
-        {browserOnly && (
-          <p>网页版参考入口仅支持文件导入；在线采集请使用 Windows 客户端。</p>
-        )}
-      </fieldset>
-      {source === "file" && (
-        <fieldset disabled={locked}>
-          <legend>2 · 文件预览与确认</legend>
-          <label>
-            资产与连接观测 JSON
-            <input
-              aria-label="拓扑任务数据文件"
-              type="file"
-              accept=".json"
-              onChange={(e) => {
-                void load(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-          </label>
-          <p>
-            文件不超过 2
-            MB。确认后替换当前任务的本地拓扑，并通知关联模块更新资产引用。
-          </p>
-          {loading && <p role="status">正在校验文件…</p>}
-          {error && <p role="alert">{error}</p>}
-          {preview && (
-            <div className="task-setup-preview">
-              <strong>
-                {preview.assets} 台资产 · {preview.relations} 条关系
-              </strong>
-              {preview.warnings.length > 0 && (
-                <ul>
-                  {preview.warnings.map((w, i) => (
-                    <li key={i}>{w}</li>
-                  ))}
-                </ul>
-              )}
-              <button className="primary" onClick={() => preview.apply()}>
-                确认导入并查看拓扑
-              </button>
-            </div>
-          )}
-        </fieldset>
-      )}
-      {source === "online" && (
+      <ol className="setup-steps">
+        <li aria-current={!goal ? "step" : undefined}>1 选择目标</li>
+        <li aria-current={goal ? "step" : undefined}>2 设置并确认</li>
+        <li>3 查看结果</li>
+      </ol>
+      {!goal ? (
         <>
-          <fieldset disabled={locked}>
-            <legend>2 · 执行位置</legend>
-            <div className="task-setup-options">
-              <button
-                aria-pressed={location === "worker"}
-                onClick={() => {
-                  setLocation("worker");
-                  setMethod("");
-                }}
-              >
-                服务端采集节点（Worker）
-              </button>
-              <button
-                aria-pressed={location === "agent"}
-                onClick={() => {
-                  setLocation("agent");
-                  setMethod("");
-                }}
-              >
-                已接入的 Windows 电脑（Agent）
-              </button>
-            </div>
-            <p>
-              执行位置是实际读取信息或发起探测的机器，不一定是当前客户端电脑。
-            </p>
-          </fieldset>
-          {location === "worker" && (
+          <h3>这次你想做什么？</h3>
+          <div className="setup-cards task-setup-options">
+            <button
+              disabled={browserOnly || locked}
+              onClick={() => setGoal("tcp")}
+            >
+              <strong>检查设备或网段</strong>
+              <span>填写 IP 或网段，检查设备端口是否可连接</span>
+            </button>
+            <button
+              disabled={browserOnly || locked}
+              onClick={() => setGoal("local")}
+            >
+              <strong>读取平台电脑的网络信息</strong>
+              <span>读取运行采集服务的 Windows 电脑：网卡、路由和邻居记录</span>
+            </button>
+            <button
+              disabled={browserOnly || locked}
+              onClick={() => setGoal("agent")}
+            >
+              <strong>读取已接入电脑的网络信息</strong>
+              <span>选择管理员已接入的 Windows 电脑，获取它看到的网络</span>
+            </button>
+            <button disabled={locked} onClick={() => setGoal("file")}>
+              <strong>导入已有数据</strong>
+              <span>从资产与连接记录文件生成拓扑，无需连接平台</span>
+            </button>
+          </div>
+          {browserOnly && (
+            <p>网页版参考入口支持文件导入。在线检查请使用 Windows 客户端。</p>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="setup-section-title">
+            <button
+              disabled={locked}
+              onClick={() => {
+                setGoal("");
+                setPreview(null);
+                setError("");
+              }}
+            >
+              ← 重新选择
+            </button>
+            <h3>{titles[goal]}</h3>
+          </div>
+          {goal === "file" ? (
             <fieldset disabled={locked}>
-              <legend>3 · 获取内容</legend>
-              <div className="task-setup-options">
-                <button
-                  aria-pressed={method === "tcp"}
-                  onClick={() => setMethod("tcp")}
-                >
-                  指定目标的 TCP 端口状态
-                </button>
-                <button
-                  aria-pressed={method === "local"}
-                  onClick={() => setMethod("local")}
-                >
-                  Worker 本机 Windows 网络信息
-                </button>
-              </div>
-              {method === "local" && (
-                <p>
-                  要求 API 与 Worker 同机运行在
-                  Windows，读取网卡、路由、邻居缓存，不主动探测填写的地址。
+              <legend>选择文件并核对内容</legend>
+              <label>
+                资产与连接记录（JSON，最大 2 MB）
+                <input
+                  aria-label="拓扑任务数据文件"
+                  type="file"
+                  accept=".json"
+                  onChange={(e) => {
+                    void load(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              <p>先预览，确认后才替换当前任务的拓扑。其他独立任务不受影响。</p>
+              {loading && <p role="status">正在读取文件…</p>}
+              {error && (
+                <p role="alert">
+                  无法导入：{error}。请检查文件格式后重新选择。
                 </p>
               )}
-              {method === "tcp" && (
-                <p>
-                  检查指定 IPv4 / CIDR 的 TCP 端口；不识别服务版本或物理连接。
-                </p>
+              {preview && (
+                <div className="task-setup-preview">
+                  <strong>
+                    {preview.assets} 台资产 · {preview.relations} 条关系
+                  </strong>
+                  {preview.warnings.length > 0 && (
+                    <ul>
+                      {preview.warnings.map((w, i) => (
+                        <li key={i}>{w}</li>
+                      ))}
+                    </ul>
+                  )}
+                  <button className="primary" onClick={() => preview.apply()}>
+                    确认导入并查看拓扑
+                  </button>
+                </div>
               )}
             </fieldset>
-          )}
-          {location === "agent" && (
-            <fieldset>
-              <legend>3 · 获取内容</legend>
-              <p>
-                采集所选 Windows 电脑的网卡、路由和邻居缓存。目前不提供 Agent
-                TCP 扫描；具体机器在下方选择，未接入时可先注册。
-              </p>
-            </fieldset>
-          )}
-          {mode && (
+          ) : (
             <>
-              <fieldset>
-                <legend>4 · 连接服务端</legend>
-                {connection}
-              </fieldset>
-              <fieldset>
-                <legend>5 · 参数、预检与确认</legend>
-                <p>
-                  修改参数后需重新预检。核对执行机器、范围和能力后才创建任务。
-                </p>
-                {online(mode)}
-              </fieldset>
+              {!connected ? (
+                <div className="setup-connection">
+                  <h3>先连接平台，即可继续</h3>
+                  <p>
+                    填写安装人员提供的平台地址与访问令牌。本机安装通常使用下方默认地址。连接后会显示对应的检查参数。
+                  </p>
+                  {connection}
+                </div>
+              ) : (
+                <>
+                  <p className="setup-ready">
+                    ● 平台已连接 ·
+                    先核对范围，确认后自动执行。运行中可暂停，结果会逐步保存。
+                  </p>
+                  {online(goal)}
+                </>
+              )}
             </>
           )}
         </>

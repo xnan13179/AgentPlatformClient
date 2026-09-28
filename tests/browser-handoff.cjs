@@ -20,7 +20,7 @@ app.whenReady().then(async()=>{
  win.webContents.session.webRequest.onBeforeRequest((details,done)=>{if(!details.url.startsWith(base))external.push(details.url);done({})});
  win.webContents.on('console-message',event=>{if(event.level==='error')errors.push(event.message)});
  const run=code=>win.webContents.executeJavaScript(code);
- const click=async text=>{await run(`{const b=[...document.querySelectorAll('button')].find(b=>b.getClientRects().length&&b.textContent.trim()===${JSON.stringify(text)});if(!b)throw Error('Missing '+${JSON.stringify(text)});b.click()}`);await sleep(150)};
+ const click=async text=>{await run(`{const b=[...document.querySelectorAll('button')].find(b=>b.getClientRects().length&&(b.querySelector("strong")?.textContent.trim()||b.textContent.trim())===${JSON.stringify(text)});if(!b)throw Error('Missing '+${JSON.stringify(text)});b.click()}`);await sleep(150)};
  try{
   for(const route of ['/','/preview/']){
    await win.loadURL(base+route);await sleep(500);
@@ -53,8 +53,8 @@ app.whenReady().then(async()=>{
   assert.match(await run(`document.querySelector('.instances').textContent`),/模拟运行中/);
   await run(`document.querySelector('.sidebar nav button').click()`);await sleep(100);
   const changedAssets={version:1,label:'更换网络',assets:[{id:'web',name:'另一台主机',ip:'192.0.2.99',subnet:'192.0.2.0/24',type:'server',managed:true},{id:'unclassified',name:'待识别测试设备',ip:'192.0.2.100'}]};
-  await click('新建拓扑任务');await click('导入已有数据');
-  assert.equal(await run(`document.querySelector('.task-setup-options button:last-child').disabled`),true,'reference browser must not expose online collection');
+  await click('新建拓扑任务');
+  assert.equal(await run(`document.querySelectorAll('.task-setup-options button:disabled').length`),3,'reference browser must not expose online collection');await click('导入已有数据');
   assert.equal(await run(`!!document.querySelector('.server-connection')`),false,'file import needs no connection');
   await run(`{const input=document.querySelector('[aria-label="拓扑任务数据文件"]'),transfer=new DataTransfer();transfer.items.add(new File(['{invalid'],'broken.json',{type:'application/json'}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));}`);await sleep(100);
   assert.ok(await run(`!!document.querySelector('.task-setup [role="alert"]')`),'invalid file shows error');

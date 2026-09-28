@@ -30,12 +30,12 @@ export default function LocalTaskDetails({
   };
   return (
     <section className="local-task-details">
-      <h3>当前任务 · 本地数据</h3>
+      <h3>本地流程演示</h3>
       <p>
-        尚未关联后台采集运行。真实采集或文件导入请使用拓扑页的“新建拓扑任务”。
+        用于演示自动执行、人工补充和步骤跳过。真实检查请回到拓扑页新建任务。
       </p>
-      <details className="local-plan-options">
-        <summary>高级选项 · 本地演示计划</summary>
+      <details className="local-plan-options" open>
+        <summary>演示计划与控制</summary>
         <p>
           演示已有数据的流程，可配置人工补充、复用和跳过；不会扫描网络，也不会向
           Windows Agent 下发操作。
