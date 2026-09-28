@@ -122,6 +122,20 @@ export default function TraceGraphCanvas({
     null,
   );
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      setView((v) => ({
+        ...v,
+        k: Math.min(2.2, Math.max(0.45, v.k * (e.deltaY < 0 ? 1.12 : 0.89))),
+      }));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
   const assetIpSet = useMemo(
     () => new Set(assets.map((a) => a.ip)),
     [assets],
@@ -424,14 +438,8 @@ export default function TraceGraphCanvas({
         </div>
       </div>
       <div
+        ref={canvasRef}
         className="trace-canvas"
-        onWheel={(e) => {
-          e.preventDefault();
-          setView((v) => ({
-            ...v,
-            k: Math.min(2.2, Math.max(0.45, v.k * (e.deltaY < 0 ? 1.12 : 0.89))),
-          }));
-        }}
         onMouseDown={(e) => {
           if (e.target === e.currentTarget || (e.target as Element).classList.contains("trace-canvas-svg")) {
             setCtx(null);
