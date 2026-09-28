@@ -73,6 +73,7 @@ export default function App({
       (saved) => (browserOnly ? null : saved),
     ),
     [serverOpen, setServerOpen] = useState(false);
+  const [taskCreation, setTaskCreation] = useState(false);
   const topology = useTopology(
     task.id,
     remote?.run.topology,
@@ -532,7 +533,10 @@ export default function App({
     (module) => module.commands?.["deployment.prepare"],
   )?.commands?.["deployment.prepare"];
   const topologyModule = useTopologyModule(workspaceContext, {
-    onImport: () => fileRef.current?.click(),
+    onCreate: () => {
+      if (remote) notify("当前任务已关联服务端运行。新采集请从左侧新建独立任务，现有结果会保留。");
+      setTaskCreation(!remote);setServerOpen(true);
+    },
     resetData,
     onDeploy: prepareDeployment,
     decorations: extensions.find((module) => module.decorations)?.decorations,
@@ -800,10 +804,19 @@ export default function App({
           </div>
         </aside>
       )}
-      {!browserOnly && (
+      {(!browserOnly || taskCreation) && (
         <ServerRunPanel
           open={serverOpen}
-          onClose={() => setServerOpen(false)}
+          creation={taskCreation}
+          onPreviewImport={async (file) => {
+            if (remote) throw Error("当前任务已关联服务端运行，请新建独立任务。");
+            if (file.size > 2 * 1024 * 1024) throw Error("请选择 2 MB 以内的 JSON 文件。");
+            const raw = JSON.parse(await file.text());
+            const preview = infer(raw);
+            if (!preview.nodes.length) throw Error("文件至少需要一台资产。");
+            return {assets:preview.nodes.length,relations:preview.edges.length,warnings:preview.warnings,apply:()=>{resetData(raw);setServerOpen(false);setTaskCreation(false)}};
+          }}
+          onClose={() => {setServerOpen(false);setTaskCreation(false)}}
           task={task}
           plan={plan}
           binding={remote}

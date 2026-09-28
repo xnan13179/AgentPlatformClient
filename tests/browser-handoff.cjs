@@ -53,7 +53,16 @@ app.whenReady().then(async()=>{
   assert.match(await run(`document.querySelector('.instances').textContent`),/模拟运行中/);
   await run(`document.querySelector('.sidebar nav button').click()`);await sleep(100);
   const changedAssets={version:1,label:'更换网络',assets:[{id:'web',name:'另一台主机',ip:'192.0.2.99',subnet:'192.0.2.0/24',type:'server',managed:true},{id:'unclassified',name:'待识别测试设备',ip:'192.0.2.100'}]};
-  await run(`{const input=document.querySelector('input[type="file"]'),transfer=new DataTransfer();transfer.items.add(new File([${JSON.stringify(JSON.stringify(changedAssets))}],'changed.json',{type:'application/json'}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));}`);await sleep(200);
+  await click('新建拓扑任务');await click('导入已有数据');
+  assert.equal(await run(`document.querySelector('.task-setup-options button:last-child').disabled`),true,'reference browser must not expose online collection');
+  assert.equal(await run(`!!document.querySelector('.server-connection')`),false,'file import needs no connection');
+  await run(`{const input=document.querySelector('[aria-label="拓扑任务数据文件"]'),transfer=new DataTransfer();transfer.items.add(new File(['{invalid'],'broken.json',{type:'application/json'}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));}`);await sleep(100);
+  assert.ok(await run(`!!document.querySelector('.task-setup [role="alert"]')`),'invalid file shows error');
+  assert.equal(await run(`!!document.querySelector('.task-setup-preview')`),false,'invalid file cannot be confirmed');
+  await run(`{const input=document.querySelector('[aria-label="拓扑任务数据文件"]'),transfer=new DataTransfer();transfer.items.add(new File([${JSON.stringify(JSON.stringify(changedAssets))}],'changed.json',{type:'application/json'}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));}`);await sleep(200);
+  assert.match(await run(`document.querySelector('.task-setup-preview').textContent`),/2 台资产/);
+  assert.equal(await run(`document.querySelectorAll('.space-node').length`),12,'preview must not replace current graph');
+  await click('确认导入并查看拓扑');await sleep(200);
   await run(`document.querySelector('.topology-inventory').open=true`);
   assert.match(await run(`document.querySelector('.topology-inventory').textContent`),/1 台类型待识别/);
   assert.match(await run(`document.querySelector('.topology-inventory').textContent`),/未记录开放端口/);

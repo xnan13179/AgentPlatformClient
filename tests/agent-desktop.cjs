@@ -22,7 +22,7 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
   const fill=(label,value)=>run(`{const e=document.querySelector('[aria-label="'+${JSON.stringify(label)}+'"]');const proto=e.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:e.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{bubbles:true}));}`);
   const binding=()=>run(`Object.keys(localStorage).filter(k=>k.endsWith('.remoteRun')).map(k=>JSON.parse(localStorage[k])).find(Boolean)`);
   await until(()=>run(`!!document.querySelector('.graph-panel')`),'renderer');win.setSize(1500,960);
-  await run(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='服务端任务').click()`);await fill('服务端令牌',token);await button('连接服务端');
+  await run(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='新建拓扑任务').click()`);await button('在线采集');await button('已接入的 Windows 电脑（Agent）');await fill('服务端令牌',token);await button('连接服务端');
   await until(()=>run(`document.querySelector('.server-notice').textContent.includes('连接成功')`),'connect');
   await run(`document.querySelector('.agent-panel').open=true;document.querySelector('.agent-enroll-form').open=true`);
   await fill('Agent 名称','测试采集节点');await fill('Agent 授权范围','192.0.2.10\n192.0.2.1');await button('创建接入身份');
@@ -64,7 +64,7 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
   assert.equal(await run(`JSON.stringify(localStorage).includes(${JSON.stringify(enrollment.code)})`),false);
   await win.loadURL('about:blank');await win.loadFile(path.resolve('dist/index.html'));await until(()=>run(`!!document.querySelector('.inventory-progress')`),'client restore');
   assert.equal((await binding()).run.id,final.run.id);
-  await run(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='服务端任务').click()`);await fill('服务端令牌',token);await button('连接服务端');
+  await run(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='服务端任务').click()`);await run(`document.querySelector('.server-advanced').open=true`);await fill('服务端令牌',token);await button('连接服务端');
   await until(()=>run(`document.querySelector('.server-notice').textContent.includes('连接成功')`),'reconnect');
   await run(`document.querySelector('.agent-panel').open=true;window.confirm=()=>true;undefined`);await until(()=>run(`!!document.querySelector('.agent-list article')`),'registered machine restored');
   assert.equal(await run(`!!document.querySelector('[aria-label="Agent 接入码"]')`),false);

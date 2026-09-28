@@ -4,13 +4,15 @@ import {RunClient} from '../../api-client/src/run-client.mjs';
 
 type Preview={targets:string[];ports:number[];timeout:number;analysis:string;executionPoint:string;capabilities:string[];gaps:string[]};
 export function CollectionStart({client,task,disabled,onBusy,onRun}:{client:RunClient|null;task:{id:string;title:string};disabled:boolean;onBusy:(value:boolean)=>void;onRun:(run:ServerRun)=>void}){
+ const [timeout,setTimeoutValue]=useState('1');
  const [targets,setTargets]=useState(''),[ports,setPorts]=useState('22,80,443'),[model,setModel]=useState(false),[consent,setConsent]=useState(false),[confirmed,setConfirmed]=useState(false);
  const [prepared,setPrepared]=useState<{body:CollectionRequest;preview:Preview}|null>(null),[notice,setNotice]=useState('由服务端 Worker 所在主机发起 TCP 连接。每次最多 64 个目标、8 个端口，不登录主机。');
  function edit(change:()=>void){change();setPrepared(null);setConfirmed(false)}
  async function preview(){
   if(!client)return;onBusy(true);
   try{
-   const body:CollectionRequest={requestId:crypto.randomUUID(),conversationId:task.id,title:task.title,targets:targets.trim().split(/[\s,，]+/).filter(Boolean),ports:ports.split(/[\s,，]+/).filter(Boolean).map(Number),timeout:1,analysis:model?'siliconflow':'rules',allowExternalAnalysis:consent};
+   if(!timeout.trim()||!Number.isFinite(Number(timeout))||Number(timeout)<0.2||Number(timeout)>2)throw Error('每端口超时须为 0.2–2 秒。');
+   const body:CollectionRequest={requestId:crypto.randomUUID(),conversationId:task.id,title:task.title,targets:targets.trim().split(/[\s,，]+/).filter(Boolean),ports:ports.split(/[\s,，]+/).filter(Boolean).map(Number),timeout:Number(timeout),analysis:model?'siliconflow':'rules',allowExternalAnalysis:consent};
    const result:Preview=await client.previewCollection(body);setPrepared({body,preview:result});setNotice('范围与能力预检通过。核对展开后的目标，再确认启动。');
   }catch(error){setPrepared(null);setNotice((error as Error).message)}finally{onBusy(false)}
  }
@@ -23,6 +25,7 @@ export function CollectionStart({client,task,disabled,onBusy,onRun}:{client:RunC
  return <details className="collection-start" open><summary>真实 TCP 采集</summary>
   <p>{notice}</p><label>目标 IPv4 / CIDR<textarea aria-label="采集目标" placeholder="填写本次授权的 IP 或小网段，逗号或换行分隔" value={targets} disabled={disabled} onChange={e=>edit(()=>setTargets(e.target.value))}/></label>
   <label>指定端口<input aria-label="采集端口" value={ports} disabled={disabled} onChange={e=>edit(()=>setPorts(e.target.value))}/></label>
+  <label>每端口超时（秒）<input aria-label="采集超时" type="number" min="0.2" max="2" step="0.1" value={timeout} disabled={disabled} onChange={e=>edit(()=>setTimeoutValue(e.target.value))}/></label>
   <label className="collection-choice"><input type="checkbox" checked={model} disabled={disabled} onChange={e=>edit(()=>setModel(e.target.checked))}/>逐批调用硅基流动分析</label>
   {model&&<label className="collection-choice"><input type="checkbox" checked={consent} disabled={disabled} onChange={e=>edit(()=>setConsent(e.target.checked))}/>允许将本次资产 IP、端口与观测来源发送至硅基流动；服务端需配置模型密钥。</label>}
   <button disabled={disabled||!targets.trim()||model&&!consent} onClick={()=>void preview()}>预检采集范围</button>

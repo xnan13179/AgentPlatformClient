@@ -25,7 +25,7 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
   const click=async text=>{const query=`[...document.querySelectorAll(document.querySelector('dialog[open]')?'dialog[open] button':'button')].find(b=>b.getClientRects().length&&!b.disabled&&b.textContent.trim()===${JSON.stringify(text)})`;await until(()=>run(`!!(${query})`),'enabled button '+text);await run(`(${query}).click()`)};
   const fill=(label,value)=>run(`{const e=document.querySelector('[aria-label="'+${JSON.stringify(label)}+'"]');const proto=e.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{bubbles:true}));}`);
   await until(()=>run(`!!document.querySelector('.graph-panel')`),'renderer');
-  await click('服务端任务');await fill('服务端令牌',token);await sleep(100);await click('连接服务端');
+  await click('服务端任务');await run(`document.querySelector('.server-advanced').open=true`);await fill('服务端令牌',token);await sleep(100);await click('连接服务端');
   await until(()=>run(`document.querySelector('.server-notice').textContent.includes('连接成功')`),'connect');
   await click('提交当前计划到服务端');
   await until(()=>run(`!!document.querySelector('.server-run-summary')`),'create run');
@@ -75,7 +75,7 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
   assert.ok((await get(id)).plan.elapsed>before,'worker must continue without the renderer');
   await win.loadFile(path.resolve('dist/index.html'));
   await until(()=>run(`!!document.querySelector('.graph-panel')`),'reopened renderer');
-  await click('服务端任务');await fill('服务端令牌',token);await sleep(100);await click('连接服务端');
+  await click('服务端任务');await run(`document.querySelector('.server-advanced').open=true`);await fill('服务端令牌',token);await sleep(100);await click('连接服务端');
   await until(()=>run(`document.querySelector('.server-notice').textContent.includes('连接成功')`),'reconnect');
   const after=await run(`Object.keys(localStorage).filter(k=>k.endsWith('.remoteRun')).map(k=>JSON.parse(localStorage[k])).find(Boolean)`);
   assert.equal(after.run.id,id);assert.ok(after.run.plan.elapsed>before);assert.equal(after.run.topology.raw.assets.length,2);

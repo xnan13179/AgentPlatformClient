@@ -21,11 +21,14 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
   const fill=(label,value)=>run(`{const e=document.querySelector('[aria-label="'+${JSON.stringify(label)}+'"]');const proto=e.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event('input',{bubbles:true}));}`);
   const binding=()=>run(`Object.keys(localStorage).filter(k=>k.endsWith('.remoteRun')).map(k=>JSON.parse(localStorage[k])).find(Boolean)`);
   await until(()=>run(`!!document.querySelector('.graph-panel')`),'renderer');
-  await click('服务端任务');await fill('服务端令牌',token);await sleep(100);await click('连接服务端');
+  await click('新建拓扑任务');await click('在线采集');await click('服务端采集节点（Worker）');await click('指定目标的 TCP 端口状态');await fill('服务端令牌',token);await sleep(100);await click('连接服务端');
   await until(()=>run(`document.querySelector('.server-notice').textContent.includes('连接成功')`),'connect');
-  await fill('采集目标','192.0.2.10\n192.0.2.11');await fill('采集端口','22,443');await sleep(100);
+  await fill('采集目标','192.0.2.10\n192.0.2.11');await fill('采集端口','22,443');await fill('采集超时','1.5');await sleep(100);
   await click('预检采集范围');await until(()=>run(`!!document.querySelector('.collection-preview')`),'preview');
   assert.match(await run(`document.querySelector('.collection-preview').textContent`),/2 个目标/);
+  assert.match(await run(`document.querySelector('.collection-preview').textContent`),/1.5 秒/);
+  await fill('采集超时','0.8');await sleep(100);assert.equal(await run(`!!document.querySelector('.collection-preview')`),false,'parameter edit invalidates prior confirmation');
+  await click('预检采集范围');await until(()=>run(`!!document.querySelector('.collection-preview')`),'updated preview');
   await run(`document.querySelector('[aria-label="确认采集范围"]').click()`);await sleep(100);await click('确认并启动 TCP 采集');
   await until(async()=>(await binding())?.run.collection?.processed===2,'collection complete');
   const saved=await binding();assert.equal(saved.run.plan.executor,'tcp-connect');assert.equal(saved.run.collection.status,'partial');

@@ -9,7 +9,7 @@ const labels={pending:'等待接入',expired:'接入码已过期',online:'在线
 const quote=(value:string)=>"'"+value.replaceAll("'","''")+"'";
 const split=(value:string)=>value.trim().split(/[\s,，]+/).filter(Boolean);
 
-export default function AgentPanel({client,task,disabled,canStart,onBusy,onRun}:{client:RunClient|null;task:{id:string;title:string};disabled:boolean;canStart:boolean;onBusy:(value:boolean)=>void;onRun:(run:ServerRun)=>void}){
+export default function AgentPanel({client,task,disabled,canStart,onBusy,onRun,expanded=false}:{client:RunClient|null;task:{id:string;title:string};disabled:boolean;canStart:boolean;onBusy:(value:boolean)=>void;onRun:(run:ServerRun)=>void;expanded?:boolean}){
  const [agents,setAgents]=useState<AgentView[]>([]),[name,setName]=useState('Windows 采集节点'),[scope,setScope]=useState(''),[selected,setSelected]=useState(''),[targets,setTargets]=useState('');
  const [enrollment,setEnrollment]=useState<Enrollment|null>(null),[created,setCreated]=useState(false),[showCode,setShowCode]=useState(false),[prepared,setPrepared]=useState<Prepared|null>(null),[confirmed,setConfirmed]=useState(false);
  const [notice,setNotice]=useState('接入运行独立 Agent 的 Windows 机器，确认执行位置后下发采集任务。');
@@ -29,7 +29,7 @@ export default function AgentPanel({client,task,disabled,canStart,onBusy,onRun}:
  async function preview(){if(!client)return;onBusy(true);setConfirmed(false);try{const body={requestId:crypto.randomUUID(),conversationId:task.id,title:task.title,agentId:selected,targets:split(targets)};setPrepared({body,preview:await client.previewAgentInventory(body)});setNotice('核对所选机器、采集能力与保存范围。')}catch(e){setPrepared(null);setNotice((e as Error).message)}finally{onBusy(false)}}
  async function start(){if(!client||!prepared||!confirmed)return;onBusy(true);try{onRun(await client.createAgentInventory(prepared.body));setNotice('任务已排队，Agent 会主动领取并逐步回传。')}catch(e){setNotice((e as Error).message+'；可使用原任务编号重试。')}finally{onBusy(false)}}
  async function copy(value:string){try{await navigator.clipboard.writeText(value);setNotice('已复制，请仅在目标机器的 Agent 注册界面使用。')}catch{setNotice('无法写入剪贴板，请手动选择并复制。')}}
- return <details className="collection-start agent-panel"><summary>执行节点 · 独立 Windows Agent <span>{agents.filter(a=>a.status==='online').length} 在线</span></summary>
+ return <details className="collection-start agent-panel" open={expanded||undefined}><summary>执行节点 · 独立 Windows Agent <span>{agents.filter(a=>a.status==='online').length} 在线</span></summary>
   <p role="status">{notice}</p>
   <div className="agent-list">{agents.map(agent=><article key={agent.id}><div><strong>{agent.name}</strong><span className={'agent-status '+agent.status}>{labels[agent.status]}</span></div><small>{agent.hostname||'尚未注册机器'} · {agent.id.slice(0,8)}</small><p>{agent.targets.join('、')}</p><small>{agent.lastSeenAt?'最近心跳 '+new Date(agent.lastSeenAt).toLocaleTimeString('zh-CN',{hour12:false}):'接入码到期 '+new Date(agent.enrollmentExpiresAt).toLocaleTimeString('zh-CN',{hour12:false})}</small>{agent.status!=='revoked'&&<button disabled={disabled} onClick={()=>void revoke(agent)}>撤销身份</button>}</article>)}</div>
   {!agents.length&&<p>暂无执行节点。创建接入身份后，在目标 Windows 机器运行 Agent。</p>}

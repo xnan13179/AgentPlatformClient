@@ -1,0 +1,51 @@
+.task-setup {
+  font-size: 12px;
+}
+.task-setup fieldset {
+  min-width: 0;
+  border: 1px solid #29415f;
+  border-radius: 9px;
+  padding: 14px;
+  margin: 16px 0;
+}
+.task-setup legend {
+  color: #99c6ff;
+  padding: 0 8px;
+  font-weight: 600;
+}
+.task-setup p {
+  color: #91a5bf;
+  line-height: 1.8;
+  margin: 10px 0;
+}
+.task-setup-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.task-setup-options button {
+  text-align: left;
+  min-height: 42px;
+}
+.task-setup-options button[aria-pressed="true"] {
+  color: #dcecff;
+  background: #15345e;
+  border-color: #5299ff;
+}
+.task-setup-preview {
+  margin-top: 14px;
+  padding: 14px;
+  background: #102139;
+  border-radius: 7px;
+}
+.task-setup-preview button {
+  display: block;
+  margin-top: 12px;
+}
+.task-setup input[type="file"] {
+  width: 100%;
+  margin-top: 10px;
+}
+.task-setup .server-connection {
+  margin-top: 0;
+}
