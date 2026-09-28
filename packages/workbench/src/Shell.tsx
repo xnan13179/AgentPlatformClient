@@ -1,15 +1,62 @@
-import {useCallback,useEffect,useState} from 'react';
-import Workspace from './App';
-import {TaskRail,newTask,useStored,deleteTaskStorage} from './tasks';
-import type {Task} from './tasks';
-export default function Shell(){
- const [tasks,setTasks]=useStored<Task[]>('tasks',[newTask()]);
- const [active,setActive]=useStored('active',tasks[0]?.id||'');
- const [statuses,setStatuses]=useState<Record<string,string>>({}),[storageError,setStorageError]=useState(false);
- const status=useCallback((id:string,value:string)=>setStatuses(s=>s[id]===value?s:{...s,[id]:value}),[]);
- useEffect(()=>{const fn=()=>setStorageError(true);window.addEventListener('task-storage-error',fn);return()=>window.removeEventListener('task-storage-error',fn)},[]);
- const selected=tasks.some(t=>t.id===active)?active:tasks[0]?.id;
- function create(){const task=newTask();setTasks(t=>[task,...t]);setActive(task.id)}
- function remove(id:string){const remaining=tasks.filter(t=>t.id!==id);if(!remaining.length)remaining.push(newTask());setTasks(remaining);if(id===selected)setActive(remaining[0].id);deleteTaskStorage(id)}
- return <>{storageError&&<div className="storage-error" role="alert">本机存储空间不足，最新记录未保存。请导出报告并清理不需要的任务。</div>}{tasks.map(task=><div key={task.id} hidden={task.id!==selected}><Workspace task={task} active={task.id===selected} onStatus={status} taskRail={<TaskRail tasks={tasks} active={selected} statuses={statuses} onNew={create} onSelect={setActive} onRename={(id,title)=>setTasks(all=>all.map(t=>t.id===id?{...t,title}:t))} onDelete={remove}/>}/></div>)}</>
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { HoneypointCatalogItem, Snapshot } from "../../contracts/src/network";
+import Workspace from "./App";
+import { TaskRail, clearLegacyDeploymentStorage, deleteTaskStorage, newDeploymentTask, newTask, readStored, saveTaskSnapshot, useStored } from "./tasks";
+import type { Task } from "./tasks";
+
+const catalogKinds = new Set(["file", "account", "parasitic", "path", "command"]);
+const recoverCatalog = (saved: HoneypointCatalogItem[]) => Array.isArray(saved)
+  ? saved.filter((item) => item && catalogKinds.has(item.kind) && typeof item.id === "string" && typeof item.name === "string" && item.config && typeof item.config === "object").map((item) => ({ ...item, enabled: item.enabled !== false })) : [];
+const taskKind = (task: Task) => task.kind === "deployment" ? "deployment" : "topology";
+
+export default function Shell() {
+  const [tasks, setTasks] = useStored<Task[]>("tasks", [newTask()], (saved) => Array.isArray(saved) ? saved.filter((task) => task && typeof task.id === "string") : [newTask()]);
+  const [active, setActive] = useStored("active", tasks[0]?.id || "");
+  const [catalog, setCatalog] = useStored<HoneypointCatalogItem[]>("deployment.catalog.v1", [], recoverCatalog);
+  const [warehouseOpen, setWarehouseOpen] = useState(false);
+  const [section, setSection] = useState<"topology" | "deployment">(() => taskKind(tasks.find((task) => task.id === active) ?? tasks[0]));
+  const [statuses, setStatuses] = useState<Record<string, string>>({});
+  const [storageError, setStorageError] = useState(false);
+  const [deploymentSourceId, setDeploymentSourceId] = useState("");
+  const [deploymentTitle, setDeploymentTitle] = useState("");
+  const [creatingDeployment, setCreatingDeployment] = useState(false);
+  const [creationError, setCreationError] = useState("");
+  const latestSnapshots = useRef(new Map<string, Snapshot>());
+  const status = useCallback((id: string, value: string) => setStatuses((current) => current[id] === value ? current : { ...current, [id]: value }), []);
+  useEffect(() => { const listener = () => setStorageError(true); window.addEventListener("task-storage-error", listener); return () => window.removeEventListener("task-storage-error", listener); }, []);
+  useEffect(() => { tasks.filter((task) => taskKind(task) === "topology").forEach((task) => clearLegacyDeploymentStorage(task.id)); }, [tasks]);
+  const sourceTasks = tasks.filter((task) => taskKind(task) === "topology");
+  const sectionTasks = tasks.filter((task) => taskKind(task) === section);
+  const selected = sectionTasks.some((task) => task.id === active) ? active : sectionTasks[0]?.id;
+  const sourceId = sourceTasks.some((task) => task.id === deploymentSourceId) ? deploymentSourceId : sourceTasks[0]?.id ?? "";
+
+  function chooseSection(next: "topology" | "deployment") {
+    if (next === "deployment" && section === "topology" && selected) setDeploymentSourceId(selected);
+    setSection(next); setWarehouseOpen(false);
+    setCreationError("");
+    setCreatingDeployment(false);
+    const first = tasks.find((task) => taskKind(task) === next);
+    if (first) setActive(first.id);
+  }
+  function createTopology() { const task = newTask(); setTasks((all) => [task, ...all]); setActive(task.id); setSection("topology"); }
+  function createDeployment() {
+    const source = sourceTasks.find((task) => task.id === sourceId);
+    if (!source) return;
+    const task = newDeploymentTask(source, deploymentTitle);
+    const snapshot = latestSnapshots.current.get(source.id) ?? readStored<Snapshot | null>(source.id + ".snapshot", null);
+    if (!snapshot) { setCreationError("所选体检任务尚无可用资产快照，请先完成资产导入或观测。"); return; }
+    if (!saveTaskSnapshot(task.id, snapshot)) return;
+    setTasks((all) => [task, ...all]); setActive(task.id); setSection("deployment"); setWarehouseOpen(false); setDeploymentTitle(""); setCreatingDeployment(false); setCreationError("");
+  }
+  function remove(id: string) {
+    const remaining = tasks.filter((task) => task.id !== id);
+    if (!remaining.some((task) => taskKind(task) === "topology")) remaining.push(newTask());
+    setTasks(remaining);
+    if (id === selected) setActive(remaining.find((task) => taskKind(task) === section)?.id ?? remaining[0].id);
+    deleteTaskStorage(id);
+  }
+  const showCreateDeployment = section === "deployment" && (creatingDeployment || !sectionTasks.length);
+  const rail = <TaskRail tasks={sectionTasks} active={showCreateDeployment ? "" : selected ?? ""} statuses={statuses} kind={section} onNew={section === "topology" ? createTopology : () => { setCreatingDeployment(true); setWarehouseOpen(false); }} onSelect={(id) => { setActive(id); setCreatingDeployment(false); setWarehouseOpen(false); }} onRename={(id, title) => setTasks((all) => all.map((task) => task.id === id ? { ...task, title } : task))} onDelete={remove} />;
+  const visibleTasks = showCreateDeployment ? sourceTasks.filter((task) => task.id === sourceId).slice(0, 1) : tasks.filter((task) => task.id === selected);
+  return <>{storageError && <div className="storage-error" role="alert">本机存储空间不足，最新记录未保存。请导出报告并清理不需要的任务。</div>}{visibleTasks.map((task) => <Workspace key={task.id} task={task} active onStatus={status} onSnapshot={(id, snapshot) => latestSnapshots.current.set(id, snapshot)} catalog={catalog} setCatalog={setCatalog} warehouseOpen={warehouseOpen} setWarehouseOpen={setWarehouseOpen} emptyDeployment={showCreateDeployment} onSectionChange={chooseSection} sourceTasks={sourceTasks} sourceId={sourceId} setSourceId={setDeploymentSourceId} deploymentTitle={deploymentTitle} setDeploymentTitle={setDeploymentTitle} creationError={creationError} onCreateDeployment={createDeployment} onCancelDeployment={sectionTasks.length ? () => setCreatingDeployment(false) : undefined} taskRail={rail} />)}</>;
 }

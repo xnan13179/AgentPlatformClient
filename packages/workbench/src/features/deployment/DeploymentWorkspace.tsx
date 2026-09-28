@@ -1,5 +1,4 @@
 import { Hexagon, Trash2 } from "lucide-react";
-import type { TemplateId } from "../../types";
 import type {
   GraphDecorations,
   WorkspaceContext,
@@ -18,7 +17,7 @@ export default function DeploymentWorkspace({
   context: WorkspaceContext;
   model: ReturnType<typeof useDeployment>;
   decorations: GraphDecorations;
-  chooseHost: (id: string, t?: TemplateId) => void;
+  chooseHost: (id: string, t?: string) => void;
   setRightView: (v: string) => void;
 }) {
   const { notify } = context;
@@ -48,8 +47,8 @@ export default function DeploymentWorkspace({
         editing
         onSelect={(id) => chooseHost(id)}
         onDrop={(id, t) => {
-          if (templates.some((x) => x.id === t))
-            chooseHost(id, t as TemplateId);
+          if (context.catalog.some((item) => item.id === t && item.enabled))
+            chooseHost(id, t);
         }}
         onInspectEdge={() => setRightView("connections")}
       />
@@ -66,7 +65,7 @@ export default function DeploymentWorkspace({
               <Hexagon size={19} />
               <div>
                 <strong>
-                  {templates.find((t) => t.id === i.template)!.name}
+                  {i.catalogName ?? templates.find((t) => t.id === i.template)?.name ?? i.template}
                 </strong>
                 <small>
                   {i.ip}:{i.port} · {i.level}
@@ -98,7 +97,7 @@ export default function DeploymentWorkspace({
         ) : (
           <div className="empty-instances">
             <Hexagon size={24} />
-            <span>从左侧拖一个蜜点到蓝色节点，创建第一份部署预览。</span>
+            <span>从右侧“可用蜜点”拖一份配置到蓝色节点，创建第一份部署预览。</span>
           </div>
         )}
       </section>

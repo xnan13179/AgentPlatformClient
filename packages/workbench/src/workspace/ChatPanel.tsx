@@ -13,6 +13,7 @@ type Props = {
   chatOpen: boolean;
   pending: string | null;
   job: Job;
+  statusLabel?: string;
   messages: Message[];
   threadRef: RefObject<HTMLDivElement | null>;
   chatRef: RefObject<HTMLTextAreaElement | null>;
@@ -33,6 +34,7 @@ export default function ChatPanel({
   chatOpen,
   pending,
   job,
+  statusLabel,
   messages,
   threadRef,
   chatRef,
@@ -56,7 +58,7 @@ export default function ChatPanel({
           <span className="eyebrow">HONEYAGENT COPILOT</span>
           <h1>和 AI 一起探索网络</h1>
           <p>
-            {task.title} · {pending ? "正在生成回答" : jobLabels[job.status]}
+            {task.title} · {pending ? "正在生成回答" : statusLabel ?? jobLabels[job.status]}
           </p>
         </div>
       </div>

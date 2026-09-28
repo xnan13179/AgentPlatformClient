@@ -1,41 +1,26 @@
-import {
-  Check,
-  Database,
-  FileKey,
-  Globe,
-  Hexagon,
-  KeyRound,
-  Sparkles,
-  Terminal,
-} from "lucide-react";
+import { Check, Hexagon, Sparkles } from "lucide-react";
 import type { Deployment, TemplateId } from "../../types";
+import type { HoneypointCatalogItem } from "../../../../contracts/src/network";
 import type { WorkspaceContext } from "../../workspace/contracts";
 import { deployable, templates } from "./data";
+import { catalogKinds, kindLabel } from "./catalog";
 import type { useDeployment } from "./useDeployment";
-const icons = {
-  ssh: Terminal,
-  web: Globe,
-  database: Database,
-  file: FileKey,
-  credential: KeyRound,
-  custom: Hexagon,
-};
 export default function DeploymentInspector({
   context,
   model,
   chooseHost,
+  catalog,
 }: {
   context: WorkspaceContext;
   model: ReturnType<typeof useDeployment>;
-  chooseHost: (id: string, t?: TemplateId) => void;
+  chooseHost: (id: string, t?: string) => void;
+  catalog: HoneypointCatalogItem[];
 }) {
   const { snapshot } = context.topology;
+  const catalogItem = catalog.find((item) => item.id === model.draft?.catalogId);
   const {
-    instances,
     draft,
     setDraft,
-    chosenTemplate,
-    setChosenTemplate,
     showRecommendations,
     logs,
     recommendations,
@@ -58,11 +43,12 @@ export default function DeploymentInspector({
             <span className="dot amber" />
             草稿 · 尚未执行
           </div>
+          {catalogItem && <div className="catalog-preview"><strong>{catalogItem.name} · {kindLabel(catalogItem.kind)}</strong>{catalogKinds.find((kind) => kind.id === catalogItem.kind)?.fields.map((field) => catalogItem.config[field.key] && <div key={field.key}><span>{field.label}</span><span>{catalogItem.config[field.key]}</span></div>)}<small>配置来自全局仓库。以下监听参数仅用于本地模拟预览。</small></div>}
           <label>
             目标主机
             <select
               value={draft.host}
-              onChange={(e) => chooseHost(e.target.value, draft.template)}
+              onChange={(e) => chooseHost(e.target.value, draft.catalogId ?? draft.template)}
             >
               {snapshot.nodes.filter(deployable).map((n) => (
                 <option key={n.id} value={n.id}>
@@ -73,21 +59,12 @@ export default function DeploymentInspector({
           </label>
           <label>
             蜜点类型
-            <select
-              value={draft.template}
-              onChange={(e) =>
-                chooseHost(draft.host, e.target.value as TemplateId)
-              }
-            >
-              {templates.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
+            <select value={draft.catalogId ?? draft.template} onChange={(e) => chooseHost(draft.host, e.target.value)}>
+              {draft.catalogId ? catalog.filter((item) => item.enabled || item.id === draft.catalogId).map((item) => <option key={item.id} value={item.id}>{item.name}</option>) : templates.map((t) => <option key={t.id} value={t.id}>{t.name}（旧演示）</option>)}
             </select>
           </label>
           <label>
-            监听 IP
+            模拟监听 IP
             <input
               value={draft.ip}
               onChange={(e) => setDraft({ ...draft, ip: e.target.value })}
@@ -95,7 +72,7 @@ export default function DeploymentInspector({
             <small>仅接受目标主机当前已知 IP</small>
           </label>
           <label>
-            监听端口
+            模拟占位端口
             <input
               type="number"
               min="1"
@@ -107,7 +84,7 @@ export default function DeploymentInspector({
             />
           </label>
           <label>
-            容器镜像
+            模拟镜像引用
             <input
               placeholder="registry/image:tag"
               value={draft.image}

@@ -14,6 +14,8 @@ import {
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { ExecutionPlan } from "../../contracts/src/execution";
+import type { HoneypointCatalogItem } from "../../contracts/src/network";
+import type { Dispatch, SetStateAction } from "react";
 import type { RemoteBinding } from "../../contracts/src/server-run";
 import AISettings from "./AISettings";
 import BrowserSettings from "./BrowserSettings";
@@ -55,17 +57,47 @@ export default function App({
   taskRail,
   active,
   onStatus,
+  onSnapshot,
+  catalog,
+  setCatalog,
+  warehouseOpen,
+  setWarehouseOpen,
+  emptyDeployment = false,
+  onSectionChange,
+  sourceTasks,
+  sourceId,
+  setSourceId,
+  deploymentTitle,
+  setDeploymentTitle,
+  creationError,
+  onCreateDeployment,
+  onCancelDeployment,
 }: {
   task: Task;
   taskRail: ReactNode;
   active: boolean;
   onStatus: (id: string, status: string) => void;
+  onSnapshot: (id: string, snapshot: import("../../contracts/src/network").Snapshot) => void;
+  catalog: HoneypointCatalogItem[];
+  setCatalog: Dispatch<SetStateAction<HoneypointCatalogItem[]>>;
+  warehouseOpen: boolean;
+  setWarehouseOpen: Dispatch<SetStateAction<boolean>>;
+  emptyDeployment?: boolean;
+  onSectionChange: (section: "topology" | "deployment") => void;
+  sourceTasks: Task[];
+  sourceId: string;
+  setSourceId: (id: string) => void;
+  deploymentTitle: string;
+  setDeploymentTitle: (title: string) => void;
+  creationError: string;
+  onCreateDeployment: () => void;
+  onCancelDeployment?: () => void;
 }) {
   const [page, setPage] = useStored<Page>(
     task.id + ".page",
-    "topology",
+    task.kind === "deployment" ? "deployment" : "topology",
     (saved) =>
-      saved === "topology" || extensionIds.includes(saved) ? saved : "topology",
+      task.kind === "deployment" ? "deployment" : saved === "topology" || saved === "analysis" ? saved : "topology",
   );
   const [remote, setRemote] = useStored<RemoteBinding | null>(
       task.id + ".remoteRun",
@@ -87,6 +119,7 @@ export default function App({
     setCount,
     setScanning,
   } = topology;
+  useEffect(() => { if (task.kind !== "deployment") onSnapshot(task.id, snapshot); }, [task.id, task.kind, snapshot, onSnapshot]);
   const [rightOpen, setRightOpen] = useState(true),
     [chatOpen, setChatOpen] = useStored(task.id + ".chatOpen", false),
     [settings, setSettings] = useState(false),
@@ -98,7 +131,9 @@ export default function App({
           id: "welcome",
           role: "assistant",
           text:
-            extensionIds.length === 0
+            task.kind === "deployment"
+              ? "蜜点部署任务已就绪。本任务的概览、布点记录和聊天独立保存；当前部署为本地模拟。"
+              : extensionIds.length === 0
               ? "网络工作区已就绪。可以导入观测、查看连接证据或询问当前节点。"
               : browserOnly
                 ? "工作区已就绪。可以探索示例网络、预览蜜点布置和回放攻击事件，聊天当前使用本地规则回复。"
@@ -235,7 +270,7 @@ export default function App({
         .catch(() => {});
   }, [active]);
   useEffect(() => {
-    onStatus(task.id, jobLabels[job.status] || "待开始");
+    if (task.kind !== "deployment") onStatus(task.id, jobLabels[job.status] || "待开始");
   }, [job.status, task.id, onStatus]);
   useEffect(() => {
     if (remote || plan.status !== "running") return;
@@ -341,7 +376,11 @@ export default function App({
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   function changePage(p: Page) {
+    if (p === "deployment" && task.kind !== "deployment") { onSectionChange("deployment"); return; }
+    if (p !== "deployment" && task.kind === "deployment") { onSectionChange("topology"); return; }
+    setWarehouseOpen(false);
     modules.find((m) => m.id === page)?.onDeactivate?.();
+    modules.find((m) => m.id === p)?.onActivate?.();
     setPage(p);
     setChatOpen(false);
     setEdge(null);
@@ -499,6 +538,8 @@ export default function App({
       : snapshot;
   const workspaceContext: WorkspaceContext = {
     taskId: task.id,
+    isDeploymentTask: task.kind === "deployment",
+    sourceTitle: task.sourceTitle,
     page,
     topology,
     current,
@@ -526,6 +567,9 @@ export default function App({
       setInput(text);
       chatRef.current?.focus();
     },
+    catalog,
+    setCatalog,
+    openWarehouse: () => { if (task.kind === "deployment") setPage("deployment"); setChatOpen(false); setWarehouseOpen(true); },
   };
   const extensions = useExtensions(workspaceContext);
   const prepareDeployment = extensions.find(
@@ -534,14 +578,16 @@ export default function App({
   const topologyModule = useTopologyModule(workspaceContext, {
     onImport: () => fileRef.current?.click(),
     resetData,
-    onDeploy: prepareDeployment,
+    onDeploy: task.kind === "deployment" ? prepareDeployment : () => changePage("deployment"),
     decorations: extensions.find((module) => module.decorations)?.decorations,
   });
   const modules = [topologyModule, ...extensions];
   const currentModule =
     modules.find((module) => module.id === page) || topologyModule;
+  useEffect(() => { if (task.kind === "deployment") onStatus(task.id, currentModule.taskStatus ?? "待部署"); }, [task.id, task.kind, currentModule.taskStatus, onStatus]);
+  const showingWarehouse = warehouseOpen && !!modules.find((module) => module.id === "deployment")?.warehouse;
   return (
-    <div data-feature={page} className={`app-shell ${rightOpen ? "" : "details-closed"}`}>
+    <div data-feature={showingWarehouse || emptyDeployment ? "deployment" : page} className={`app-shell ${!showingWarehouse && !emptyDeployment && rightOpen && currentModule.showInspector !== false ? "" : "details-closed"}`}>
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-symbol">
@@ -565,7 +611,7 @@ export default function App({
               <button
                 key={p}
                 onClick={() => changePage(p)}
-                className={"nav-item " + (page === p ? "active" : "")}
+                className={"nav-item " + ((emptyDeployment && p === "deployment") || (page === p && !showingWarehouse && !emptyDeployment) ? "active" : "")}
               >
                 <I size={19} />
                 <span>{names[p]}</span>
@@ -574,7 +620,8 @@ export default function App({
             );
           })}
         </nav>
-        {currentModule.sidebar}
+        {(page === "deployment" || showingWarehouse || emptyDeployment) && modules.some((module) => module.id === "deployment") && <button className={"nav-item warehouse-nav " + (showingWarehouse ? "active" : "")} onClick={workspaceContext.openWarehouse}><Hexagon size={19} /><span>蜜点仓库</span></button>}
+        {!showingWarehouse && currentModule.sidebar}
         {taskRail}
         <div className="sidebar-bottom">
           <button
@@ -598,7 +645,7 @@ export default function App({
       <main className="main-panel" ref={mainRef}>
         <header className="topbar">
           <div>
-            {task.title} <span>/</span> <b>{names[page]}</b>
+            {showingWarehouse ? "全局配置" : emptyDeployment ? "蜜点部署" : task.title} <span>/</span> <b>{showingWarehouse ? "蜜点仓库" : emptyDeployment ? "新建任务" : names[page]}</b>
           </div>
           <div className="topbar-right">
             <span className="environment-tag">
@@ -617,7 +664,7 @@ export default function App({
                     ? "示例观测"
                     : "导入观测"}
             </span>
-            <button
+            {!showingWarehouse && !emptyDeployment && currentModule.showInspector !== false && <button
               className="icon-button"
               aria-label="切换详情面板"
               onClick={() => setRightOpen(!rightOpen)}
@@ -627,29 +674,30 @@ export default function App({
               ) : (
                 <PanelRightOpen size={18} />
               )}
-            </button>
+            </button>}
           </div>
         </header>
         <div
           className={
             "visual-workspace " + (page === "topology" ? "topology-page" : "")
           }
-          hidden={chatOpen}
+          hidden={chatOpen && !showingWarehouse && !emptyDeployment}
         >
+          {showingWarehouse ? modules.find((module) => module.id === "deployment")?.warehouse : emptyDeployment ? <div className="deployment-create"><span className="eyebrow">DEPLOYMENT TASK</span><h1>{onCancelDeployment ? "新建蜜点部署任务" : "还没有蜜点部署任务"}</h1><p>部署任务以一份已有的内网体检资产快照为输入。创建时复制该快照；之后本任务的概览、布点记录和 AI 聊天独立保存。</p><label>任务名称<input value={deploymentTitle} onChange={(event) => setDeploymentTitle(event.target.value)} placeholder="例如：办公区蜜点部署" maxLength={40} /></label><label>选择资产输入<select value={sourceId} onChange={(event) => setSourceId(event.target.value)}>{sourceTasks.map((source) => <option key={source.id} value={source.id}>{source.title}</option>)}</select></label>{creationError && <p role="alert" className="validation bad">{creationError}</p>}<div className="warehouse-actions"><button className="primary" onClick={onCreateDeployment}>创建蜜点部署任务</button>{onCancelDeployment && <button onClick={onCancelDeployment}>取消</button>}</div><p className="warehouse-hint">蜜点类型与参数在全局蜜点仓库配置。当前部署为本地模拟，不会对目标主机执行操作。</p></div> : <>
           <div className="page-heading">
             <div>
               <span className="eyebrow">{currentModule.eyebrow}</span>
               <h1>
                 {currentModule.title}
-                {page === "deployment" && (
-                  <span className="mode-tag">部署编辑模式</span>
+                {currentModule.modeLabel && (
+                  <span className="mode-tag">{currentModule.modeLabel}</span>
                 )}
               </h1>
               <p>{currentModule.summary}</p>
             </div>
             <div className="heading-actions">{currentModule.heading}</div>
           </div>
-          <JobPanel
+          {currentModule.showJobPanel !== false && <JobPanel
             label={
               remote?.run.inventory
                 ? "Windows 网络采集"
@@ -686,14 +734,14 @@ export default function App({
             managed={!!remote}
             mode={plan.mode}
             onReport={report}
-          />
-          {page !== "analysis" && remote?.run.inventory && (
+          />}
+          {currentModule.showTaskProgress !== false && page !== "analysis" && remote?.run.inventory && (
             <InventoryProgress value={remote.run.inventory} compact />
           )}
-          {page !== "analysis" && remote?.run.collection && (
+          {currentModule.showTaskProgress !== false && page !== "analysis" && remote?.run.collection && (
             <CollectionProgress value={remote.run.collection} compact />
           )}{" "}
-          {page !== "analysis" && (
+          {currentModule.showTaskProgress !== false && page !== "analysis" && (
             <ObservationProgress topology={remote?.run.topology} compact />
           )}
           <div
@@ -703,14 +751,16 @@ export default function App({
           >
             {currentModule.workspace}
           </div>
+          </>}
         </div>
         <ChatPanel
           task={task}
           title={currentModule.title}
           assistant={currentModule.assistant}
-          chatOpen={chatOpen}
+          chatOpen={chatOpen && !showingWarehouse && !emptyDeployment}
           pending={pending}
           job={job}
+          statusLabel={task.kind === "deployment" ? currentModule.taskStatus : undefined}
           messages={messages}
           threadRef={threadRef}
           chatRef={chatRef}
@@ -724,8 +774,11 @@ export default function App({
           includeContext={includeContext}
           setIncludeContext={setIncludeContext}
         />
-        <nav className="workspace-switcher" aria-label="中央界面切换">
+        {!showingWarehouse && !emptyDeployment && <nav className="workspace-switcher" aria-label="中央界面切换">
           <div role="tablist" aria-label="工作区视图">
+            {page === "deployment" && currentModule.workspaceTabs ? <>
+              {currentModule.workspaceTabs.map((tab) => <button key={tab.id} role="tab" aria-selected={!chatOpen && tab.selected} className={!chatOpen && tab.selected ? "active" : ""} onClick={() => {setChatOpen(false); tab.onSelect();}}><Network size={17} />{tab.label}</button>)}
+            </> : <>
             <button
               role="tab"
               aria-selected={!chatOpen}
@@ -735,6 +788,7 @@ export default function App({
               <Network size={17} />
               {names[page]}
             </button>
+            </>}
             <button
               role="tab"
               aria-selected={chatOpen}
@@ -749,8 +803,8 @@ export default function App({
             <i
               className={"dot " + (job.status === "running" ? "blue" : "gray")}
             />
-            {jobLabels[job.status]}
-            {job.status === "running"
+            {task.kind === "deployment" ? currentModule.taskStatus : jobLabels[job.status]}
+            {task.kind !== "deployment" && job.status === "running"
               ? " · " +
                 Math.floor(job.elapsed / 60) +
                 " 分 " +
@@ -758,9 +812,9 @@ export default function App({
                 " 秒"
               : ""}
           </span>
-        </nav>
+        </nav>}
       </main>
-      {rightOpen && (
+      {!showingWarehouse && !emptyDeployment && rightOpen && currentModule.showInspector !== false && (
         <aside className="details">
           <div className="details-heading">
             <span>{currentModule.inspectorTitle}</span>
@@ -772,13 +826,13 @@ export default function App({
               <X size={18} />
             </button>
           </div>
-          <div className="inspector-tabs" role="tablist" aria-label="详情视图">
-            {[
-              ["details", currentModule.detailLabel],
-              ["connections", "关联"],
-              ["risk", "风险"],
-              ["activity", "进展"],
-            ].map(([key, label]) => (
+          <div className="inspector-tabs" role="tablist" aria-label="详情视图" style={{gridTemplateColumns: `repeat(${currentModule.inspectorTabs?.length ?? 4}, minmax(0, 1fr))`}}>
+            {(currentModule.inspectorTabs ?? [
+              {id: "details", label: currentModule.detailLabel},
+              {id: "connections", label: "关联"},
+              {id: "risk", label: "风险"},
+              {id: "activity", label: "进展"},
+            ]).map(({id: key, label}) => (
               <button
                 key={key}
                 role="tab"

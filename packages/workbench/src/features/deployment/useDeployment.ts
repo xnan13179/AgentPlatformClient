@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import type {
   Deployment,
+  HoneypointCatalogItem,
   Snapshot,
   TemplateId,
 } from "../../../../contracts/src/network";
@@ -15,6 +16,7 @@ export function useDeployment(
   taskId: string,
   snapshot: Snapshot,
   notify: (message: string) => void,
+  persist = true,
 ) {
   const [instances, setInstances] = useStored<Deployment[]>(
       taskId + ".instances",
@@ -23,17 +25,22 @@ export function useDeployment(
         saved.map((i) =>
           i.status === "deploying" ? { ...i, status: "failed" } : i,
         ),
+      persist,
     ),
-    [draft, setDraft] = useStored<Deployment | null>(taskId + ".draft", null),
+    [draft, setDraft] = useStored<Deployment | null>(taskId + ".draft", null, undefined, persist),
     [chosenTemplate, setChosenTemplate] = useStored<TemplateId>(
       taskId + ".chosenTemplate",
       "ssh",
+      undefined,
+      persist,
     ),
     [showRecommendations, setShowRecommendations] = useStored(
       taskId + ".showRecommendations",
       false,
+      undefined,
+      persist,
     ),
-    [logs, setLogs] = useStored<string[]>(taskId + ".logs", []);
+    [logs, setLogs] = useStored<string[]>(taskId + ".logs", [], undefined, persist);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const recommendations = useMemo(
     () => recommend(snapshot.nodes, snapshot.edges, instances),
@@ -42,7 +49,7 @@ export function useDeployment(
   const draftAsset = snapshot.nodes.find((n) => n.id === draft?.host),
     draftError = draft ? validateDraft(draft, draftAsset, instances) : null;
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
-  function chooseHost(id: string, t = chosenTemplate) {
+  function chooseHost(id: string, t = chosenTemplate, catalogItem?: HoneypointCatalogItem) {
     try {
       const next = createDraft(
         snapshot.nodes.find((n) => n.id === id),
@@ -51,7 +58,7 @@ export function useDeployment(
         { id: uid(), createdAt: stamp() },
       ) as Deployment;
       setChosenTemplate(t);
-      setDraft(next);
+      setDraft(catalogItem ? { ...next, catalogId: catalogItem.id, catalogName: catalogItem.name, catalogKind: catalogItem.kind } : next);
     } catch (error) {
       setDraft(null);
       notify(error instanceof Error ? error.message : String(error));
@@ -68,7 +75,7 @@ export function useDeployment(
     setInstances((all) => [...all, d]);
     setDraft(null);
     setLogs((l) => [
-      `${stamp()} 开始模拟部署 ${templates.find((t) => t.id === d.template)!.name} → ${d.ip}:${d.port}`,
+      `${stamp()} 开始模拟部署 ${d.catalogName ?? templates.find((t) => t.id === d.template)!.name} → ${d.ip}:${d.port}`,
       ...l,
     ]);
     const timer = setTimeout(() => {
