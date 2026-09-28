@@ -43,6 +43,16 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
  try{fs.writeFileSync('.local/execution-plan.png',(await win.webContents.capturePage()).toPNG())}catch(e){console.log('Screenshot unavailable:',e.message)}
  await click('确认计划并开始');await sleep(1200);
  assert.equal(await run(`!!document.querySelector('dialog[open]')`),false);
+ await run(`document.querySelector('.task-progress > summary').click()`);await sleep(100);
+ assert.ok(await run(`!!document.querySelector('.task-progress[open]')`),'running demo exposes process panel');
+ assert.match(await run(`document.querySelector('.progress-detail').textContent`),/已经得到什么/);
+ await run(`document.querySelectorAll('.progress-step-list button')[2].click()`);await sleep(1100);
+ assert.equal(await run(`document.querySelector('.progress-step-list [aria-selected="true"]').textContent.includes('连接分析')`),true,'manual step selection is not stolen by incoming updates');
+ assert.match(await run(`document.querySelector('.progress-detail').textContent`),/等待资产发现/);
+ await run(`document.querySelector('.progress-toolbar input').click()`);await sleep(100);
+ assert.match(await run(`document.querySelector('.progress-step-list [aria-selected="true"]').textContent`),/资产发现/);
+ fs.writeFileSync('.local/task-progress.png',(await win.webContents.capturePage()).toPNG());
+
  const stored=await run(`Object.keys(localStorage).filter(k=>k.endsWith('.executionPlan')).map(k=>JSON.parse(localStorage[k]))`);
  assert.ok(stored.some(p=>p.status==='running'&&p.steps[0].status==='running'));
  await run(`{for(const k of Object.keys(localStorage)){if(k.endsWith('.cursor'))localStorage.setItem(k,'999');}}`);

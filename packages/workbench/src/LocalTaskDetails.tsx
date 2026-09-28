@@ -1,12 +1,16 @@
+import type { Snapshot } from "../../contracts/src/network";
+import TaskProgress from "./TaskProgress";
 import type { ExecutionPlan } from "../../contracts/src/execution";
 export default function LocalTaskDetails({
   plan,
+  sample,
   onPlan,
   onStart,
   onPause,
   onCancel,
   onDuration,
 }: {
+  sample?: Snapshot;
   plan: ExecutionPlan;
   onPlan: () => void;
   onStart: () => void;
@@ -34,6 +38,9 @@ export default function LocalTaskDetails({
       <p>
         用于演示自动执行、人工补充和步骤跳过。真实检查请回到拓扑页新建任务。
       </p>
+      {plan.status !== "draft" && (
+        <TaskProgress sample={sample} plan={plan} onManage={onPlan} />
+      )}
       <details className="local-plan-options" open>
         <summary>演示计划与控制</summary>
         <p>

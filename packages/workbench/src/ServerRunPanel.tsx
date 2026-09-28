@@ -1,3 +1,4 @@
+import TaskProgress from "./TaskProgress";
 import { browserOnly } from "./runtime";
 import type { ReactNode } from "react";
 import TopologyTaskSetup, { type ImportPreview } from "./TopologyTaskSetup";
@@ -680,6 +681,7 @@ export default function ServerRunPanel({
             />
           )}{" "}
           {run.collection && <CollectionProgress value={run.collection} />}
+          {open && <TaskProgress plan={run.plan} run={run} />}
           <div className="server-steps">
             {run.plan.steps.map((s) => (
               <div key={s.id}>

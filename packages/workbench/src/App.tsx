@@ -1,3 +1,4 @@
+import TaskProgress from "./TaskProgress";
 import PlatformSettings from "./PlatformSettings";
 import LocalTaskDetails from "./LocalTaskDetails";
 import { extensionIds, useExtensions } from "@honeyagent/extensions";
@@ -19,10 +20,7 @@ import type { ExecutionPlan } from "../../contracts/src/execution";
 import type { RemoteBinding } from "../../contracts/src/server-run";
 import AISettings from "./AISettings";
 import BrowserSettings from "./BrowserSettings";
-import { CollectionProgress } from "./CollectionPanel";
-import { InventoryProgress } from "./InventoryPanel";
 import { JobPanel, jobLabels } from "./JobPanel";
-import ObservationProgress from "./ObservationProgress";
 import PlanEditor from "./PlanEditor";
 import ServerRunPanel from "./ServerRunPanel";
 import { infer } from "./features/topology/data";
@@ -700,14 +698,28 @@ export default function App({
             mode={plan.mode}
             onReport={report}
           />
-          {page !== "analysis" && remote?.run.inventory && (
-            <InventoryProgress value={remote.run.inventory} compact />
-          )}
-          {page !== "analysis" && remote?.run.collection && (
-            <CollectionProgress value={remote.run.collection} compact />
-          )}{" "}
-          {page !== "analysis" && (
-            <ObservationProgress topology={remote?.run.topology} compact />
+          {page === "topology" && (remote || plan.status !== "draft") && (
+            <TaskProgress
+              initiallyOpen={false}
+              sample={snapshot}
+              plan={plan}
+              run={remote?.run}
+              onResolve={() => {
+                if (!remote) {
+                  setServerOpen(false);
+                  setPlanOpen(true);
+                } else {
+                  setTaskView("task");
+                  setTaskCreation(false);
+                  setServerOpen(true);
+                }
+              }}
+              onManage={() => {
+                setTaskView(remote ? "task" : "demo");
+                setTaskCreation(false);
+                setServerOpen(true);
+              }}
+            />
           )}
           <div
             className={
@@ -824,6 +836,7 @@ export default function App({
         }}
         localControls={
           <LocalTaskDetails
+            sample={snapshot}
             plan={localPlan}
             onPlan={() => {
               setServerOpen(false);
