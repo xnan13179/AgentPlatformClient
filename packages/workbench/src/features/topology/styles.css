@@ -214,3 +214,17 @@
 [data-feature="topology"] .topology-workspace .topology-canvas {
   min-height: clamp(320px, 45dvh, 550px);
 }
+
+[data-feature="topology"] .topology-inventory { margin-top: 12px; border: 1px solid #243650; border-radius: 8px; background: #0c1420; padding: 12px; font-size: 12px; flex-shrink: 0; }
+[data-feature="topology"] .topology-inventory summary { cursor: pointer; color: #9bc2fa; }
+[data-feature="topology"] .topology-inventory p { margin: 10px 0; color: #91a5c1; line-height: 1.7; }
+[data-feature="topology"] .topology-inventory label { display: flex; align-items: center; gap: 12px; margin: 14px 0; flex-wrap: wrap; }
+[data-feature="topology"] .topology-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 16px; }
+[data-feature="topology"] .topology-results article { border-left: 2px solid #357bce; padding-left: 12px; }
+[data-feature="topology"] .topology-results small { line-height: 1.8; }
+[data-feature="topology"] .topology-inventory-table { overflow: auto; max-height: 300px; }
+[data-feature="topology"] .topology-inventory table { width: 100%; border-collapse: collapse; text-align: left; }
+[data-feature="topology"] .topology-inventory th, [data-feature="topology"] .topology-inventory td { padding: 8px; border-bottom: 1px solid #213149; white-space: nowrap; }
+[data-feature="topology"] .topology-inventory td small { display: block; margin-top: 5px; }
+[data-feature="topology"] .topology-inventory td button { font-size: 11px; }
+[data-feature="topology"] .topology-gaps { line-height: 1.8; }

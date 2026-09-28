@@ -52,8 +52,16 @@ app.whenReady().then(async()=>{
   await click('在此配置蜜点');assert.ok(await run(`!!document.querySelector('.preview-banner')`));await click('确认模拟部署');await sleep(1500);
   assert.match(await run(`document.querySelector('.instances').textContent`),/模拟运行中/);
   await run(`document.querySelector('.sidebar nav button').click()`);await sleep(100);
-  const changedAssets={version:1,label:'更换网络',assets:[{id:'web',name:'另一台主机',ip:'192.0.2.99',subnet:'192.0.2.0/24',type:'server',managed:true}]};
+  const changedAssets={version:1,label:'更换网络',assets:[{id:'web',name:'另一台主机',ip:'192.0.2.99',subnet:'192.0.2.0/24',type:'server',managed:true},{id:'unclassified',name:'待识别测试设备',ip:'192.0.2.100'}]};
   await run(`{const input=document.querySelector('input[type="file"]'),transfer=new DataTransfer();transfer.items.add(new File([${JSON.stringify(JSON.stringify(changedAssets))}],'changed.json',{type:'application/json'}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));}`);await sleep(200);
+  await run(`document.querySelector('.topology-inventory').open=true`);
+  assert.match(await run(`document.querySelector('.topology-inventory').textContent`),/1 台类型待识别/);
+  assert.match(await run(`document.querySelector('.topology-inventory').textContent`),/未记录开放端口/);
+  await run(`{const input=document.querySelector('[aria-label="查找拓扑资产"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'192.0.2.100');input.dispatchEvent(new Event('input',{bubbles:true}));}`);await sleep(100);
+  assert.equal(await run(`document.querySelectorAll('.topology-inventory tbody tr').length`),1);
+  await run(`document.querySelector('.topology-inventory tbody tr td:last-child button').click()`);await sleep(150);
+  assert.match(await run(`document.querySelector('.composer-context').textContent`),/192\.0\.2\.100/,'asset question must reference newly selected asset');
+  await run(`document.querySelector('.workspace-switcher [role="tab"]').click()`);await sleep(100);
   const history=await run(`Object.keys(localStorage).filter(k=>k.endsWith('.instances')).flatMap(k=>JSON.parse(localStorage[k]))`);
   assert.equal(history.length,1,'dataset replacement retains instance history');assert.equal(history[0].status,'failed','same asset ID with changed IP must invalidate prior target');
   assert.equal(await run(`document.querySelector('.metric-strip').lastElementChild.querySelector('strong').textContent`),'00','invalidated instances are not counted as running');
