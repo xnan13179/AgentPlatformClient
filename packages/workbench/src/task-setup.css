@@ -49,3 +49,8 @@
 .task-setup .server-connection {
   margin-top: 0;
 }
+.local-task-details { padding: 14px 0; font-size: 12px; }
+.local-task-details p { color: #92a8c5; line-height: 1.8; }
+.local-plan-options, .server-connect, .server-advanced { margin: 14px 0; padding: 12px; border: 1px solid #2a3c55; border-radius: 8px; }
+.local-plan-options summary, .server-connect summary, .server-advanced summary { color: #9cc6ff; cursor: pointer; }
+.local-plan-options li { margin: 8px 0; color: #9cafc7; }

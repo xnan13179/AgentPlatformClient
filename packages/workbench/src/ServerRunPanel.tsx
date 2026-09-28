@@ -1,3 +1,5 @@
+import { browserOnly } from './runtime';
+import type { ReactNode } from 'react';
 import TopologyTaskSetup, { type ImportPreview } from './TopologyTaskSetup';
 import AgentPanel from './AgentPanel';
 import {InventoryStart,InventoryProgress} from './InventoryPanel';
@@ -14,7 +16,7 @@ import ObservationControls from './ObservationControls';
 
 const stepLabels:Record<string,string>={pending:'待执行',running:'执行中',waiting_manual:'等待结果',completed:'演示完成',reported:'人工提交',reused:'复用结果',skipped:'已跳过',failed:'失败'};
 
-export default function ServerRunPanel({open,onClose,task,plan,binding,onBinding,creation=false,onPreviewImport}:{open:boolean;onClose:()=>void;task:Task;plan:ExecutionPlan;binding:RemoteBinding|null;onBinding:(b:RemoteBinding|null)=>void;creation?:boolean;onPreviewImport?:(file:File)=>Promise<ImportPreview>}) {
+export default function ServerRunPanel({open,onClose,task,plan,binding,onBinding,creation=false,onPreviewImport,localControls}:{open:boolean;onClose:()=>void;task:Task;plan:ExecutionPlan;binding:RemoteBinding|null;onBinding:(b:RemoteBinding|null)=>void;creation?:boolean;localControls?:ReactNode;onPreviewImport?:(file:File)=>Promise<ImportPreview>}) {
  const dialog=useRef<HTMLDialogElement>(null),api=useRef<RunClient|null>(null),latest=useRef(binding),publish=useRef(onBinding);
  latest.current=binding;publish.current=onBinding;
  const [url,setUrl]=useState(binding?.serverUrl||'http://127.0.0.1:8000'),[token,setToken]=useState(''),[connected,setConnected]=useState(false),[busy,setBusy]=useState(false);
@@ -57,16 +59,17 @@ export default function ServerRunPanel({open,onClose,task,plan,binding,onBinding
  <div className="server-badges"><span className={'dot '+(connected?'green':'gray')}/>{connected?stream:'未连接 · 需要令牌恢复同步'}<span className={'dot '+(connected&&worker?'green':'amber')}/>{connected&&worker?'Worker 在线':'Worker 未确认在线'}</div>
  <p className="server-notice" role="status">{notice}</p>
  </>);
- return <dialog ref={dialog} aria-label={creating?"新建拓扑任务":"服务端任务"} className="plan-dialog server-dialog" onCancel={onClose}><div className="modal-title"><div><span className="eyebrow">SERVER EXECUTION</span><h2><Server size={21}/> {creating?"新建拓扑任务":"服务端任务"}</h2></div><button className="icon-button" aria-label="关闭服务端任务" onClick={onClose}><X size={18}/></button></div>
- <p className="dialog-description">{creating?"选择数据来源、执行位置和获取内容，核对参数后启动。":"任务状态由服务端保存。这里可查看过程、暂停、继续、取消和重试；新采集请从拓扑页创建。"}</p>
- {!creating&&connection}
+ return <dialog ref={dialog} aria-label={creating?"新建拓扑任务":"查看任务"} className="plan-dialog server-dialog" onCancel={onClose}><div className="modal-title"><div><span className="eyebrow">SERVER EXECUTION</span><h2><Server size={21}/> {creating?"新建拓扑任务":"查看任务"}</h2></div><button className="icon-button" aria-label="关闭任务" onClick={onClose}><X size={18}/></button></div>
+ <p className="dialog-description">{creating?"选择数据来源、执行位置和获取内容，核对参数后启动。":(binding?"后台任务结果持续保存。这里可查看过程、暂停、继续、取消和重试。":"查看当前数据任务，或展开高级选项配置本地演示。")}</p>
+ {!creating&&!binding&&localControls}
+ {!creating&&!browserOnly&&(binding?connection:<details className="server-connect"><summary>连接后台任务 · 恢复已有运行</summary>{connection}</details>)}
  {creating&&onPreviewImport&&<TopologyTaskSetup busy={busy} blocked={!!binding||['running','paused','waiting_manual'].includes(plan.status)} previewImport={onPreviewImport} connection={connection} online={mode=>{
   const props={client:connected?api.current:null,task,disabled,onBusy:setBusy,onRun:(run:ServerRun)=>{accept(run)}};
   return mode==='tcp'?<CollectionStart key={api.current?.base||'disconnected'} {...props}/>:mode==='local'?<InventoryStart key={api.current?.base||'disconnected'} {...props} expanded/>:<AgentPanel {...props} client={connected&&open?api.current:null} canStart={!binding} expanded/>;
  }}/>}
- {!creating&&<details className="server-advanced"><summary>高级任务与节点管理</summary>
- <AgentPanel client={connected&&open?api.current:null} task={task} disabled={disabled} canStart={!binding} onBusy={setBusy} onRun={accept}/>
- {!binding&&<><InventoryStart client={connected?api.current:null} task={task} disabled={disabled} onBusy={setBusy} onRun={accept}/><CollectionStart client={connected?api.current:null} task={task} disabled={!connected||busy} onBusy={setBusy} onRun={accept}/><button className="primary wide-button" disabled={!connected||busy||plan.status!=='draft'} onClick={()=>void submit()}><Play size={15}/>提交当前计划到服务端</button>{plan.status!=='draft'&&<p>只有尚未开始的计划可以提交；请新建任务或结束本地运行后重新制定计划。</p>}{history.length>0&&<div className="detail-section"><h3>本任务的历史运行</h3>{history.map(item=><button className="wide-button" key={item.id} onClick={()=>{try{accept(item)}catch(e){setNotice((e as Error).message)}}}>{item.title} · {jobLabels[item.plan.status]} · {item.id.slice(0,8)}</button>)}</div>}</>}
+ {!creating&&!browserOnly&&<details className="server-advanced"><summary>高级任务与节点管理</summary>
+ <AgentPanel client={connected&&open?api.current:null} task={task} disabled={disabled} canStart={false} onBusy={setBusy} onRun={accept}/>
+ {!binding&&<><button className="primary wide-button" disabled={!connected||busy||plan.status!=='draft'} onClick={()=>void submit()}><Play size={15}/>提交演示计划到后台</button>{plan.status!=='draft'&&<p>只有尚未开始的计划可以提交；请新建任务或结束本地运行后重新制定计划。</p>}{history.length>0&&<div className="detail-section"><h3>本任务的历史运行</h3>{history.map(item=><button className="wide-button" key={item.id} onClick={()=>{try{accept(item)}catch(e){setNotice((e as Error).message)}}}>{item.title} · {jobLabels[item.plan.status]} · {item.id.slice(0,8)}</button>)}</div>}</>}
  </details>}
  {run&&job&&<><div className="server-run-summary"><strong>{jobLabels[job.status]} · {job.progress}%</strong><small>运行 {run.id} · 版本 {run.revision}</small></div><div className="job-track"><i style={{width:job.progress+'%'}}/></div><div className="server-actions"><button disabled={disabled||['completed','cancelled'].includes(run.plan.status)} onClick={()=>void execute(run.plan.status==='paused'||run.plan.status==='waiting_manual'?'resume':'pause')}>{run.plan.status==='paused'||run.plan.status==='waiting_manual'?<Play size={14}/>:<Pause size={14}/>} {run.plan.status==='paused'||run.plan.status==='waiting_manual'?'继续':'暂停'}</button><button disabled={disabled||['completed','cancelled'].includes(run.plan.status)} onClick={()=>void execute('cancel')}><Square size={14}/>取消任务</button>{pendingCommand&&<button disabled={busy||!connected} className="primary" onClick={()=>void execute(pendingCommand.action,{},true)}><RefreshCw size={14}/>重试上次操作</button>}<button disabled={busy} onClick={()=>{if(!window.confirm('仅解除本机关联；未取消的服务端任务仍会继续。确定？'))return;setPendingCommand(null);onBinding(null);latest.current=null;setNotice('本机关联已解除，服务端记录保留。')}}>解除本机关联</button></div>
  {run.inventory&&<InventoryProgress value={run.inventory} disabled={disabled} onRetry={stepId=>void execute('retry',{stepId})}/>} {run.collection&&<CollectionProgress value={run.collection}/>}<div className="server-steps">{run.plan.steps.map(s=><div key={s.id}><strong>{s.title}</strong><span className={'plan-state '+s.status}>{run.plan.executor!=='demo'&&s.status==='completed'?'采集步骤结束':stepLabels[s.status]}</span>{s.reason&&<small>{s.reason}</small>}</div>)}</div>

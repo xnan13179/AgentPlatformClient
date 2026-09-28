@@ -1,3 +1,4 @@
+import LocalTaskDetails from "./LocalTaskDetails";
 import { extensionIds, useExtensions } from "@honeyagent/extensions";
 import {
   GitBranch,
@@ -364,14 +365,14 @@ export default function App({
   }
   function resetData(raw: unknown) {
     if (remote) {
-      notify("请先在服务端任务面板解除本机关联，再更换资产数据。");
+      notify("请先在查看任务面板解除本机关联，再更换资产数据。");
       return;
     }
     try {
       const s = infer(raw);
       if (!s.nodes.length)
         throw Error(
-          "本地拓扑文件至少需要一台资产；仅含证据的批次请在服务端任务中导入。",
+          "本地拓扑文件至少需要一台资产；仅含证据的批次请在查看任务中导入。",
         );
       setPlan(
         createPlan(
@@ -673,20 +674,7 @@ export default function App({
                 : undefined
             }
             job={job}
-            onStart={startHealth}
-            onPause={() => stopHealth()}
-            onCancel={() => stopHealth(true)}
-            onDuration={(n) =>
-              setPlan(
-                createPlan(
-                  snapshot.nodes.map((a) => a.ip),
-                  plan.mode,
-                  n,
-                ),
-              )
-            }
-            onPlan={() => (remote ? setServerOpen(true) : setPlanOpen(true))}
-            onServer={browserOnly ? undefined : () => setServerOpen(true)}
+            onView={() => {setTaskCreation(false);setServerOpen(true)}}
             managed={!!remote}
             mode={plan.mode}
             onReport={report}
@@ -804,9 +792,13 @@ export default function App({
           </div>
         </aside>
       )}
-      {(!browserOnly || taskCreation) && (
-        <ServerRunPanel
+      <ServerRunPanel
           open={serverOpen}
+          localControls={<LocalTaskDetails plan={localPlan}
+            onPlan={() => {setServerOpen(false);setTaskCreation(false);setPlanOpen(true)}}
+            onStart={() => {setServerOpen(false);setTaskCreation(false);startHealth()}}
+            onPause={() => stopHealth()} onCancel={() => stopHealth(true)}
+            onDuration={n=>setPlan(createPlan(snapshot.nodes.map(a=>a.ip),plan.mode,n))} />}
           creation={taskCreation}
           onPreviewImport={async (file) => {
             if (remote) throw Error("当前任务已关联服务端运行，请新建独立任务。");
@@ -828,14 +820,13 @@ export default function App({
             }
           }}
         />
-      )}
       {planOpen && !remote && (
         <PlanEditor
           conversationId={task.id}
           title={task.title}
           plan={plan}
           onChange={setPlan}
-          onClose={() => setPlanOpen(false)}
+          onClose={() => {setPlanOpen(false);setTaskCreation(false);setServerOpen(true)}}
           onStart={confirmPlan}
         />
       )}

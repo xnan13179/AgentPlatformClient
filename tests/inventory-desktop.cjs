@@ -26,7 +26,7 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
    for(const view of ['2D','3D']){await button(view);await sleep(100);const bounds=await run(`{const g=document.querySelector('.graph-panel').getBoundingClientRect(),m=document.querySelector('.topology-workspace>.metric-strip').getBoundingClientRect(),c=document.querySelector('.topology-canvas').getBoundingClientRect();({graphBottom:g.bottom,metricsTop:m.top,canvasHeight:c.height})}`);assert.ok(bounds.metricsTop>=bounds.graphBottom-1,'metrics below topology');assert.ok(bounds.canvasHeight>=320,'topology retains priority on short windows');}
    win.show();win.focus();await sleep(1400);fs.writeFileSync(path.join(fixture,'topology-'+width+'.png'),(await win.webContents.capturePage()).toPNG());
   }
-  win.setSize(1500,960);await button('新建拓扑任务');await button('在线采集');await button('服务端采集节点（Worker）');await button('Worker 本机 Windows 网络信息');await fill('服务端令牌',token);await button('连接服务端');
+  win.setSize(1500,960);await button('新建拓扑任务');await button('在线采集');await button('服务端采集节点（Worker）');await button('Worker 本机 Windows 网络信息');await run(`{const e=document.querySelector('.server-connect');if(e)e.open=true;}`);await fill('服务端令牌',token);await button('连接服务端');
   await until(()=>run(`document.querySelector('.server-notice').textContent.includes('连接成功')`),'connect');
   await run(`document.querySelector('.inventory-start').open=true`);await fill('本机采集保存范围','192.0.2.10\n192.0.2.1');await button('预检本机采集');
   await until(()=>run(`!!document.querySelector('.inventory-preview')`),'preview');
@@ -38,7 +38,7 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
   let saved=await binding();assert.equal(saved.run.inventory.steps[1].status,'failed');assert.equal(saved.run.topology.raw.assets.length,2);
   await button('仅重试路由与网关');await until(async()=>(await binding())?.run.inventory?.status==='completed','retry saved');
   saved=await binding();assert.equal(saved.run.inventory.steps[0].attempts,1);assert.equal(saved.run.inventory.steps[1].attempts,2);assert.equal(saved.run.topology.raw.routes.length,1);
-  await run(`document.querySelector('[aria-label="关闭服务端任务"]').click()`);await sleep(200);
+  await run(`document.querySelector('[aria-label="关闭任务"]').click()`);await sleep(200);
   assert.equal(await run(`document.querySelectorAll('.space-node').length`),2);assert.equal(await run(`document.querySelectorAll('.space-edge').length`),0);
   fs.writeFileSync(path.join(fixture,'inventory-topology.png'),(await win.webContents.capturePage()).toPNG());
   apiProcess.kill();await new Promise(resolve=>apiProcess.once('exit',resolve));
@@ -47,7 +47,7 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
   await win.loadURL('about:blank');await win.loadFile(path.resolve('dist/index.html'));
   await until(()=>run(`!!document.querySelector('.inventory-progress')`),'renderer restart');
   assert.equal((await binding()).run.id,saved.run.id);assert.equal(await run(`document.querySelectorAll('.space-node').length`),2);
-  await button('服务端任务');await run(`document.querySelector('.server-advanced').open=true`);await fill('服务端令牌',token);await button('连接服务端');await until(()=>run(`document.querySelector('.server-notice').textContent.includes('连接成功')`),'reconnect');
+  await button('查看任务');await run(`document.querySelector('.server-advanced').open=true`);await run(`{const e=document.querySelector('.server-connect');if(e)e.open=true;}`);await fill('服务端令牌',token);await button('连接服务端');await until(()=>run(`document.querySelector('.server-notice').textContent.includes('连接成功')`),'reconnect');
   assert.equal((await binding()).run.inventory.steps[1].attempts,2);
   console.log('PASS: topology-first layout at two Windows sizes; local inventory preview, pause/resume, partial failure, isolated retry, no invented edges, API/client restart');
   console.log('Fixture: '+fixture);clearTimeout(timer);cleanup();app.exit(0);

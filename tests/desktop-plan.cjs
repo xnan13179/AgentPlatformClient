@@ -7,6 +7,7 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
  const run=async code=>{try{return await win.webContents.executeJavaScript(code)}catch(error){console.error('Renderer command failed:',code);throw error}};
  const click=text=>run(`{const b=[...document.querySelectorAll('button')].find(b=>b.getClientRects().length&&b.textContent.trim()===${JSON.stringify(text)});if(!b)throw Error('Missing button '+${JSON.stringify(text)});b.click()}`);
  for(let i=0;i<30;i++){if(await run(`!!document.querySelector('.graph-view-toggle')`))break;await sleep(100)}
+ assert.deepEqual(await run(`[...document.querySelectorAll('.job-heading button')].map(b=>b.textContent.trim())`),['查看任务'],'task bar has one management entry');
  await click('恢复样例');await sleep(150);
  await click('2D');await sleep(150);assert.equal(await run(`document.querySelector('.graph-view-toggle button').getAttribute('aria-pressed')`),'true');
  await click('3D');await sleep(150);assert.ok(await run(`document.querySelectorAll('.space-node').length>0`));
@@ -24,9 +25,9 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
  assert.equal(await run(`document.querySelectorAll('.instance-row').length`),0);
  await run(`document.querySelectorAll('.sidebar nav button')[0].click()`);await sleep(100);
  console.log('PASS: shared topology selection, deployment preview, execution, page switch and removal');
- await click('执行计划');await sleep(150);assert.ok(await run(`document.querySelector('dialog[aria-label="执行计划"]').open`));
+ await click('查看任务');assert.equal(await run(`document.querySelector('.local-plan-options').open`),false,'demo plan starts collapsed');await run(`document.querySelector('.local-plan-options').open=true`);await click('配置本地演示计划');await sleep(150);assert.ok(await run(`document.querySelector('dialog[aria-label="本地演示计划"]').open`));assert.equal(await run(`document.querySelectorAll('dialog[open]').length`),1,'plan editor replaces task view rather than stacking dialogs');
  assert.equal(await run(`document.querySelector('[aria-label="执行模式"]').value`),'collaborative');
- assert.match(await run(`document.querySelector('dialog[aria-label="执行计划"]').textContent`),/协作模式/);
+ assert.match(await run(`document.querySelector('dialog[aria-label="本地演示计划"]').textContent`),/协作模式/);
  win.show();win.focus();await sleep(300);
  fs.mkdirSync('.local',{recursive:true});
  try{fs.writeFileSync('.local/execution-plan.png',(await win.webContents.capturePage()).toPNG())}catch(e){console.log('Screenshot unavailable:',e.message)}

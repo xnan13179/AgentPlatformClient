@@ -21,7 +21,7 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
   const fill=(label,value)=>run(`{const e=document.querySelector('[aria-label="'+${JSON.stringify(label)}+'"]');const proto=e.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event('input',{bubbles:true}));}`);
   const binding=()=>run(`Object.keys(localStorage).filter(k=>k.endsWith('.remoteRun')).map(k=>JSON.parse(localStorage[k])).find(Boolean)`);
   await until(()=>run(`!!document.querySelector('.graph-panel')`),'renderer');
-  await click('新建拓扑任务');await click('在线采集');await click('服务端采集节点（Worker）');await click('指定目标的 TCP 端口状态');await fill('服务端令牌',token);await sleep(100);await click('连接服务端');
+  await click('新建拓扑任务');await click('在线采集');await click('服务端采集节点（Worker）');await click('指定目标的 TCP 端口状态');await run(`{const e=document.querySelector('.server-connect');if(e)e.open=true;}`);await fill('服务端令牌',token);await sleep(100);await click('连接服务端');
   await until(()=>run(`document.querySelector('.server-notice').textContent.includes('连接成功')`),'connect');
   await fill('采集目标','192.0.2.10\n192.0.2.11');await fill('采集端口','22,443');await fill('采集超时','1.5');await sleep(100);
   await click('预检采集范围');await until(()=>run(`!!document.querySelector('.collection-preview')`),'preview');
@@ -35,7 +35,7 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
   assert.equal(saved.run.topology.raw.assets.length,1);assert.equal(saved.run.topology.raw.flows.length,0);
   assert.equal(await run(`document.querySelectorAll('.space-node').length`),1,'only responding asset appears');
   assert.equal(await run(`document.querySelectorAll('.space-edge').length`),0,'TCP connection does not invent network edges');
-  await run(`document.querySelector('[aria-label="关闭服务端任务"]').click()`);win.show();win.focus();await sleep(300);
+  await run(`document.querySelector('[aria-label="关闭任务"]').click()`);win.show();win.focus();await sleep(300);
   fs.writeFileSync(path.join(fixture,'collection.png'),(await win.webContents.capturePage()).toPNG());
   await win.loadURL('about:blank');await win.loadFile(path.resolve('dist/index.html'));
   await until(()=>run(`!!document.querySelector('.collection-progress')`),'restore collection');
