@@ -25,10 +25,12 @@ app.whenReady().then(async()=>{
   await win.loadURL(base+'/');await sleep(400);
   // A disabled module's invalid state must not break the topology workspace.
   await run(`{localStorage.clear();localStorage.setItem('honeyagent.web.v1.tasks',JSON.stringify([{id:'isolation',title:'隔离测试',createdAt:new Date().toISOString()}]));localStorage.setItem('honeyagent.web.v1.active',JSON.stringify('isolation'));localStorage.setItem('honeyagent.web.v1.isolation.page',JSON.stringify('analysis'));localStorage.setItem('honeyagent.web.v1.isolation.cursor','999');localStorage.setItem('honeyagent.web.v1.isolation.filter',JSON.stringify('honey'));}`);
-  await win.loadURL(base+'/');await sleep(600);
+  await win.loadURL(base+'/');
+  for(let attempt=0;attempt<30 && !await run(`!!document.querySelector('.sidebar nav button, .recovery-screen')`);attempt++)await sleep(100);
   assert.equal(await run(`document.querySelectorAll('.sidebar nav button').length`),1);
   assert.equal(await run(`document.querySelector('.sidebar nav button').textContent.includes('网络拓扑')`),true);
   assert.equal(await run(`!!document.querySelector('.recovery-screen')`),false);
+  assert.equal(await run(`document.querySelector('.app-shell').dataset.feature`),'topology');
   assert.equal(await run(`localStorage.getItem('honeyagent.web.v1.isolation.cursor')`),'999');
   assert.equal(await run(`document.querySelector('[aria-label="筛选资产"]').value`),'all');
   assert.equal(await run(`document.body.textContent.includes('在此配置蜜点')`),false);
@@ -48,7 +50,7 @@ app.whenReady().then(async()=>{
   await run(`{const input=document.querySelector('input[type="file"]'),transfer=new DataTransfer();transfer.items.add(new File([${JSON.stringify(JSON.stringify(dataset))}],'synthetic.json',{type:'application/json'}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));}`);await sleep(250);
   assert.equal(await run(`document.querySelectorAll('.space-node').length`),2);
   assert.equal(await run(`document.querySelectorAll('.space-edge').length`),1);
-  await click('新建任务');
+  await click('新建体检任务');
   await run(`{const buttons=[...document.querySelectorAll('.task-select')].filter(e=>e.getClientRects().length);buttons[1].click()}`);await sleep(150);
   assert.equal(await run(`[...document.querySelectorAll('.space-node')].filter(e=>e.getClientRects().length).length`),2);
   await win.loadURL(base+'/');await sleep(350);
@@ -57,5 +59,5 @@ app.whenReady().then(async()=>{
   fs.writeFileSync('.local/topology-workspace.png',(await win.webContents.capturePage()).toPNG());
   console.log('PASS: topology alone, disabled-module stale state, 2D/3D, selected-node chat, staged plan controls, evidence import, task isolation and reload');
   clearTimeout(timer);server.close();app.exit(0);
- }catch(e){console.error(e);clearTimeout(timer);server.close();app.exit(1)}
+ }catch(e){console.error(e);console.error('Renderer errors:',errors);console.error('Page:',await run(`document.body.textContent.slice(0,1200)`).catch(()=>'<unavailable>'));clearTimeout(timer);server.close();app.exit(1)}
 });

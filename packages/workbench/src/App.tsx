@@ -101,7 +101,7 @@ export default function App({
     task.id + ".page",
     task.kind === "deployment" ? "deployment" : "topology",
     (saved) =>
-      task.kind === "deployment" ? "deployment" : saved === "topology" || saved === "analysis" ? saved : "topology",
+      task.kind === "deployment" ? "deployment" : saved === "topology" || extensionIds.includes(saved) ? saved : "topology",
   );
   useEffect(() => { if (task.kind !== "deployment" && requestedPage) { setPage(requestedPage); onRequestedPageApplied(); } }, [task.kind, requestedPage, setPage, onRequestedPageApplied]);
   const [remote, setRemote] = useStored<RemoteBinding | null>(
@@ -583,7 +583,7 @@ export default function App({
   const topologyModule = useTopologyModule(workspaceContext, {
     onImport: () => fileRef.current?.click(),
     resetData,
-    onDeploy: task.kind === "deployment" ? prepareDeployment : () => changePage("deployment"),
+    onDeploy: task.kind === "deployment" ? prepareDeployment : extensionIds.includes("deployment") ? () => changePage("deployment") : undefined,
     decorations: extensions.find((module) => module.decorations)?.decorations,
   });
   const modules = [topologyModule, ...extensions];

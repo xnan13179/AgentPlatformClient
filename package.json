@@ -26,7 +26,7 @@
     "export:web": "node scripts/export-web.mjs",
     "test:web": "npm run build:web && electron tests/browser-handoff.cjs",
     "check:modules": "tsc --noEmit && vite build --config apps/browser/vite.config.mjs --mode module-check --outDir ../../.local/module-check",
-    "test:modules": "electron tests/topology-workspace.cjs",
+    "test:modules": "npm run check:modules && electron tests/topology-workspace.cjs",
     "check:architecture": "node scripts/check-architecture.mjs"
   },
   "dependencies": {
