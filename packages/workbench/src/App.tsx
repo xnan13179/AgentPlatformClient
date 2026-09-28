@@ -1,3 +1,6 @@
+import TaskProgress from "./TaskProgress";
+import PlatformSettings from "./PlatformSettings";
+import LocalTaskDetails from "./LocalTaskDetails";
 import { extensionIds, useExtensions } from "@honeyagent/extensions";
 import {
   GitBranch,
@@ -17,10 +20,7 @@ import type { ExecutionPlan } from "../../contracts/src/execution";
 import type { RemoteBinding } from "../../contracts/src/server-run";
 import AISettings from "./AISettings";
 import BrowserSettings from "./BrowserSettings";
-import { CollectionProgress } from "./CollectionPanel";
-import { InventoryProgress } from "./InventoryPanel";
 import { JobPanel, jobLabels } from "./JobPanel";
-import ObservationProgress from "./ObservationProgress";
 import PlanEditor from "./PlanEditor";
 import ServerRunPanel from "./ServerRunPanel";
 import { infer } from "./features/topology/data";
@@ -73,6 +73,7 @@ export default function App({
       (saved) => (browserOnly ? null : saved),
     ),
     [serverOpen, setServerOpen] = useState(false);
+  const [taskCreation, setTaskCreation] = useState(false);
   const topology = useTopology(
     task.id,
     remote?.run.topology,
@@ -90,6 +91,10 @@ export default function App({
   const [rightOpen, setRightOpen] = useState(true),
     [chatOpen, setChatOpen] = useStored(task.id + ".chatOpen", false),
     [settings, setSettings] = useState(false),
+    [aiSettings, setAISettings] = useState(false),
+    [taskView, setTaskView] = useState<
+      "task" | "connection" | "nodes" | "demo"
+    >("task"),
     [toast, setToast] = useState("");
   const [messages, setMessages] = useStored<Message[]>(
       task.id + ".messages",
@@ -363,14 +368,14 @@ export default function App({
   }
   function resetData(raw: unknown) {
     if (remote) {
-      notify("请先在服务端任务面板解除本机关联，再更换资产数据。");
+      notify("请先在查看任务面板解除本机关联，再更换资产数据。");
       return;
     }
     try {
       const s = infer(raw);
       if (!s.nodes.length)
         throw Error(
-          "本地拓扑文件至少需要一台资产；仅含证据的批次请在服务端任务中导入。",
+          "本地拓扑文件至少需要一台资产；仅含证据的批次请在查看任务中导入。",
         );
       setPlan(
         createPlan(
@@ -407,7 +412,9 @@ export default function App({
   }
   function demoReply(text: string) {
     if (/体检/.test(text)) {
-      startHealth();
+      setTaskView("task");
+      setTaskCreation(!remote);
+      setServerOpen(true);
       return;
     }
     if (/暂停|停止/.test(text)) {
@@ -437,7 +444,9 @@ export default function App({
     };
     setMessages((m) => [...m, user]);
     if (/^(开始|启动).*(体检)$/.test(text) || text === "内网体检") {
-      startHealth();
+      setTaskView("task");
+      setTaskCreation(!remote);
+      setServerOpen(true);
       return;
     }
     if (!live) {
@@ -532,7 +541,15 @@ export default function App({
     (module) => module.commands?.["deployment.prepare"],
   )?.commands?.["deployment.prepare"];
   const topologyModule = useTopologyModule(workspaceContext, {
-    onImport: () => fileRef.current?.click(),
+    onCreate: () => {
+      setTaskView("task");
+      if (remote)
+        notify(
+          "当前任务已关联服务端运行。新采集请从左侧新建独立任务，现有结果会保留。",
+        );
+      setTaskCreation(!remote);
+      setServerOpen(true);
+    },
     resetData,
     onDeploy: prepareDeployment,
     decorations: extensions.find((module) => module.decorations)?.decorations,
@@ -541,7 +558,10 @@ export default function App({
   const currentModule =
     modules.find((module) => module.id === page) || topologyModule;
   return (
-    <div data-feature={page} className={`app-shell ${rightOpen ? "" : "details-closed"}`}>
+    <div
+      data-feature={page}
+      className={`app-shell ${rightOpen ? "" : "details-closed"}`}
+    >
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-symbol">
@@ -669,32 +689,37 @@ export default function App({
                 : undefined
             }
             job={job}
-            onStart={startHealth}
-            onPause={() => stopHealth()}
-            onCancel={() => stopHealth(true)}
-            onDuration={(n) =>
-              setPlan(
-                createPlan(
-                  snapshot.nodes.map((a) => a.ip),
-                  plan.mode,
-                  n,
-                ),
-              )
-            }
-            onPlan={() => (remote ? setServerOpen(true) : setPlanOpen(true))}
-            onServer={browserOnly ? undefined : () => setServerOpen(true)}
+            onView={() => {
+              setTaskView("task");
+              setTaskCreation(false);
+              setServerOpen(true);
+            }}
             managed={!!remote}
             mode={plan.mode}
             onReport={report}
           />
-          {page !== "analysis" && remote?.run.inventory && (
-            <InventoryProgress value={remote.run.inventory} compact />
-          )}
-          {page !== "analysis" && remote?.run.collection && (
-            <CollectionProgress value={remote.run.collection} compact />
-          )}{" "}
-          {page !== "analysis" && (
-            <ObservationProgress topology={remote?.run.topology} compact />
+          {page === "topology" && (remote || plan.status !== "draft") && (
+            <TaskProgress
+              initiallyOpen={false}
+              sample={snapshot}
+              plan={plan}
+              run={remote?.run}
+              onResolve={() => {
+                if (!remote) {
+                  setServerOpen(false);
+                  setPlanOpen(true);
+                } else {
+                  setTaskView("task");
+                  setTaskCreation(false);
+                  setServerOpen(true);
+                }
+              }}
+              onManage={() => {
+                setTaskView(remote ? "task" : "demo");
+                setTaskCreation(false);
+                setServerOpen(true);
+              }}
+            />
           )}
           <div
             className={
@@ -800,29 +825,88 @@ export default function App({
           </div>
         </aside>
       )}
-      {!browserOnly && (
-        <ServerRunPanel
-          open={serverOpen}
-          onClose={() => setServerOpen(false)}
-          task={task}
-          plan={plan}
-          binding={remote}
-          onBinding={(value) => {
-            setRemote(value);
-            if (!value) {
-              setPlan(createPlan(localPlan.scope, plan.mode, plan.duration));
-              seenEvents.current = 0;
+      <ServerRunPanel
+        open={serverOpen}
+        dataSummary={`${snapshot.demo ? "演示样例" : "已导入数据"} · ${snapshot.nodes.length} 台资产 · ${snapshot.edges.length} 条关系`}
+        view={taskCreation ? "task" : taskView}
+        onView={setTaskView}
+        onCreate={() => {
+          setTaskView("task");
+          setTaskCreation(true);
+        }}
+        localControls={
+          <LocalTaskDetails
+            sample={snapshot}
+            plan={localPlan}
+            onPlan={() => {
+              setServerOpen(false);
+              setTaskCreation(false);
+              setPlanOpen(true);
+            }}
+            onStart={() => {
+              setServerOpen(false);
+              setTaskCreation(false);
+              startHealth();
+            }}
+            onPause={() => stopHealth()}
+            onCancel={() => stopHealth(true)}
+            onDuration={(n) =>
+              setPlan(
+                createPlan(
+                  snapshot.nodes.map((a) => a.ip),
+                  plan.mode,
+                  n,
+                ),
+              )
             }
-          }}
-        />
-      )}
+          />
+        }
+        creation={taskCreation}
+        onPreviewImport={async (file) => {
+          if (remote) throw Error("当前任务已关联服务端运行，请新建独立任务。");
+          if (file.size > 2 * 1024 * 1024)
+            throw Error("请选择 2 MB 以内的 JSON 文件。");
+          const raw = JSON.parse(await file.text());
+          const preview = infer(raw);
+          if (!preview.nodes.length) throw Error("文件至少需要一台资产。");
+          return {
+            assets: preview.nodes.length,
+            relations: preview.edges.length,
+            warnings: preview.warnings,
+            apply: () => {
+              resetData(raw);
+              setServerOpen(false);
+              setTaskCreation(false);
+            },
+          };
+        }}
+        onClose={() => {
+          setServerOpen(false);
+          setTaskCreation(false);
+        }}
+        task={task}
+        plan={plan}
+        binding={remote}
+        onBinding={(value) => {
+          setRemote(value);
+          if (!value) {
+            setPlan(createPlan(localPlan.scope, plan.mode, plan.duration));
+            seenEvents.current = 0;
+          }
+        }}
+      />
       {planOpen && !remote && (
         <PlanEditor
           conversationId={task.id}
           title={task.title}
           plan={plan}
           onChange={setPlan}
-          onClose={() => setPlanOpen(false)}
+          onClose={() => {
+            setPlanOpen(false);
+            setTaskCreation(false);
+            setTaskView("demo");
+            setServerOpen(true);
+          }}
           onStart={confirmPlan}
         />
       )}
@@ -842,12 +926,32 @@ export default function App({
           view={graphView}
           onView={setGraphView}
           rightOpen={rightOpen}
+          onDemo={() => {
+            setSettings(false);
+            setTaskCreation(false);
+            setTaskView("demo");
+            setServerOpen(true);
+          }}
           onRight={() => setRightOpen((v) => !v)}
         />
       )}{" "}
       {settings && !browserOnly && (
-        <AISettings
+        <PlatformSettings
           onClose={() => setSettings(false)}
+          onSelect={(view) => {
+            setSettings(false);
+            if (view === "ai") setAISettings(true);
+            else {
+              setTaskCreation(false);
+              setTaskView(view);
+              setServerOpen(true);
+            }
+          }}
+        />
+      )}
+      {aiSettings && !browserOnly && (
+        <AISettings
+          onClose={() => setAISettings(false)}
           onConfig={(c) => {
             setAI(c);
             if (!c.configured) setLive(false);

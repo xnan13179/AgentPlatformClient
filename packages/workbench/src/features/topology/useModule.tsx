@@ -1,5 +1,5 @@
 import "./styles.css";
-import { Pause, Play, Upload } from "lucide-react";
+import { Pause, Play } from "lucide-react";
 import { jobLabels } from "../../JobPanel";
 import { useStored } from "../../tasks";
 import type {
@@ -15,12 +15,12 @@ import TopologyWorkspace from "./TopologyWorkspace";
 export function useTopologyModule(
   context: WorkspaceContext,
   {
-    onImport,
+    onCreate,
     resetData,
     onDeploy,
     decorations = emptyDecorations,
   }: {
-    onImport: () => void;
+    onCreate: () => void;
     resetData: (raw: unknown) => void;
     onDeploy?: (id: string) => void;
     decorations?: GraphDecorations;
@@ -53,16 +53,13 @@ export function useTopologyModule(
     setRightView,
     heading: (
       <>
-        <button onClick={onImport}>
-          <Upload size={14} />
-          导入数据
-        </button>
+        <button className="primary" onClick={onCreate}>新建拓扑任务</button>
         <button
           disabled={
             topology.observed ||
             ["running", "paused", "waiting_manual"].includes(job.status)
           }
-          className="primary"
+          title="逐条呈现已有数据，不发起真实网络探测"
           onClick={startScan}
         >
           {scanning ? <Pause size={14} /> : <Play size={14} />}{" "}

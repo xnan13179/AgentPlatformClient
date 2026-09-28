@@ -20,7 +20,7 @@ app.whenReady().then(async()=>{
  win.webContents.session.webRequest.onBeforeRequest((details,done)=>{if(!details.url.startsWith(base))external.push(details.url);done({})});
  win.webContents.on('console-message',event=>{if(event.level==='error')errors.push(event.message)});
  const run=code=>win.webContents.executeJavaScript(code);
- const click=async text=>{await run(`{const b=[...document.querySelectorAll('button')].find(b=>b.getClientRects().length&&b.textContent.trim()===${JSON.stringify(text)});if(!b)throw Error('Missing '+${JSON.stringify(text)});b.click()}`);await sleep(150)};
+ const click=async text=>{await run(`{const b=[...document.querySelectorAll('button')].find(b=>b.getClientRects().length&&(b.querySelector("strong")?.textContent.trim()||b.textContent.trim())===${JSON.stringify(text)});if(!b)throw Error('Missing '+${JSON.stringify(text)});b.click()}`);await sleep(150)};
  try{
   await win.loadURL(base+'/');await sleep(400);
   // A disabled module's invalid state must not break the topology workspace.
@@ -39,11 +39,11 @@ app.whenReady().then(async()=>{
   await run(`document.querySelector('[aria-label="发送消息"]').click()`);await sleep(250);
   assert.match(await run(`document.querySelector('.chat-thread').textContent`),/10.10.30.80/);
   await run(`document.querySelector('.workspace-switcher button').click()`);await sleep(100);
-  await click('执行计划');await click('确认计划并开始');await sleep(1200);
+  await run(`document.querySelector('[aria-label="打开设置"]').click()`);await click('演示与试用');await click('配置本地演示计划');await click('确认计划并开始');await sleep(1200);
   assert.equal(await run(`JSON.parse(localStorage.getItem('honeyagent.web.v1.isolation.executionPlan')).status`),'running');
-  await click('暂停');
+  await run(`document.querySelector('[aria-label="打开设置"]').click()`);await click('演示与试用');await click('暂停演示');
   assert.equal(await run(`JSON.parse(localStorage.getItem('honeyagent.web.v1.isolation.executionPlan')).status`),'paused');
-  await click('取消');
+  await click('取消演示');await run(`document.querySelector('[aria-label="关闭任务"]').click()`);
   const dataset={version:1,label:'隔离导入',assets:[{id:'a',name:'合成网关',ip:'192.0.2.1',subnet:'192.0.2.0/24',type:'router'},{id:'b',name:'合成主机',ip:'192.0.2.2',subnet:'192.0.2.0/24',type:'server'}],neighbors:[{local:'a',remote:'b',localPort:'1',remotePort:'1',protocol:'LLDP'}]};
   await run(`{const input=document.querySelector('input[type="file"]'),transfer=new DataTransfer();transfer.items.add(new File([${JSON.stringify(JSON.stringify(dataset))}],'synthetic.json',{type:'application/json'}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));}`);await sleep(250);
   assert.equal(await run(`document.querySelectorAll('.space-node').length`),2);
