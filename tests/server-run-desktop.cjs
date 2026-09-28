@@ -22,12 +22,12 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
  try{
   win.webContents.on('console-message',event=>{if(event.level==='error')console.error('Renderer:',event.message)});
   const run=code=>win.webContents.executeJavaScript(code);
-  const click=async text=>{const query=`[...document.querySelectorAll(document.querySelector('dialog[open]')?'dialog[open] button':'button')].find(b=>b.getClientRects().length&&!b.disabled&&b.textContent.trim()===${JSON.stringify(text)})`;await until(()=>run(`!!(${query})`),'enabled button '+text);await run(`(${query}).click()`)};
+  const click=async text=>{const query=`[...document.querySelectorAll(document.querySelector('dialog[open]')?'dialog[open] button':'button')].find(b=>b.getClientRects().length&&!b.disabled&&(b.querySelector("strong")?.textContent.trim()||b.textContent.trim())===${JSON.stringify(text)})`;await until(()=>run(`!!(${query})`),'enabled button '+text);await run(`(${query}).click()`)};
   const fill=(label,value)=>run(`{const e=document.querySelector('[aria-label="'+${JSON.stringify(label)}+'"]');const proto=e.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{bubbles:true}));}`);
   await until(()=>run(`!!document.querySelector('.graph-panel')`),'renderer');
-  await click('服务端任务');await fill('服务端令牌',token);await sleep(100);await click('连接服务端');
+  await run(`document.querySelector('[aria-label="打开设置"]').click()`);await click('平台连接');await run(`{const e=document.querySelector('.server-connect');if(e)e.open=true;}`);await fill('服务端令牌',token);await sleep(100);await click('连接服务端');
   await until(()=>run(`document.querySelector('.server-notice').textContent.includes('连接成功')`),'connect');
-  await click('提交当前计划到服务端');
+  await run(`document.querySelector('[aria-label="关闭任务"]').click()`);await run(`document.querySelector('[aria-label="打开设置"]').click()`);await click('演示与试用');await run(`document.querySelector('.server-advanced').open=true`);await click('提交演示计划到后台');
   await until(()=>run(`!!document.querySelector('.server-run-summary')`),'create run');
   const binding=await run(`Object.keys(localStorage).filter(k=>k.endsWith('.remoteRun')).map(k=>JSON.parse(localStorage[k])).find(Boolean)`);
   assert.ok(binding?.run?.id);const id=binding.run.id;
@@ -75,8 +75,8 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
   assert.ok((await get(id)).plan.elapsed>before,'worker must continue without the renderer');
   await win.loadFile(path.resolve('dist/index.html'));
   await until(()=>run(`!!document.querySelector('.graph-panel')`),'reopened renderer');
-  await click('服务端任务');await fill('服务端令牌',token);await sleep(100);await click('连接服务端');
-  await until(()=>run(`document.querySelector('.server-notice').textContent.includes('连接成功')`),'reconnect');
+  await click('查看任务');await click('连接平台并同步');await run(`{const e=document.querySelector('.server-connect');if(e)e.open=true;}`);await fill('服务端令牌',token);await sleep(100);await click('连接服务端');
+  await until(()=>run(`document.querySelector('.server-notice').textContent.includes('连接成功')`),'reconnect');await click('返回任务');
   const after=await run(`Object.keys(localStorage).filter(k=>k.endsWith('.remoteRun')).map(k=>JSON.parse(localStorage[k])).find(Boolean)`);
   assert.equal(after.run.id,id);assert.ok(after.run.plan.elapsed>before);assert.equal(after.run.topology.raw.assets.length,2);
   await until(()=>run(`document.querySelectorAll('.space-node').length===2`),'observation graph restored');

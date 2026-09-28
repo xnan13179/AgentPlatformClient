@@ -1,0 +1,149 @@
+.task-setup {
+  font-size: 12px;
+}
+.task-setup fieldset {
+  min-width: 0;
+  border: 1px solid #29415f;
+  border-radius: 9px;
+  padding: 14px;
+  margin: 16px 0;
+}
+.task-setup legend {
+  color: #99c6ff;
+  padding: 0 8px;
+  font-weight: 600;
+}
+.task-setup p {
+  color: #91a5bf;
+  line-height: 1.8;
+  margin: 10px 0;
+}
+.task-setup-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.task-setup-options button {
+  text-align: left;
+  min-height: 42px;
+}
+.task-setup-options button[aria-pressed="true"] {
+  color: #dcecff;
+  background: #15345e;
+  border-color: #5299ff;
+}
+.task-setup-preview {
+  margin-top: 14px;
+  padding: 14px;
+  background: #102139;
+  border-radius: 7px;
+}
+.task-setup-preview button {
+  display: block;
+  margin-top: 12px;
+}
+.task-setup input[type="file"] {
+  width: 100%;
+  margin-top: 10px;
+}
+.task-setup .server-connection {
+  margin-top: 0;
+}
+.local-task-details {
+  padding: 14px 0;
+  font-size: 12px;
+}
+.local-task-details p {
+  color: #92a8c5;
+  line-height: 1.8;
+}
+.local-plan-options,
+.server-connect,
+.server-advanced {
+  margin: 14px 0;
+  padding: 12px;
+  border: 1px solid #2a3c55;
+  border-radius: 8px;
+}
+.local-plan-options summary,
+.server-connect summary,
+.server-advanced summary {
+  color: #9cc6ff;
+  cursor: pointer;
+}
+.local-plan-options li {
+  margin: 8px 0;
+  color: #9cafc7;
+}
+
+.setup-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+.setup-cards button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 20px;
+  min-height: 120px;
+  white-space: normal;
+  text-align: left;
+}
+.setup-cards strong {
+  font-size: 15px;
+  color: #dbeaff;
+}
+.setup-cards span {
+  color: #93abc8;
+  line-height: 1.7;
+  font-size: 12px;
+}
+.setup-cards button:hover:enabled {
+  border-color: #4f91f6;
+  background: #12263f;
+}
+.setup-steps {
+  display: flex;
+  gap: 24px;
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 26px;
+  color: #6e8199;
+  font-size: 12px;
+}
+.setup-steps [aria-current] {
+  color: #69a6ff;
+}
+.setup-section-title {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+}
+.setup-connection,
+.task-empty {
+  padding: 20px;
+  background: #101e30;
+  border: 1px solid #29415f;
+  border-radius: 10px;
+}
+.task-empty p {
+  line-height: 1.8;
+  color: #9cb0ca;
+}
+.setup-ready {
+  color: #80cab7 !important;
+}
+.settings-cards svg {
+  color: #6da8ff;
+}
+@media (max-width: 650px) {
+  .setup-cards {
+    grid-template-columns: 1fr;
+  }
+  .setup-steps {
+    gap: 12px;
+  }
+}

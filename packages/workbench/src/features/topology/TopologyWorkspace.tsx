@@ -1,3 +1,4 @@
+import TopologyInventory from "./TopologyInventory";
 import { Download, RotateCcw } from "lucide-react";
 import type {
   GraphDecorations,
@@ -89,6 +90,7 @@ export default function TopologyWorkspace({
             : []),
         ]}
       />
+      <TopologyInventory context={context} inspect={() => setRightView("details")} />
       {note}
     </>
   );

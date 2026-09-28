@@ -10,10 +10,10 @@ const timeout=setTimeout(()=>app.exit(1),30000);
 app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',async()=>{
  try{
   const run=async code=>{const body=code.startsWith('{')?code+';return {ok:true}':'return {ok:true,value:await ('+code+')}';const result=await win.webContents.executeJavaScript(`(async()=>{try{${body}}catch(e){return {ok:false,error:e.message}}})()`);if(!result.ok)throw Error('Settings UI: '+result.error);return result.value};
-  const click=async text=>{await until(()=>run(`[...document.querySelectorAll('dialog[open] button')].some(b=>b.getClientRects().length&&!b.disabled&&b.textContent.trim()===${JSON.stringify(text)})`),'button '+text);await run(`{const b=[...document.querySelectorAll('dialog[open] button')].find(b=>b.getClientRects().length&&b.textContent.trim()===${JSON.stringify(text)});b.click()}`)};
+  const click=async text=>{await until(()=>run(`[...document.querySelectorAll('dialog[open] button')].some(b=>b.getClientRects().length&&!b.disabled&&(b.querySelector("strong")?.textContent.trim()||b.textContent.trim())===${JSON.stringify(text)})`),'button '+text);await run(`{const b=[...document.querySelectorAll('dialog[open] button')].find(b=>b.getClientRects().length&&(b.querySelector("strong")?.textContent.trim()||b.textContent.trim())===${JSON.stringify(text)});b.click()}`)};
   const fill=(label,value)=>run(`{const e=document.querySelector('[aria-label="'+${JSON.stringify(label)}+'"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event('input',{bubbles:true}));}`);
   await until(()=>run(`!!document.querySelector('[aria-label="打开设置"]')`),'settings button');
-  await run(`document.querySelector('[aria-label="打开设置"]').click()`);
+  await run(`document.querySelector('[aria-label="打开设置"]').click()`);await click('AI 设置');
   await until(()=>run(`!!document.querySelector('.settings-status')&&document.querySelector('.settings-status').textContent!=='正在读取本机配置…'`),'config loaded');
   if(phase==='save'){
    assert.equal((await run(`window.honeyagent.getConfig()`)).configured,false);
