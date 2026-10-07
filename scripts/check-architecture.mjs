@@ -7,20 +7,9 @@ import postcss from "postcss";
 const normalize = (value) => value.replaceAll("\\", "/");
 const featureOf = (file) =>
   normalize(file).match(/packages\/workbench\/src\/features\/([^/]+)\//)?.[1];
-const composition = new Map([
-  [
-    "packages/workbench/src/App.tsx",
-    new Set([
-      "topology/model/data.ts",
-      "topology/model/report.ts",
-      "topology/useModule.tsx",
-      "topology/state/useTopology.ts",
-    ]),
-  ],
-  [
-    "packages/workbench/src/workspace/extensions.ts",
-    new Set(["deployment/useModule.tsx", "attribution/useModule.tsx"]),
-  ],
+const composition = new Set([
+  "packages/workbench/src/Shell.tsx",
+  "packages/workbench/src/workspace/mission/MissionWorkspace.tsx",
 ]);
 
 export function dependencyViolation(from, to) {
@@ -28,6 +17,11 @@ export function dependencyViolation(from, to) {
   to = normalize(to);
   const owner = featureOf(from),
     target = featureOf(to);
+  if (/packages\/workbench\/src\/workspace\/mission\/(model|state)\//.test(from) &&
+      (/\/workspace\/mission\/ui\//.test(to) || to.endsWith('/mission/styles.css') || composition.has(to)))
+    return "Mission state and model must not depend on presentation or composition";
+  if (from.includes('/workspace/mission/model/') && /^(react|react-dom)(\/|$)/.test(to))
+    return "Mission model must not depend on React";
   const featureLogic = from.match(/packages\/workbench\/src\/features\/([^/]+)\/(model|state)\//)?.[1];
   if (from.includes("/features/") && from.includes("/model/") &&
       /^(react|react-dom)(\/|$)/.test(to))
@@ -41,13 +35,11 @@ export function dependencyViolation(from, to) {
       /packages\/workbench\/src\/task\/(ui|setup|progress)\//.test(to))
     return "Task state must not depend on task presentation";
   if (target && owner !== target) {
-    const entry = to.split("/features/")[1];
-    if (!composition.get(from)?.has(entry))
-      return "Feature implementation may only be imported by its own module or its declared composition entry";
+    return "Feature implementation may only be imported by its own module";
   }
   if (
     owner &&
-    (composition.has(to) || to.endsWith("/workspace/noExtensions.ts"))
+    composition.has(to)
   )
     return "Features must not import the application composition layer";
   if (
@@ -100,8 +92,7 @@ export function checkArchitecture(root) {
   const errors = [];
   const workbenchSource = path.join(root, "packages", "workbench", "src");
   const rootEntries = new Set([
-    "App.tsx", "ErrorBoundary.tsx", "runtime.ts",
-    "Shell.tsx", "styles.css", "module-navigation.css", "types.ts",
+    "ErrorBoundary.tsx", "runtime.ts", "Shell.tsx", "types.ts",
   ]);
   if (fs.existsSync(workbenchSource))
     for (const entry of fs.readdirSync(workbenchSource, { withFileTypes: true }))

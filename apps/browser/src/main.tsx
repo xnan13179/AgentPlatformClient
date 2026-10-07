@@ -2,8 +2,8 @@ import React from 'react';
 import {createRoot} from 'react-dom/client';
 import Shell from '../../../packages/workbench/src/Shell';
 import ErrorBoundary from '../../../packages/workbench/src/ErrorBoundary';
-import '../../../packages/workbench/src/styles.css';
-import '../../../packages/workbench/src/module-navigation.css';
+
+
 
 // Some intranet HTTP origins provide getRandomValues but not randomUUID.
 // These IDs identify local UI records; they are not authentication credentials.

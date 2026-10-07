@@ -1,31 +1,19 @@
-# 客户端工作台目录与职责
+# 任务工作台结构
 
-`apps/web` 是桌面渲染器入口，`apps/browser` 是参考网页入口，两者复用 `packages/workbench`。跨端数据类型放在 `packages/contracts`，无界面业务规则放在 `packages/domain`，请求客户端放在 `packages/api-client`；Electron 主进程与安全桥接留在 `apps/desktop`。
+一次左侧会话对应一次完整模拟任务。中间始终保留网络拓扑，下方是日志和紧凑输入栏；右侧通过轨迹、节点、报告、对话四个独立 Tab 展示内容，点击资产、证据或询问时切换到对应面板。
 
-## 工作台目录
+| 目录 | 职责 |
+| --- | --- |
+| apps/web、apps/browser | 桌面渲染器与网页入口 |
+| packages/workbench/src/Shell.tsx | 统一工作台入口 |
+| workspace/mission/MissionWorkspace.tsx | 三栏组装与面板开关 |
+| workspace/mission/model | 任务、节点、操作、会话类型 |
+| workspace/mission/state | 会话隔离、本机持久化、模拟进度与历史选择 |
+| workspace/mission/ui | Inspector 详情 Tab、GraphScene 图坐标与交互、GraphAsset 设备造型、时间轴、聊天、输入栏 |
+| packages/domain/mission.mjs | 无 UI 依赖的模拟操作生成与历史投影 |
+| packages/contracts、packages/api-client | 保留的跨端契约与运输能力，当前模拟工作台尚未调用 |
+| apps/desktop | Electron 主进程与安全桥接 |
 
-| 位置 | 负责内容 | 修改时的主要检查 |
-| --- | --- | --- |
-| `src/App.tsx`、`src/Shell.tsx` | 页面与任务组装、模块切换、跨模块回调 | 桌面、网页、单模块回归 |
-| `src/module-navigation.css` | 顶部横向模块导航与模块侧栏标题布局 | 桌面、网页、窄屏回归 |
-| `src/features/<模块>/useModule.tsx` | 模块入口：页面槽位、详情标签、AI 上下文和命令 | 对应模块与架构检查 |
-| `src/features/<模块>/ui/` | 该模块独有的页面与详情组件 | 对应模块界面回归 |
-| `src/features/<模块>/state/` | 任务隔离的 React 状态与模块操作 | 数据恢复与模块回归 |
-| `src/features/<模块>/model/` | 不依赖 React 界面的数据、布局和投影；核心规则仍在 `packages/domain` | 单元与模块回归 |
-| `src/features/<模块>/styles.css` | 以 `data-feature` 限定的模块样式 | 架构检查与跨页回归 |
-| `src/workspace/`、`src/workspace/graph/` | 共享契约、聊天、通用详情、2D/3D 画布与选择 | 三个模块的界面回归 |
-| `src/task/state/` | 任务类型、本机存储、执行计划适配、部署输入快照 | 数据恢复与任务隔离回归 |
-| `src/task/ui/`、`src/task/setup/`、`src/task/progress/` | 任务列表、任务操作、创建流程和过程展示 | 桌面与网页任务回归 |
-| `src/platform/server/`、`agent/`、`collection/`、`inventory/`、`observation/`、`evidence/` | 平台连接及采集 UI；不实现服务端执行器 | 对应合成数据集成回归 |
-| `src/settings/` | AI、网页和平台设置界面 | 设置回归 |
-| `src/lib/` | 不含页面状态的共享展示辅助函数 | 单元检查 |
+模拟数据按资产发现、拓扑构建、体检分析、蜜点部署、研判溯源分阶段产生，每个操作有稳定 ID、输出和证据 ID。历史图从操作日志投影，不修改最新任务；任务恢复为暂停。新数据使用 honeyagent.mission.v1，旧任务存储保留。
 
-## 依赖方向
-
-`App/Shell → 模块入口、task、platform、settings、workspace`；`模块 → 自身 ui/state/model、workspace、task/state、contracts/domain`。`workspace` 和 `task` 不反向导入某个模块实现。2D/3D 共用图数据与选中资产；蜜点标记通过 `GraphDecorations` 传给画布。
-
-新增功能先放进对应模块的 `ui/`、`state/` 或 `model/`。只有被两个以上模块真正共用的组件才进入 `workspace/`；本机任务记录进入 `task/state/`，平台请求与采集界面进入 `platform/`。不要把新组件继续平铺到 `src/` 根目录。模块组装入口固定，不能为切换页面条件调用 React hooks。
-
-顶部 `module-switcher` 负责模块切换；左侧仅呈现当前模块的任务与操作。桌面和网页的实际入口分别是 `apps/web/src/main.tsx` 与 `apps/browser/src/main.tsx`，两者加载同一份导航样式。
-
-这次目录整理保留了现有本机存储键、任务格式和模块入口。`App.tsx` 与平台面板仍是较大的编排文件，后续拆分时应先划定状态与回调边界，再逐步提取，不改变当前的执行或恢复语义。详见 [工作区模块边界](workspace-modules.md)。
+当前聊天是本地上下文规则回复，所有资产、连接、风险和部署均为合成演示，不执行网络操作。旧三个页面、模块切换、平台设置面板和对应交互测试已删除；领域规则和安全通信测试仍保留。

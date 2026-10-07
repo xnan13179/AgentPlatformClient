@@ -13,7 +13,7 @@ test("feature boundaries reject cross-feature code, types, and composition backd
       base + "features/deployment/model/data.ts",
     ),
   );
-  assert.ok(check(base + "features/attribution/ui/view.tsx", base + "App.tsx"));
+  assert.ok(check(base + "features/attribution/ui/view.tsx", base + "Shell.tsx"));
   assert.ok(
     check(
       base + "workspace/graph/GraphPanel.tsx",
@@ -24,12 +24,11 @@ test("feature boundaries reject cross-feature code, types, and composition backd
     check(base + "features/topology/ui/view.tsx", base + "workspace/contracts.ts"),
     null,
   );
-  assert.equal(
+  assert.ok(
     check(
       base + "workspace/extensions.ts",
       base + "features/deployment/useModule.tsx",
     ),
-    null,
   );
   assert.ok(
     check(
@@ -42,6 +41,8 @@ test("feature boundaries reject cross-feature code, types, and composition backd
   assert.ok(check(base + "features/deployment/state/useDeployment.ts", base + "features/deployment/ui/DeploymentInspector.tsx"));
   assert.ok(check(base + "features/deployment/model/data.ts", "react"));
   assert.ok(check(base + "task/state/storage.ts", base + "task/ui/TaskRail.tsx"));
+  assert.ok(check(base + "workspace/mission/state/useMission.ts", base + "workspace/mission/ui/GraphScene.tsx"));
+  assert.ok(check(base + "workspace/mission/model/types.ts", "react"));
 });
 test("feature CSS cannot escape its scope or define global animations", async () => {
   const { cssViolations: check } = await checker;

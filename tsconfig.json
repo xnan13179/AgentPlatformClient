@@ -15,12 +15,7 @@
     "resolveJsonModule": true,
     "allowJs": true,
     "checkJs": false,
-    "noEmit": true,
-    "paths": {
-      "@honeyagent/extensions": [
-        "./packages/workbench/src/workspace/extensions.ts"
-      ]
-    }
+    "noEmit": true
   },
   "include": [
     "packages",
