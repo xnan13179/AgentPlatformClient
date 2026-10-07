@@ -608,12 +608,13 @@ export default function App({
     modules.find((module) => module.id === page) || topologyModule;
   useEffect(() => { if (task.kind === "deployment") onStatus(task.id, currentModule.taskStatus ?? "待部署"); }, [task.id, task.kind, currentModule.taskStatus, onStatus]);
   const showingWarehouse = warehouseOpen && !!modules.find((module) => module.id === "deployment")?.warehouse;
+  const sidebarModule = showingWarehouse || emptyDeployment ? "deployment" : page;
   return (
     <div
       data-feature={showingWarehouse || emptyDeployment ? "deployment" : page}
       className={`app-shell ${!showingWarehouse && !emptyDeployment && rightOpen && currentModule.showInspector !== false ? "" : "details-closed"}`}
     >
-      <aside className="sidebar">
+      <header className="module-header">
         <div className="brand">
           <div className="brand-symbol">
             <Network size={23} />
@@ -623,7 +624,7 @@ export default function App({
             <small>内网欺骗防御平台</small>
           </div>
         </div>
-        <nav>
+        <nav className="module-switcher" aria-label="模块切换">
           {modules.map((module, i) => {
             const p = module.id,
               I =
@@ -636,7 +637,8 @@ export default function App({
               <button
                 key={p}
                 onClick={() => changePage(p)}
-                className={"nav-item " + ((emptyDeployment && p === "deployment") || (page === p && !showingWarehouse && !emptyDeployment) ? "active" : "")}
+                className={"module-tab " + (sidebarModule === p ? "active" : "")}
+                aria-current={sidebarModule === p ? "page" : undefined}
               >
                 <I size={19} />
                 <span>{names[p]}</span>
@@ -645,6 +647,13 @@ export default function App({
             );
           })}
         </nav>
+      </header>
+      <aside className="sidebar" aria-label="当前模块侧栏">
+        <div className="module-sidebar-heading">
+          <span>当前模块</span>
+          <strong>{names[sidebarModule]}</strong>
+          <small>{sidebarModule === "deployment" ? "部署任务与蜜点配置" : sidebarModule === "analysis" ? "任务研判与证据分析" : "内网体检与拓扑资产"}</small>
+        </div>
         {(page === "deployment" || showingWarehouse || emptyDeployment) && modules.some((module) => module.id === "deployment") && <button className={"nav-item warehouse-nav " + (showingWarehouse ? "active" : "")} onClick={workspaceContext.openWarehouse}><Hexagon size={19} /><span>蜜点仓库</span></button>}
         {!showingWarehouse && currentModule.sidebar}
         {taskRail}

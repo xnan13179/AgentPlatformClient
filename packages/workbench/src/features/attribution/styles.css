@@ -450,19 +450,23 @@
   flex-direction: column;
   gap: 10px;
 }
-[data-feature="analysis"] .work-mode-tabs {
+[data-feature="analysis"] .analysis-side-tabs {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 0 12px;
 }
-[data-feature="analysis"] .work-mode-tabs button {
+[data-feature="analysis"] .analysis-side-tabs button {
+  width: 100%;
+  justify-content: flex-start;
   background: #0d1422;
   border: 1px solid #27314b;
   border-radius: 8px;
   color: #74869f;
   font-size: 12px;
-  padding: 8px 16px;
+  padding: 10px 12px;
 }
-[data-feature="analysis"] .work-mode-tabs button.active {
+[data-feature="analysis"] .analysis-side-tabs button.active {
   color: #cfd8e9;
   border-color: #438bff88;
   background: #101b2b;

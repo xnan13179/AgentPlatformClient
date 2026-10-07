@@ -100,8 +100,8 @@ export function checkArchitecture(root) {
   const errors = [];
   const workbenchSource = path.join(root, "packages", "workbench", "src");
   const rootEntries = new Set([
-    "App.tsx", "ErrorBoundary.tsx", "main.tsx", "runtime.ts",
-    "Shell.tsx", "styles.css", "types.ts",
+    "App.tsx", "ErrorBoundary.tsx", "runtime.ts",
+    "Shell.tsx", "styles.css", "module-navigation.css", "types.ts",
   ]);
   if (fs.existsSync(workbenchSource))
     for (const entry of fs.readdirSync(workbenchSource, { withFileTypes: true }))

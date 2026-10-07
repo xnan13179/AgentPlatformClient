@@ -26,9 +26,9 @@ app.whenReady().then(async()=>{
   // A disabled module's invalid state must not break the topology workspace.
   await run(`{localStorage.clear();localStorage.setItem('honeyagent.web.v1.tasks',JSON.stringify([{id:'isolation',title:'隔离测试',createdAt:new Date().toISOString()}]));localStorage.setItem('honeyagent.web.v1.active',JSON.stringify('isolation'));localStorage.setItem('honeyagent.web.v1.isolation.page',JSON.stringify('analysis'));localStorage.setItem('honeyagent.web.v1.isolation.cursor','999');localStorage.setItem('honeyagent.web.v1.isolation.filter',JSON.stringify('honey'));}`);
   await win.loadURL(base+'/');
-  for(let attempt=0;attempt<30 && !await run(`!!document.querySelector('.sidebar nav button, .recovery-screen')`);attempt++)await sleep(100);
-  assert.equal(await run(`document.querySelectorAll('.sidebar nav button').length`),1);
-  assert.equal(await run(`document.querySelector('.sidebar nav button').textContent.includes('网络拓扑')`),true);
+  for(let attempt=0;attempt<30 && !await run(`!!document.querySelector('.module-switcher button, .recovery-screen')`);attempt++)await sleep(100);
+  assert.equal(await run(`document.querySelectorAll('.module-switcher button').length`),1);
+  assert.equal(await run(`document.querySelector('.module-switcher button').textContent.includes('网络拓扑')`),true);
   assert.equal(await run(`!!document.querySelector('.recovery-screen')`),false);
   assert.equal(await run(`document.querySelector('.app-shell').dataset.feature`),'topology');
   assert.equal(await run(`localStorage.getItem('honeyagent.web.v1.isolation.cursor')`),'999');

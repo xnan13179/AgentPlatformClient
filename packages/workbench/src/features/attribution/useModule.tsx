@@ -495,6 +495,12 @@ export function useAttributionModule(
     footerHint: "查询 IP 溯源 · 双击展开关联 · 右键查看全部操作",
     rightView,
     setRightView,
+    sidebar: (
+      <div className="analysis-side-tabs" role="tablist" aria-label="研判视图">
+        <button role="tab" aria-selected={workMode === "trace"} className={workMode === "trace" ? "active" : ""} onClick={() => setWorkMode("trace")}>溯源图谱</button>
+        <button role="tab" aria-selected={workMode === "replay"} className={workMode === "replay" ? "active" : ""} onClick={() => { setWorkMode("replay"); setPlaying(false); }}>攻击链回放</button>
+      </div>
+    ),
     heading: (
       <span className="case-badge">
         <ShieldCheck size={17} />
@@ -519,27 +525,6 @@ export function useAttributionModule(
     ),
     workspace: (
       <div className="trace-workspace">
-        <div className="work-mode-tabs" role="tablist">
-          <button
-            role="tab"
-            aria-selected={workMode === "trace"}
-            className={workMode === "trace" ? "active" : ""}
-            onClick={() => setWorkMode("trace")}
-          >
-            溯源图谱
-          </button>
-          <button
-            role="tab"
-            aria-selected={workMode === "replay"}
-            className={workMode === "replay" ? "active" : ""}
-            onClick={() => {
-              setWorkMode("replay");
-              setPlaying(false);
-            }}
-          >
-            攻击链回放
-          </button>
-        </div>
         {workMode === "trace" ? (
           <TraceGraphCanvas
             graph={graph}

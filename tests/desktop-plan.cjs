@@ -30,7 +30,7 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
  await run(`{const fields=[...document.querySelectorAll('.warehouse-card:first-child input')];const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;['测试文件蜜点','bait.docx','bait-tracked.docx'].forEach((value,index)=>{setter.call(fields[index],value);fields[index].dispatchEvent(new Event('input',{bubbles:true}))})}`);
  await click('保存配置');await sleep(100);
  assert.match(await run(`document.querySelector('.warehouse-list').textContent`),/测试文件蜜点/);
- await run(`document.querySelectorAll('.sidebar nav button')[2].click()`);await sleep(100);
+ await run(`document.querySelectorAll('.module-switcher button')[2].click()`);await sleep(100);
  await click('创建蜜点部署任务');await sleep(100);
  assert.ok(await run(`!!document.querySelector('.deployment-overview')`),'new deployment task has its own overview');
  await run(`document.querySelector('.workspace-switcher button:nth-child(2)').click()`);await sleep(100);
@@ -39,8 +39,8 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
  await click('确认模拟部署');
  for(let i=0;i<50;i++){if(await run(`document.querySelector('.instances').textContent.includes('模拟运行中')`))break;await sleep(100)}
  assert.match(await run(`document.querySelector('.instances').textContent`),/模拟运行中/);
- await run(`document.querySelectorAll('.sidebar nav button')[0].click()`);await sleep(150);
- await run(`document.querySelectorAll('.sidebar nav button')[2].click()`);await sleep(150);
+ await run(`document.querySelectorAll('.module-switcher button')[0].click()`);await sleep(150);
+ await run(`document.querySelectorAll('.module-switcher button')[2].click()`);await sleep(150);
  assert.ok(await run(`!!document.querySelector('.deployment-overview')`),'deployment navigation opens the global overview');
  assert.match(await run(`document.querySelector('.deployment-overview-instances').textContent`),/模拟运行中/);
  await run(`document.querySelector('.workspace-switcher button:nth-child(2)').click()`);await sleep(100);
@@ -53,7 +53,7 @@ app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',
  assert.equal(await run(`document.querySelectorAll('.instance-row').length`),1,'page switch preserves deployment state');
  await run(`document.querySelector('.instance-row button').click()`);await sleep(100);
  assert.equal(await run(`document.querySelectorAll('.instance-row').length`),0);
- await run(`document.querySelectorAll('.sidebar nav button')[0].click()`);await sleep(100);
+ await run(`document.querySelectorAll('.module-switcher button')[0].click()`);await sleep(100);
  console.log('PASS: shared topology selection, deployment preview, execution, page switch and removal');
  await click('查看任务');assert.equal(await run(`!!document.querySelector('.local-plan-options')`),false,'normal tasks exclude demo controls');assert.equal(await run(`!!document.querySelector('.server-connection')`),false,'normal tasks exclude connection setup');await run(`document.querySelector('[aria-label="关闭任务"]').click()`);await run(`document.querySelector('[aria-label="打开设置"]').click()`);await click('演示与试用');await click('配置本地演示计划');await sleep(150);assert.ok(await run(`document.querySelector('dialog[aria-label="本地演示计划"]').open`));assert.equal(await run(`document.querySelectorAll('dialog[open]').length`),1,'plan editor replaces task view rather than stacking dialogs');
  assert.equal(await run(`document.querySelector('[aria-label="执行模式"]').value`),'collaborative');
