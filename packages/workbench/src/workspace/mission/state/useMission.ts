@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { createOperations, projectGraph, validateScope } from '../../../../../domain/mission.mjs';
+import { startMission, projectGraph, validateScope, approveStage, cancelStage, advanceMission, stages } from '../../../../../domain/mission.mjs';
 import type { Session, MissionNode, Operation } from '../model/types';
 const key = 'honeyagent.mission.v1';
 const fresh = (): Session => ({ id: crypto.randomUUID(), title: '新任务', scope: '', note: '', status: 'draft', completed: 0, operations: [], messages: [] });
@@ -10,7 +10,7 @@ function restore() { try {
     const sessions = JSON.parse(raw) as Session[];
     if (!Array.isArray(sessions) || !sessions.length || sessions.some(s => !s.id || !Array.isArray(s.operations) || !Array.isArray(s.messages) || !Number.isInteger(s.completed) || s.completed < 0 || s.completed > s.operations.length))
         throw Error();
-    return { sessions: sessions.map(s => ({ ...s, status: s.status === 'running' ? 'paused' as const : s.status })), error: '' };
+    return { sessions: sessions.map(s => ({ ...s, status: s.status === 'running' ? 'paused' as const : s.status, awaitingApproval: s.status === 'running' ? true : s.awaitingApproval })), error: '' };
 }
 catch {
     return { sessions: [fresh()], error: '任务记录读取失败，原数据已保留。' };
@@ -27,13 +27,7 @@ export function useMission() {
     } }, [sessions, initial.error]);
     useEffect(() => { const timer = setInterval(() => setSessions(all => {
         if (!all.some(s => s.status === 'running')) return all;
-        return all.map(s => {
-            if (s.status !== 'running') return s;
-            const op = s.operations[s.completed];
-            const completed = Math.min(s.completed + 1, s.operations.length);
-            return { ...s, completed, status: completed === s.operations.length ? 'completed' as const : 'running' as const,
-                messages: op ? [...s.messages, { id: crypto.randomUUID(), role: 'assistant' as const, text: `模拟智能体 · ${op.title}\n${op.output}\n证据：${op.evidence}` }] : s.messages };
-        });
+        return all.map(s => advanceMission(s, new Date().toISOString(), crypto.randomUUID()) as Session);
     }), 1200); return () => clearInterval(timer); }, []);
     function update(fn: (s: Session) => Session) { setSessions(all => all.map(s => s.id === active ? fn(s) : s)); }
     function choose(id: string) { setActive(id); setHistory(null); setSelected(''); }
@@ -58,8 +52,18 @@ export function useMission() {
         update(s => ({ ...s, messages: [...s.messages, { id: crypto.randomUUID(), role: 'user', text: text.trim() }, { id: crypto.randomUUID(), role: 'assistant', text: context + '\n以上来自合成演示数据，未执行真实探测、漏洞验证或部署。' }] }));
     }
     return { sessions, session, choose, graph, node, operation, cursor, history, selected, setSelected, inspect, latest: () => setHistory(null), ask, storageError,
+        stage: stages.find(stage => stage.id === session.operations[session.completed]?.stage),
+        authorize: (mode: 'once' | 'stage') => update(s => approveStage(s, mode) as Session),
+        cancel: () => update(s => cancelStage(s) as Session),
+        remove: (id: string) => {
+            const remaining = sessions.filter(s => s.id !== id);
+            if (remaining.length === sessions.length) return;
+            const next = remaining.length ? remaining : [fresh()];
+            setSessions(next);
+            if (active === id) choose(next[0].id);
+        },
         create: () => { const s = fresh(); setSessions(all => [s, ...all]); choose(s.id); },
         start: (scope: string, note: string) => { const error = validateScope(scope); if (error)
-            return error; update(s => ({ ...s, title: scope + ' · 网络任务', scope, note, status: 'running', operations: createOperations(scope) as Operation[], completed: 0, messages: [{ id: crypto.randomUUID(), role: 'assistant', text: '任务已建立，开始模拟资产发现。' }] })); return ''; },
-        toggle: () => update(s => ({ ...s, status: s.status === 'running' ? 'paused' : s.status === 'paused' ? 'running' : s.status })) };
+            return error; update(s => startMission(s, scope, note, crypto.randomUUID()) as Session); return ''; },
+        toggle: () => update(s => ({ ...s, status: s.status === 'running' ? 'paused' : s.status, awaitingApproval: s.status !== 'completed' && s.status !== 'draft' })) };
 }

@@ -1,3 +1,6 @@
+export type Finding = {id:string; title:string; severity:'high'|'medium'|'low'; category:string; description:string; recommendation:string; evidence:string; status:string; verified:boolean};
+export type Assessment = {nodeId:string; asset:string; ip:string; severity:Finding['severity']; services:string[]; summary:string; findings:Finding[]; source:string};
+export type Investigation = {source:string; summary:string; chain:{id:string; time:string; title:string; asset:string; detail:string; evidence:string; certainty:string}[]; attribution:null|{conclusion:string; confidence:string; clues:string[]; gaps:string[]; evidence:string[]}; family:null|{conclusion:string; category:string; confidence:string; traits:string[]; gaps:string[]; evidence:string[]}};
 export type MissionNode = {
     id: string;
     name: string;
@@ -12,6 +15,9 @@ export type MissionNode = {
     discoveredBy?: string;
 };
 export type Operation = {
+    completedAt?: string;
+    assessment?: Assessment;
+    investigation?: Investigation;
     id: string;
     index: number;
     stage: string;
@@ -33,6 +39,8 @@ export type Session = {
     note: string;
     status: 'draft' | 'running' | 'paused' | 'completed';
     completed: number;
+    awaitingApproval?: boolean;
+    executionLimit?: number;
     operations: Operation[];
     messages: {
         id: string;
