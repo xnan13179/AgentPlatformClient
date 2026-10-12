@@ -14,11 +14,11 @@ test('scan execution produces one final result instead of a message for every op
   assert.equal(session.messages.length, 2);
   const result = session.messages[1];
   assert.equal(result.kind, 'result');
-  assert.match(result.text, /6 个资产、5 条连接/);
+  assert.match(result.text, /12 个资产、11 条连接/);
   assert.match(result.text, /待复核/);
   assert.match(result.text, /合成演示数据/);
   assert.match(result.text, /未执行真实探测、漏洞验证或部署/);
-  assert.equal(projectGraph(session.operations, session.completed - 1).nodes.length, 6);
+  assert.equal(projectGraph(session.operations, session.completed - 1).nodes.length, 12);
 });
 
 test('legacy scan messages are omitted from the view without mutating stored records or genuine replies', async () => {

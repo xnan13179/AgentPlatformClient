@@ -1,9 +1,15 @@
 const { app, BrowserWindow } = require('electron');
+app.disableHardwareAcceleration();
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), http = require('node:http');
 app.setPath('userData', path.resolve('.local/mission-test-' + Date.now()));
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const timeout = setTimeout(() => { console.error('Mission UI timeout'); app.exit(1); }, 120000);
 async function verify(win) {
+  // Keep physical mouse activity on the desktop out of trusted test pointer events.
+  win.webContents.setBackgroundThrottling(false);
+  win.setIgnoreMouseEvents(true);
+  win.show();
+  win.webContents.debugger.attach('1.3');
   const run = code => win.webContents.executeJavaScript(code);
   async function until(code, label) { for (let i = 0; i < 450; i++) { if (await run(code)) return; await sleep(100); } throw Error(label); }
   async function click(text) {
@@ -15,41 +21,55 @@ async function verify(win) {
     await sleep(100);
   }
   async function tab(name) { await run(`document.querySelector('#tab-${name}').click()`); await sleep(100); }
-  async function shot(name) { await sleep(250); fs.mkdirSync('.local', { recursive: true }); fs.writeFileSync('.local/mission-' + name + '.png', (await win.webContents.capturePage()).toPNG()); }
+  async function shot(name) {
+    win.show();
+    await sleep(350); fs.mkdirSync('.local', { recursive: true });
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try { fs.writeFileSync('.local/mission-' + name + '.png', (await win.webContents.capturePage()).toPNG()); return; }
+      catch (error) { if (attempt === 2) throw error; await sleep(500); }
+    }
+  }
   async function noOverflow() { assert.ok(await run(`document.documentElement.scrollWidth === innerWidth`), 'no horizontal page overflow'); }
   async function dragSidebar(side, delta) {
-    win.show();
-    win.focus();
-    await sleep(100);
+    await sleep(300);
     const point = await run(`(() => { const r = document.querySelector('.${side}-resizer').getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`);
-    win.webContents.sendInputEvent({ type: 'mouseMove', ...point });
-    win.webContents.sendInputEvent({ type: 'mouseDown', ...point, button: 'left', clickCount: 1, modifiers: ['leftButtonDown'] });
+    await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point });
+    await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', buttons: 1, clickCount: 1 });
     await sleep(50);
     for (let step = 1; step <= 8; step++) {
-      win.webContents.sendInputEvent({ type: 'mouseMove', x: point.x + Math.round(delta * step / 8), y: point.y, modifiers: ['leftButtonDown'] });
+      await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x + Math.round(delta * step / 8), y: point.y, button: 'left', buttons: 1 });
       await sleep(25);
     }
-    win.webContents.sendInputEvent({ type: 'mouseUp', x: point.x + delta, y: point.y, button: 'left', clickCount: 1 });
+    await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent', { type: 'mouseReleased', x: point.x + delta, y: point.y, button: 'left', buttons: 0, clickCount: 1 });
     await sleep(100);
   }
   await until(`!!document.querySelector('.mission-setup')`, 'setup');
   await run(`localStorage.setItem('honeyagent.v3.legacy-proof','keep')`);
   await shot('setup');
-  await click('开始模拟任务 →');
+  assert.match(await run(`document.querySelector('.mission-brand').textContent`), /TraceGrid/);
+  await label('设置'); assert.ok(await run(`document.querySelector('.settings-dialog').open`));
+  await shot('settings'); await label('关闭设置');
+  await click('开始任务 →');
   assert.ok(await run(`document.querySelector('.topology-workspace').getClientRects().length > 0 && !document.querySelector('.mission-chat')`), 'new task defaults to topology');
   assert.ok(await run(`!!document.querySelector('.mission-graph.view-3d')`), '3D is the default projection');
-  assert.ok(await run(`document.querySelector('.mission-graph').getBoundingClientRect().height >= innerHeight - 24`), 'canvas uses the full center height');
+  assert.ok(await run(`document.querySelector('.mission-graph').getBoundingClientRect().height >= innerHeight * .55`), 'canvas keeps most of the center with default docks');
   assert.equal(await run(`!!document.querySelector('.stage-gate')`), false);
+  assert.ok(await run(`!!document.querySelector('.mission-composer') && !!document.querySelector('.mission-logs')`), 'bottom composer and log dock are visible by default');
   await until(`document.querySelectorAll('[data-node]').length >= 2`, 'automatic discovery');
   await label('暂停任务');
   const count = await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].completed`);
   await sleep(1400);
   assert.equal(await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].completed`), count);
   await click('执行本阶段');
-  await until(`!!document.querySelector('.stage-gate[data-stage="topology"]')`, 'stage boundary');
-  assert.equal(await run(`document.querySelectorAll('[data-node]').length`), 6);
+  await until(`!!document.querySelector('.stage-gate[data-stage="health"]')`, 'stage boundary');
+  assert.equal(await run(`document.querySelectorAll('[data-node]').length`), 12);
   assert.equal(await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].messages.length`), 1, 'scan steps do not become messages');
   await shot('stage-gate');
+  assert.ok(await run(`document.querySelector('.stage-gate').getBoundingClientRect().height < 210`), 'stage gate is compact');
+  assert.equal(await run(`document.querySelectorAll('.timeline-stage').length`), 2, 'topology and health are the only emitted stages');
+  assert.match(await run(`document.querySelector('.timeline-stage').textContent`), /拓扑构建/);
+  assert.ok(await run(`!!document.querySelector('.timeline-spine') && !!document.querySelector('.event-connector')`));
+  assert.equal(await run(`document.querySelectorAll('[data-attack-event]').length`), 0, 'attack overlay waits for trace stage');
   const originalCanvasWidth = await run(`document.querySelector('.mission-graph').getBoundingClientRect().width`);
   await dragSidebar('left', 60);
   assert.equal(await run(`Math.round(document.querySelector('.session-rail').getBoundingClientRect().width)`), 284);
@@ -68,12 +88,14 @@ async function verify(win) {
   await tab('report'); assert.equal(await run(`!!document.querySelector('.stage-gate')`), false, 'analysis tab has no stage gate');
   await tab('chat'); assert.equal(await run(`!!document.querySelector('.stage-gate')`), false, 'chat has no stage gate');
   assert.ok(await run(`!!document.querySelector('.mission-chat.right') && !!document.querySelector('.mission-inspector')`), 'compact docked conversation');
+  assert.equal(await run(`!!document.querySelector('.mission-composer')`), false, 'sidebar chat and bottom composer are mutually exclusive');
   assert.equal(await run(`document.querySelector('.chat-messages').textContent.includes('发现 边界网关')`), false);
   await tab('timeline');
+  assert.ok(await run(`!!document.querySelector('.mission-composer')`), 'leaving sidebar chat restores bottom composer');
   assert.ok(await run(`!!document.querySelector('#panel-timeline .stage-gate')`));
   await tab('timeline');
   const discoveryEnd = await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].completed`);
-  await click('暂不执行'); await sleep(1400);
+  await label('暂不执行'); await sleep(1400);
   assert.equal(await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].completed`), discoveryEnd);
   await label('继续任务'); await click('仅执行一步');
   await until(`!!document.querySelector('.stage-gate') && JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].completed === ${discoveryEnd + 1}`, 'one step only');
@@ -85,28 +107,34 @@ async function verify(win) {
   await click('2D'); assert.ok(await run(`!!document.querySelector('.view-2d [data-node="gateway"].selected')`));
   await click('3D'); assert.ok(await run(`!!document.querySelector('.view-3d [data-node="gateway"].selected')`));
   await shot('3d');
-  await click('问节点');
+  await run(`(() => { const el=document.querySelector('[aria-label="询问智能体"]'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(el,'解释选中节点及其发现依据'); el.dispatchEvent(new Event('input',{bubbles:true})); })()`);
+  await label('发送');
   assert.ok(await run(`!!document.querySelector('.mission-chat.right') && document.querySelector('.mission-graph').getClientRects().length > 0`));
   assert.match(await run(`document.querySelector('.chat-messages').textContent`), /边界网关/);
   assert.ok(await run(`!!document.querySelector('.message-heading') && !!document.querySelector('.message-field')`));
   await shot('chat');
+  assert.ok(await run(`getComputedStyle(document.querySelector('.chat-message.user .chat-avatar')).display !== 'none'`), 'user has an avatar');
   await label('展开对话');
   assert.ok(await run(`!!document.querySelector('.mission-chat.expanded') && Math.abs(document.querySelector('.mission-chat.expanded').getBoundingClientRect().height - innerHeight) < 1`));
   assert.match(await run(`document.querySelector('.mission-chat.expanded').textContent`), /边界网关/);
+  assert.ok(await run(`document.querySelector('.chat-message.user .chat-avatar').getBoundingClientRect().left > document.querySelector('.chat-message.user .chat-body').getBoundingClientRect().left`), 'user avatar sits to the right of the question');
   await shot('chat-fullscreen');
   await label('还原对话');
   assert.ok(await run(`!!document.querySelector('.mission-chat.right') && !document.querySelector('.mission-chat.expanded')`));
   await tab('timeline'); await click('2D');
-  await label('切换日志'); assert.ok(await run(`!!document.querySelector('.mission-logs')`));
+  assert.ok(await run(`!!document.querySelector('.mission-logs')`));
   assert.ok(await run(`!!document.querySelector('.log-lines time[datetime]') && !!document.querySelector('.log-level')`));
+  await run(`(() => { const el=document.querySelector('[aria-label="搜索日志"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'op-001'); el.dispatchEvent(new Event('input',{bubbles:true})); })()`); await sleep(100);
+  assert.equal(await run(`document.querySelectorAll('.log-row').length`), 1);
+  await run(`(() => { const el=document.querySelector('[aria-label="搜索日志"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,''); el.dispatchEvent(new Event('input',{bubbles:true})); })()`); await sleep(100);
   await run(`document.querySelector('[aria-label="调整日志高度"]').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true}))`); await sleep(100);
-  assert.equal(await run(`document.querySelector('.mission-logs').getBoundingClientRect().height`), 136);
+  assert.equal(await run(`document.querySelector('.mission-logs').getBoundingClientRect().height`), 168);
   await label('收起日志'); assert.ok(await run(`document.querySelector('.mission-logs').getBoundingClientRect().height <= 41`));
   await label('展开日志'); await label('切换日志');
   await label('隐藏右侧栏'); assert.equal(await run(`!!document.querySelector('.mission-inspector')`), false);
   assert.equal(await run(`!!document.querySelector('.stage-gate')`), false);
   await label('展开右侧栏');
-  assert.equal(await run(`!!document.querySelector('.mission-composer') || !!document.querySelector('.workspace-nav') || !!document.querySelector('.workspace-header')`), false, 'canvas has no redundant bars or composer');
+  assert.equal(await run(`!!document.querySelector('.workspace-nav') || !!document.querySelector('.workspace-header')`), false, 'canvas has no redundant bars or composer');
   await label('隐藏左侧栏'); assert.ok(await run(`document.querySelector('.session-rail').getBoundingClientRect().width <= 44`));
   await label('展开左侧栏');
   await tab('timeline');
@@ -114,7 +142,7 @@ async function verify(win) {
   assert.equal(await run(`document.querySelectorAll('[data-node]').length`), 0);
   assert.match(await run(`document.querySelector('.operation-details').textContent`), /SIM-001/);
   await click('问此操作'); assert.match(await run(`document.querySelector('.chat-messages').textContent`), /op-001/);
-  await tab('timeline'); await click('返回最新'); assert.equal(await run(`document.querySelectorAll('[data-node]').length`), 6);
+  await tab('timeline'); await click('返回最新'); assert.equal(await run(`document.querySelectorAll('[data-node]').length`), 12);
   await click('新任务'); assert.ok(await run(`!!document.querySelector('.mission-setup')`));
   assert.equal(await run(`document.querySelectorAll('.session-item').length`), 2);
   await run(`document.querySelectorAll('.session-item')[1].click()`); await sleep(100);
@@ -124,20 +152,23 @@ async function verify(win) {
   await win.reload(); await until(`!!document.querySelector('.mission-setup')`, 'reload draft');
   assert.equal(await run(`localStorage.getItem('honeyagent.v3.legacy-proof')`), 'keep');
   await run(`document.querySelectorAll('.session-item')[1].click()`); await sleep(100);
-  for (let stage = 0; stage < 5; stage++) {
-    if (await run(`!!document.querySelector('.run-state.completed')`)) break;
-    await until(`!!document.querySelector('.stage-gate')`, 'stage decision'); await click('执行本阶段');
-    await until(`!!document.querySelector('.stage-gate') || !!document.querySelector('.run-state.completed')`, 'stage stops');
-  }
+  await until(`!!document.querySelector('.stage-gate')`, 'full workflow decision');
+  await label('完成整个流程');
   await until(`!!document.querySelector('.run-state.completed')`, 'complete');
-  assert.equal(await run(`document.querySelectorAll('.timeline-stage').length`), 5);
+  assert.equal(await run(`document.querySelectorAll('.timeline-stage').length`), 4);
   assert.equal(await run(`document.querySelectorAll('.mission-node.honey').length`), 1);
   assert.equal(await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[1].messages.filter(m => m.kind === 'result').length`), 1);
-  await shot('2d');
+  await click('2D'); await shot('2d');
+  assert.equal(await run(`document.querySelectorAll('[data-attack-event]').length`), 4);
+  await run(`document.querySelector('[data-node="web"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))`); await sleep(100);
+  assert.equal(await run(`document.querySelectorAll('.mission-node.chain-highlight').length`), 4);
+  assert.equal(await run(`document.querySelectorAll('.attack-route.chain-selected').length`), 4);
+  await click('3D'); await shot('attack-chain');
   await label('打开对话'); assert.match(await run(`document.querySelector('.chat-messages').textContent`), /任务结果摘要/);
   assert.equal(await run(`document.querySelectorAll('.result-message').length`), 1);
   assert.equal(await run(`document.querySelectorAll('.chat-message').length`), 6, 'one kickoff, two user/reply pairs, one final result');
   await shot('chat-result');
+  assert.equal(await run(`document.querySelector('.result-message .message-source').open`), false, 'result provenance is retained in collapsed detail');
   await label('展开对话'); await click('查看分析报告'); assert.ok(await run(`!!document.querySelector('.analysis-expanded')`));
   await click('体检分析'); assert.ok(await run(`document.querySelectorAll('.finding-card').length > 0`)); await shot('assessment');
   await click('溯源与归因'); assert.match(await run(`document.querySelector('.analysis-expanded').textContent`), /具体家族未归类/); await shot('attribution');
@@ -154,12 +185,13 @@ async function verify(win) {
   await run(`document.querySelectorAll('.session-item')[1].click()`); await sleep(100);
   await tab('report'); await click('体检分析'); assert.ok(await run(`!!document.querySelector('.finding-card.high')`)); await shot('analysis-sidebar');
   win.setContentSize(1000, 760); await sleep(350); await noOverflow();
+  assert.equal(await run(`document.querySelectorAll('.mission-graph').length`), 1, 'only one topology after task switches and viewport resize');
   assert.ok(await run(`document.querySelector('.mission-control').scrollWidth <= document.querySelector('.mission-control').clientWidth`));
   await shot('compact');
   win.setContentSize(760, 640); await sleep(350); await noOverflow();
   await label('隐藏右侧栏'); await label('打开对话'); await noOverflow();
   assert.ok(await run(`document.querySelector('.chat-input').getBoundingClientRect().bottom <= innerHeight`));
-  console.log('PASS: latest 3D topology by default; full-height canvas; actual pointer resizing and automatic collapse/reopen on both sidebars; compact docked chat and fullscreen restore; stage gate only in execution tab; scan records separate from chat and one final result; authorization and history; session recovery; responsive desktop layouts.');
+  console.log('PASS: default 3D topology and bottom input/log docks; settings and TraceGrid brand; trusted pointer resizing and automatic sidebar collapse/reopen; exclusive bottom/sidebar chat and user avatars; compact merged timeline and complete workflow; searchable logs; four attack events and complete selected chain; collapsed provenance, one final result, history, recovery and responsive layouts.');
 }
 if (process.env.MISSION_SURFACE === 'desktop') {
   app.on('browser-window-created', (_, win) => win.webContents.once('did-finish-load', async () => {

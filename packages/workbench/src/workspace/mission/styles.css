@@ -1,4 +1,4 @@
-/* HoneyAgent — Signal Studio design system
+/* TraceGrid — Signal Studio design system
    Each module lives in styles/ and is imported here. */
 
 @import './styles/tokens.css';
@@ -14,3 +14,4 @@
 @import './styles/setup.css';
 @import './styles/motion.css';
 @import './styles/studio.css';
+@import './styles/refinement.css';

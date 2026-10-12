@@ -1,16 +1,23 @@
 export const stages = [
-  { id: 'discovery', label: '资产发现' }, { id: 'topology', label: '拓扑构建' },
+  { id: 'topology', label: '拓扑构建' },
   { id: 'health', label: '体检分析' }, { id: 'deployment', label: '蜜点部署' },
   { id: 'trace', label: '攻击溯源与归因' },
 ];
 const devices = [
-  ['gateway', '边界网关', '网关', 1, 460, 95],
-  ['core', '核心交换机', '交换机', 2, 460, 225],
-  ['web', '应用服务器', '服务器', 10, 225, 375],
-  ['database', '数据库', '数据库', 20, 460, 430],
-  ['office', '办公终端', '终端', 30, 690, 375],
-  ['agent', '采集节点', '代理', 40, 740, 185],
+  ['gateway', '边界网关', '网关', 1, 460, 35],
+  ['core', '核心交换机', '交换机', 2, 460, 180],
+  ['web', '应用服务器', '服务器', 10, 210, 310],
+  ['database', '业务数据库', '数据库', 20, 440, 400],
+  ['office', '办公终端', '终端', 30, 695, 390],
+  ['agent', '采集节点', '代理', 40, 770, 150],
+  ['firewall', '应用防火墙', '网关', 50, 215, 90],
+  ['auth', '身份服务', '服务器', 60, 30, 475],
+  ['files', '文件服务', '服务器', 70, 275, 540],
+  ['backup', '备份存储', '数据库', 80, 525, 570],
+  ['access', '接入交换机', '交换机', 90, 890, 545],
+  ['workstation', '研发终端', '终端', 100, 890, 310],
 ];
+export const stageId = id => id === 'discovery' ? 'topology' : id;
 export function validateScope(value) {
   const text = value.trim();
   const parts = text.split('/');
@@ -35,8 +42,8 @@ export function createOperations(scope) {
   });
   const operations = [];
   const add = (stage, title, output, change = {}, nodeId) => operations.push({ id: 'op-' + String(operations.length + 1).padStart(3, '0'), index: operations.length, stage, title, output, change, nodeId, evidence: 'SIM-' + String(operations.length + 1).padStart(3, '0'), source: '本地模拟 · 非工具验证' });
-  add('discovery', '初始化任务范围', '范围 ' + scope + '。读取本地合成资产，不执行网络探测。');
-  nodes.forEach(node => add('discovery', '发现 ' + node.name, '模拟发现 ' + node.ip + '，登记为' + node.type + '。', { node }, node.id));
+  add('topology', '初始化任务范围', '范围 ' + scope + '。读取本地合成资产，不执行网络探测。');
+  nodes.forEach(node => add('topology', '发现 ' + node.name, '模拟发现 ' + node.ip + '，登记为' + node.type + '。', { node }, node.id));
   const links = nodes.slice(1).map((node, i) => ({ id: 'link-' + i, source: i === 0 || node.id === 'agent' ? nodes[0].id : nodes[1].id, target: node.id, label: '模拟连接', evidence: 'SIM-LINK-' + i }));
   links.forEach(link => add('topology', '建立连接 ' + link.source + ' → ' + link.target, '根据合成连接记录建立图关系。该关系不是实际观测结果。', { link }, link.target));
   add('topology', '生成拓扑快照', '拓扑包含 ' + nodes.length + ' 个节点、' + links.length + ' 条模拟连接。');
@@ -49,7 +56,7 @@ export function createOperations(scope) {
   add('deployment', '选择蜜点位置', '模拟选择 ' + target.name + '，生成文件蜜点部署草案。', {}, target.id);
   add('deployment', '检查部署草案', '模拟预检：路径与模板参数可用，尚未执行真实部署。', {}, target.id);
   add('deployment', '模拟布置文件蜜点', '记录诱饵文件 budget-review.xlsx。仅修改本地拓扑标记。', { patch: { id: target.id, honey: true } }, target.id);
-  const investigation = createInvestigation(target);
+  const investigation = createInvestigation(target, nodes);
   add('trace', '汇聚攻击证据', '关联蜜点触发、访问日志与进程样例，建立时间线。', {}, target.id);
   add('trace', '重建攻击链路', '重建入口 → 执行 → 诱饵访问 → 出站通信候选链路，保留各环节的证据缺口。', {}, target.id);
   operations.at(-1).investigation = {...investigation, attribution: null, family: null};
@@ -87,33 +94,37 @@ export function createAssessment(node) {
     findings:[{...candidate, id:'FIND-'+node.id, evidence:'SIM-CONFIG-'+node.id, status:'待验证', verified:false}],
     source:'合成分析样例'};
 }
-export function createInvestigation(target) {
+export function createInvestigation(target, nodes = [target]) {
+  const entry = nodes.find(node => node.id === 'gateway') ?? target;
+  const database = nodes.find(node => node.id === 'database') ?? target;
+  const relay = nodes.find(node => node.id === 'agent') ?? target;
   return {source:'合成事件与行为样例', summary:'候选攻击链已重建；组织身份与具体家族证据不足，保留待复核结论。',
     chain:[
-      {id:'EV-01', time:'00:00', title:'入口访问', asset:target.ip, detail:'合成 HTTP 访问序列来自 203.0.113.42；访问本身不能证明入侵。', evidence:'SIM-HTTP-01', certainty:'样例事件'},
-      {id:'EV-02', time:'+00:12', title:'可疑执行', asset:target.ip, detail:'合成进程样例出现解释器调用；缺少真实父子进程和命令行证据。', evidence:'SIM-PROC-02', certainty:'候选环节'},
-      {id:'EV-03', time:'+00:28', title:'诱饵文件访问', asset:target.ip, detail:'合成文件事件登记 budget-review.xlsx 被读取，待核对实际主体。', evidence:'SIM-FILE-03', certainty:'样例事件'},
-      {id:'EV-04', time:'+00:41', title:'出站通信线索', asset:target.ip, detail:'合成连接样例指向 198.51.100.27；目的地址不能单独证明 C2。', evidence:'SIM-NET-04', certainty:'待关联'}],
+      {id:'EV-01', time:'00:00', title:'入口访问', asset:target.ip, sourceNode:entry.id, targetNode:target.id, sourceAddress:'203.0.113.42', detail:'合成 HTTP 访问序列来自 203.0.113.42；访问本身不能证明入侵。', evidence:'SIM-HTTP-01', certainty:'候选环节'},
+      {id:'EV-02', time:'+00:12', title:'可疑执行', asset:target.ip, sourceNode:target.id, targetNode:target.id, detail:'合成进程样例出现解释器调用；缺少真实父子进程和命令行证据。', evidence:'SIM-PROC-02', certainty:'候选环节'},
+      {id:'EV-03', time:'+00:28', title:'诱饵文件访问', asset:database.ip, sourceNode:target.id, targetNode:database.id, detail:'合成文件事件登记 budget-review.xlsx 被读取，待核对实际主体。', evidence:'SIM-FILE-03', certainty:'候选环节'},
+      {id:'EV-04', time:'+00:41', title:'出站通信线索', asset:relay.ip, sourceNode:database.id, targetNode:relay.id, destinationAddress:'198.51.100.27', detail:'合成连接样例指向 198.51.100.27；目的地址不能单独证明 C2。', evidence:'SIM-NET-04', certainty:'待关联'}],
     attribution:{conclusion:'身份未确认', confidence:'证据不足', clues:['来源地址：203.0.113.42','出站地址：198.51.100.27','行为线索：解释器调用、诱饵文件读取'], gaps:['真实访问与进程证据','基础设施关联与时间一致性','可交叉验证的组织特征'], evidence:['SIM-HTTP-01','SIM-PROC-02','SIM-NET-04']},
     family:{conclusion:'具体家族未归类', category:'脚本化执行 / 文件访问行为候选', confidence:'证据不足', traits:['解释器调用模式','文件收集行为候选','出站通信候选'], gaps:['样本哈希与代码特征','配置、协议与加密特征','可追溯的家族规则命中'], evidence:['SIM-PROC-02','SIM-FILE-03']}};
 }
 export function startMission(session, scope, note, messageId) {
   const operations=createOperations(scope);
   const firstEnd=operations.findIndex(op=>op.stage!==operations[0].stage);
-  return {...session,title:scope+' · 网络任务',scope,note,status:'running',awaitingApproval:false,
+  return {...session,title:scope+' · 网络任务',scope,note,status:'running',awaitingApproval:false,runAll:false,
     executionLimit:firstEnd<0?operations.length:firstEnd,operations,completed:0,
-    messages:[{id:messageId,role:'assistant',text:'资产发现已开始\n第一阶段自动执行，后续阶段由你选择执行方式。'}]};
+    messages:[{id:messageId,role:'assistant',text:'拓扑构建已开始\n正在整理资产与连接，后续阶段由你选择执行方式。'}]};
 }
 export function approveStage(session, mode) {
-  if (session.status !== 'paused' || !['once','stage'].includes(mode)) return session;
+  if (session.status !== 'paused' || !['once','stage','all'].includes(mode)) return session;
   const next = session.operations[session.completed];
   if (!next) return session;
   let limit=session.completed+1;
-  if(mode==='stage') while(limit<session.operations.length && session.operations[limit].stage===next.stage) limit++;
-  return {...session,status:'running',awaitingApproval:false,executionLimit:limit};
+  if(mode==='stage') while(limit<session.operations.length && stageId(session.operations[limit].stage)===stageId(next.stage)) limit++;
+  if(mode==='all') limit=session.operations.length;
+  return {...session,status:'running',awaitingApproval:false,executionLimit:limit,runAll:mode==='all'};
 }
 export function cancelStage(session) {
-  return session.status==='completed'||session.status==='draft' ? session : {...session,status:'paused',awaitingApproval:false,executionLimit:session.completed};
+  return session.status==='completed'||session.status==='draft' ? session : {...session,status:'paused',awaitingApproval:false,executionLimit:session.completed,runAll:false};
 }
 export function advanceMission(session, completedAt, messageId) {
   if(session.status!=='running') return session;
@@ -121,11 +132,11 @@ export function advanceMission(session, completedAt, messageId) {
   if(!op) return {...session,status:'completed',awaitingApproval:false};
   // Old saved tasks are also bounded by the current stage.
   let stageEnd=session.completed+1;
-  while(stageEnd<session.operations.length && session.operations[stageEnd].stage===op.stage) stageEnd++;
-  const limit=Math.min(session.executionLimit ?? stageEnd, stageEnd);
+  while(stageEnd<session.operations.length && stageId(session.operations[stageEnd].stage)===stageId(op.stage)) stageEnd++;
+  const limit=session.runAll ? Math.min(session.executionLimit ?? session.operations.length,session.operations.length) : Math.min(session.executionLimit ?? stageEnd, stageEnd);
   if(session.completed>=limit) return {...session,status:'paused',awaitingApproval:true};
   const completed=session.completed+1, finished=completed===session.operations.length, stopped=completed>=limit;
-  return {...session,completed,status:finished?'completed':stopped?'paused':'running',awaitingApproval:!finished&&stopped,
+  return {...session,completed,status:finished?'completed':stopped?'paused':'running',awaitingApproval:!finished&&stopped,runAll:!finished&&session.runAll,
     operations:session.operations.map(item=>item.id===op.id?{...item,completedAt}:item),
     messages:finished ? [...session.messages,{id:messageId,role:'assistant',kind:'result',text:missionSummary(session.operations, completed)}] : session.messages};
 }
