@@ -45,6 +45,7 @@ export type Session = {
     messages: {
         id: string;
         role: 'user' | 'assistant';
+        kind?: 'result';
         text: string;
     }[];
 };

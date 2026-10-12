@@ -1,0 +1,79 @@
+/* ── Command composer ── */
+.mission-composer {
+  flex-shrink: 0; margin: 8px 14px 10px;
+  border: 1px solid var(--bd); border-radius: 12px; overflow: hidden;
+  background: #ffffff;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 5px 20px #233c6610;
+  transition: border-color .15s, box-shadow .15s;
+}
+.mission-composer:focus-within {
+  border-color: var(--ac-dim);
+  box-shadow: 0 0 0 3px #05e8d410, 0 4px 24px #00000030;
+}
+
+.composer-handle {
+  display: flex; width: 100%; height: 16px; min-height: 16px;
+  padding: 0; border: none; background: none !important;
+  color: var(--tx-4); cursor: ns-resize; touch-action: none;
+  align-items: center; justify-content: center; gap: 5px;
+}
+.composer-handle span {
+  width: 28px; height: 2px; border-radius: 4px; background: var(--bd);
+}
+.composer-handle > svg { width: 12px; height: 12px; }
+.composer-handle:hover span { background: var(--ac-dim); }
+
+.mission-composer textarea {
+  width: 100%; height: 38px; padding: 4px 14px;
+  color: var(--tx); background: none; border: none; outline: none;
+  font-size: 15px; line-height: 1.7;
+}
+.mission-composer textarea::placeholder { color: var(--tx-4); }
+
+/* Toolbar */
+.composer-toolbar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 4px 10px 9px; gap: 6px;
+}
+.composer-toolbar > div { display: flex; gap: 2px; }
+.composer-toolbar button {
+  padding: 6px 8px; font-size: 12px; font-weight: 500;
+  border: 1px solid transparent; background: none; color: var(--tx-4);
+  border-radius: 7px;
+}
+.composer-toolbar button:hover {
+  color: var(--tx-2); background: var(--bg-surf); border-color: var(--bd-sub);
+}
+.composer-toolbar button[aria-pressed=true] {
+  color: var(--ac); background: var(--ac-dim); border-color: transparent;
+}
+.composer-toolbar button[aria-pressed=true]:has(svg.lucide-message-square) {
+  color: #3458c5; background: var(--blue-lo,#3b82f615);
+}
+.composer-toolbar button[aria-pressed=true]:has(svg.lucide-file-text) {
+  color: #91651c; background: var(--amber-lo,#f59e0b15);
+}
+
+/* Send button — glowing teal pill */
+.composer-toolbar .send-button {
+  color: #ffffff; padding: 8px 10px;
+  background: linear-gradient(135deg, #355cdd, #6660d7);
+  border: none; border-radius: 9px;
+  box-shadow: 0 2px 14px var(--ac-glow);
+}
+.composer-toolbar .send-button:hover {
+  filter: brightness(1.1); transform: translateY(-1px);
+  box-shadow: 0 4px 20px var(--ac-glow); border-color: transparent;
+  background: linear-gradient(135deg, #355cdd, #6660d7); color: #ffffff;
+}
+.composer-toolbar .send-button:disabled { opacity: .35; transform: none; box-shadow: none; }
+
+/* Collapsed state */
+.mission-composer.composer-collapsed {
+  height: 34px; width: 150px; align-self: flex-end;
+}
+.composer-collapsed .composer-handle {
+  height: 34px; font-size: 12px; cursor: pointer; color: var(--tx-3);
+}
+

@@ -1,38 +1,185 @@
-const {app,BrowserWindow}=require('electron');const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),http=require('node:http');
-app.setPath('userData',path.resolve('.local/mission-test-'+Date.now()));
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));const timeout=setTimeout(()=>{console.error('Mission UI timeout');app.exit(1)},65000);
-async function verify(win){
- const run=code=>win.webContents.executeJavaScript(code);async function until(code,label){for(let i=0;i<400;i++){if(await run(code))return;await sleep(100);}throw Error(label);}
- const click=async text=>{await run(`(()=>{const button=[...document.querySelectorAll('button')].find(b=>b.getClientRects().length&&b.textContent.trim()===${JSON.stringify(text)});if(!button)throw Error('Missing button');button.click()})()`);await sleep(100);};
- await until(`!!document.querySelector('.mission-setup')`,'setup');
- await run(`localStorage.setItem('honeyagent.v3.legacy-proof','keep')`);
- fs.mkdirSync('.local',{recursive:true});fs.writeFileSync('.local/mission-setup.png',(await win.webContents.capturePage()).toPNG());
- assert.ok(await run(`document.querySelector('.mission-inspector').getBoundingClientRect().width<=312`));
- await click('开始模拟任务 →');assert.equal(await run(`!!document.querySelector('.stage-gate')`),false);assert.equal(await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].status`),'running');
- await until(`document.querySelectorAll('[data-node]').length>=2`,'automatic discovery');assert.equal(await run(`document.querySelectorAll('.timeline-stage').length`),1);
- await run(`document.querySelector('[aria-label="暂停任务"]').click()`);await sleep(100);const count=await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].completed`);await sleep(1400);assert.equal(await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].completed`),count);await click('执行完成');
- await until(`!!document.querySelector('.stage-gate[data-stage="topology"]')`,'discovery stops before topology');const discoveryEnd=await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].completed`);assert.equal(await run(`document.querySelectorAll('[data-node]').length`),6);await sleep(450);fs.writeFileSync('.local/mission-stage-gate.png',(await win.webContents.capturePage()).toPNG());
- await click('取消');await sleep(1400);assert.equal(await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].completed`),discoveryEnd);await run(`document.querySelector('[aria-label="继续任务"]').click()`);await sleep(100);await click('执行一次');await until(`!!document.querySelector('.stage-gate')&&JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].completed===${discoveryEnd+1}`,'one step only');await sleep(1400);assert.equal(await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].completed`),discoveryEnd+1);await run(`document.querySelector('#tab-timeline').click()`);await sleep(100);assert.equal(await run(`document.querySelectorAll('.timeline-stage').length`),2);
- await run(`document.querySelector('[data-node="gateway"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);await sleep(100);assert.match(await run(`document.querySelector('.node-details').textContent`),/192\.0\.2\.1/);
- await click('2D');assert.ok(await run(`!!document.querySelector('.view-2d [data-node="gateway"].selected')`));await click('3D');assert.ok(await run(`!!document.querySelector('.view-3d [data-node="gateway"].selected')`));
- await click('问节点');assert.ok(await run(`!!document.querySelector('.mission-chat.right')`));assert.ok(await run(`!!document.querySelector('.message-heading')&&!!document.querySelector('.message-field')`));await sleep(350);fs.writeFileSync('.local/mission-chat-sidebar.png',(await win.webContents.capturePage()).toPNG());assert.match(await run(`document.querySelector('.chat-messages').textContent`),/边界网关/);
- assert.ok(await run(`document.querySelector('#tab-chat').getAttribute('aria-selected')==='true'&&!document.querySelector('.node-details')&&!document.querySelector('.mission-timeline')`));
- await run(`document.querySelector('[aria-label="浮动对话"]').click()`);await sleep(100);assert.ok(await run(`!!document.querySelector('.mission-chat.floating')`));
- await run(`document.querySelector('[aria-label="展开对话"]').click()`);await sleep(100);assert.ok(await run(`!!document.querySelector('.mission-chat.expanded')&&!!document.querySelector('[aria-label="网络拓扑画布"]')`));
- assert.ok(await run(`(()=>{const r=document.querySelector('.mission-chat.expanded').getBoundingClientRect();return Math.abs(r.right-innerWidth)<1&&Math.abs(r.height-innerHeight)<1&&Math.abs(r.left-document.querySelector('.session-rail').getBoundingClientRect().right)<1&&r.y===0})()`));await run(`document.querySelector('.mission-chat.expanded [aria-label="停靠右侧"]').click()`);await sleep(100);
- assert.ok(await run(`!!document.querySelector('.log-lines time')&&!!document.querySelector('.log-level')&&document.querySelectorAll('.mission-logs table').length===0`));assert.ok(await run(`(()=>{const logs=document.querySelector('.mission-logs').getBoundingClientRect(),graph=document.querySelector('.mission-graph').getBoundingClientRect();return getComputedStyle(document.querySelector('.mission-logs')).position==='relative'&&logs.top>=graph.bottom-.5})()`));assert.ok(await run(`(()=>{const rows=[...document.querySelectorAll('.log-lines li')];const a=rows[0].getBoundingClientRect(),b=rows[1].getBoundingClientRect();const content=rows[0].querySelector('button');return Math.abs(a.top-b.top)<1&&b.left>a.left&&!document.querySelector('.log-lines b')&&getComputedStyle(content).whiteSpace==='normal'&&getComputedStyle(rows[1],'::before').content!=='none'})()`));assert.ok(await run(`document.querySelector('.mission-logs').getBoundingClientRect().height<160`));assert.ok(await run(`document.querySelector('.mission-logs time').getAttribute('datetime')!==null`));await run(`document.querySelector('[aria-label="调整日志高度"]').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true}))`);await sleep(100);assert.equal(await run(`document.querySelector('.mission-logs').getBoundingClientRect().height`),136);
- await run(`document.querySelector('[aria-label="收起日志"]').click()`);await sleep(100);assert.ok(await run(`document.querySelector('.mission-logs').getBoundingClientRect().height<=41`));await run(`document.querySelector('[aria-label="展开日志"]').click()`);await sleep(100);
- await run(`document.querySelector('[aria-label="隐藏右侧栏"]').click()`);await sleep(100);assert.equal(await run(`!!document.querySelector('.mission-inspector')`),false);await run(`document.querySelector('[aria-label="展开右侧栏"]').click()`);await sleep(100);assert.ok(await run(`!!document.querySelector('.mission-inspector')`));
- await run(`document.querySelector('[aria-label="收起下方对话"]').click()`);await sleep(100);assert.ok(await run(`!!document.querySelector('.composer-collapsed')&&!document.querySelector('.mission-composer textarea')`));await run(`document.querySelector('[aria-label="展开下方对话"]').click()`);await sleep(100);assert.ok(await run(`!!document.querySelector('.mission-composer textarea')`));
- await run(`document.querySelector('[aria-label="隐藏左侧栏"]').click()`);await sleep(100);assert.ok(await run(`document.querySelector('.session-rail').getBoundingClientRect().width<40`));await run(`document.querySelector('[aria-label="展开左侧栏"]').click()`);await sleep(100);assert.ok(await run(`document.querySelectorAll('.session-item').length>0`));
- await click('日志');assert.equal(await run(`!!document.querySelector('.mission-logs')`),false);await click('日志');await run(`document.querySelector('#tab-report').click()`);await sleep(100);assert.ok(await run(`!!document.querySelector('.analysis-panel')&&!document.querySelector('.node-details')&&!document.querySelector('.mission-timeline')`));await run(`document.querySelector('[aria-label="扩大分析"]').click()`);await sleep(100);assert.ok(await run(`document.querySelector('.analysis-expanded').getBoundingClientRect().left===document.querySelector('.session-rail').getBoundingClientRect().right`));await run(`document.querySelector('[aria-label="还原分析"]').click()`);await sleep(100);await run(`document.querySelector('#tab-timeline').click()`);await sleep(100);
- await run(`document.querySelector('.timeline-operation').click()`);await sleep(100);assert.equal(await run(`document.querySelectorAll('[data-node]').length`),0);assert.match(await run(`document.querySelector('.operation-details').textContent`),/SIM-001/);await click('问此操作');assert.match(await run(`document.querySelector('.chat-messages').textContent`),/op-001/);await click('返回最新');assert.equal(await run(`document.querySelectorAll('[data-node]').length`),6);
- await click('新任务');assert.ok(await run(`!!document.querySelector('.mission-setup')`));assert.equal(await run(`document.querySelectorAll('.session-item').length`),2);await run(`document.querySelectorAll('.session-item')[1].click()`);await sleep(100);assert.equal(await run(`document.querySelectorAll('[data-node]').length`),6);assert.match(await run(`localStorage.getItem('honeyagent.mission.v1')`),/解释选中节点/);
- await win.reload();await until(`!!document.querySelector('.mission-setup')`,'reload draft');assert.equal(await run(`document.querySelectorAll('.session-item').length`),2);assert.equal(await run(`localStorage.getItem('honeyagent.v3.legacy-proof')`),'keep');
- await run(`document.querySelectorAll('.session-item')[1].click()`);await sleep(100);await run(`document.querySelector('[aria-label="继续任务"]').click()`);await sleep(100);for(let stage=0;stage<5;stage++){if(await run(`!!document.querySelector('.run-state.completed')`))break;await until(`!!document.querySelector('.stage-gate')`,'stage decision');await click('执行完成');await until(`!!document.querySelector('.stage-gate')||!!document.querySelector('.run-state.completed')`,'stage stops');}await until(`document.querySelector('.run-state.completed')!==null`,'complete five stages');if(await run(`!![...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='返回最新')`))await click('返回最新');await until(`document.querySelectorAll('[data-node]').length===6`,'latest complete graph');assert.equal(await run(`document.querySelectorAll('[data-node]').length`),6);await run(`document.querySelector('#tab-timeline').click()`);await sleep(100);assert.equal(await run(`document.querySelectorAll('.timeline-stage').length`),5);assert.equal(await run(`document.querySelectorAll('.timeline-operation:disabled').length`),0);await until(`document.querySelectorAll('.mission-node.honey').length===1`,'final honey marker');
- await run(`document.querySelector('[data-node="web"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);await sleep(100);await run(`document.querySelector('.evidence-button').click()`);await sleep(100);assert.equal(await run(`document.querySelectorAll('[data-node]').length`),3);assert.match(await run(`document.querySelector('.operation-details').textContent`),/发现 应用服务器/);await click('返回最新');
- await run(`document.querySelector('#tab-report').click()`);await sleep(150);await run(`document.querySelector('[aria-label="扩大分析"]').click()`);await sleep(150);assert.match(await run(`document.querySelector('.analysis-expanded').textContent`),/攻击归因/);assert.match(await run(`document.querySelector('.analysis-expanded').textContent`),/具体家族未归类/);await run(`[...document.querySelectorAll('.analysis-tabs button')].find(b=>b.textContent.includes('体检分析')).click()`);await sleep(150);assert.ok(await run(`document.querySelectorAll('.finding-card').length>0`));fs.mkdirSync('.local',{recursive:true});await sleep(400);fs.writeFileSync('.local/mission-assessment.png',(await win.webContents.capturePage()).toPNG());await run(`[...document.querySelectorAll('.analysis-tabs button')].find(b=>b.textContent.includes('溯源与归因')).click()`);await sleep(100);await sleep(400);fs.writeFileSync('.local/mission-attribution.png',(await win.webContents.capturePage()).toPNG());await run(`document.querySelector('[aria-label="还原分析"]').click()`);await sleep(100);await run(`document.querySelector('[aria-label="扩大拓扑"]').click()`);await sleep(100);assert.ok(await run(`(()=>{const graph=document.querySelector('.mission-graph').getBoundingClientRect(),rail=document.querySelector('.session-rail').getBoundingClientRect();return graph.height>innerHeight*.8&&Math.abs(graph.left-rail.right)<1})()`));await run(`document.querySelector('[aria-label="还原拓扑"]').click()`);await sleep(100);await click('新任务');await run(`document.querySelector('.delete-session').click()`);await sleep(100);assert.ok(await run(`!!document.querySelector('[role="alertdialog"]')`));await click('取消');assert.equal(await run(`document.querySelectorAll('.session-item').length`),3);await run(`document.querySelector('.delete-session').click()`);await sleep(100);await click('确认删除');assert.equal(await run(`document.querySelectorAll('.session-item').length`),2);await run(`document.querySelectorAll('.session-item')[1].click()`);await sleep(100);assert.ok(await run(`document.querySelectorAll('.flow-particle animateMotion').length>0`));await run(`document.querySelector('[data-node="web"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);await sleep(250);fs.mkdirSync('.local',{recursive:true});await click('适应');await click('2D');fs.writeFileSync('.local/mission-2d.png',(await win.webContents.capturePage()).toPNG());await click('3D');fs.writeFileSync('.local/mission-3d.png',(await win.webContents.capturePage()).toPNG());await run(`document.querySelector('#tab-chat').click()`);await sleep(100);await run(`document.querySelector('[aria-label="展开对话"]').click()`);await sleep(100);await sleep(400);fs.writeFileSync('.local/mission-chat.png',(await win.webContents.capturePage()).toPNG());await run(`document.querySelector('[aria-label="停靠右侧"]').click()`);await sleep(100);await run(`document.querySelector('[data-node="web"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);await sleep(100);fs.writeFileSync('.local/mission-workspace.png',(await win.webContents.capturePage()).toPNG());await run(`document.querySelector('#tab-report').click()`);await sleep(150);await run(`[...document.querySelectorAll('.analysis-tabs button')].find(b=>b.textContent.includes('体检分析')).click()`);await sleep(450);assert.ok(await run(`!!document.querySelector('.finding-card.high')`));fs.writeFileSync('.local/mission-analysis-sidebar.png',(await win.webContents.capturePage()).toPNG());win.setContentSize(1000,760);await sleep(350);assert.ok(await run(`document.documentElement.scrollWidth===innerWidth&&document.querySelector('.mission-inspector').getBoundingClientRect().width<=282`));assert.ok(await run(`(()=>{const e=document.querySelector('.mission-control');return e.scrollWidth<=e.clientWidth})()`));console.log('PASS: phase authorization, cancel, single step, stage boundaries, expanded assessment, attribution, enlarged topology; isolated inspector tabs, mission discovery, pause/resume, shared 2D/3D selection, flowing links, node provenance, history replay, five stages, logs/report/chat modes, session isolation and recovery');
+const { app, BrowserWindow } = require('electron');
+const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), http = require('node:http');
+app.setPath('userData', path.resolve('.local/mission-test-' + Date.now()));
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const timeout = setTimeout(() => { console.error('Mission UI timeout'); app.exit(1); }, 120000);
+async function verify(win) {
+  const run = code => win.webContents.executeJavaScript(code);
+  async function until(code, label) { for (let i = 0; i < 450; i++) { if (await run(code)) return; await sleep(100); } throw Error(label); }
+  async function click(text) {
+    await run(`(() => { const button = [...document.querySelectorAll('button')].find(b => b.getClientRects().length && b.textContent.trim() === ${JSON.stringify(text)}); if (!button) throw Error('Missing visible button: ' + ${JSON.stringify(text)}); button.click(); })()`);
+    await sleep(100);
+  }
+  async function label(text) {
+    await run(`(() => { const button = [...document.querySelectorAll('[aria-label]')].find(b => b.getClientRects().length && b.getAttribute('aria-label') === ${JSON.stringify(text)}); if (!button) throw Error('Missing label: ' + ${JSON.stringify(text)}); button.click(); })()`);
+    await sleep(100);
+  }
+  async function tab(name) { await run(`document.querySelector('#tab-${name}').click()`); await sleep(100); }
+  async function shot(name) { await sleep(250); fs.mkdirSync('.local', { recursive: true }); fs.writeFileSync('.local/mission-' + name + '.png', (await win.webContents.capturePage()).toPNG()); }
+  async function noOverflow() { assert.ok(await run(`document.documentElement.scrollWidth === innerWidth`), 'no horizontal page overflow'); }
+  async function dragSidebar(side, delta) {
+    win.show();
+    win.focus();
+    await sleep(100);
+    const point = await run(`(() => { const r = document.querySelector('.${side}-resizer').getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`);
+    win.webContents.sendInputEvent({ type: 'mouseMove', ...point });
+    win.webContents.sendInputEvent({ type: 'mouseDown', ...point, button: 'left', clickCount: 1, modifiers: ['leftButtonDown'] });
+    await sleep(50);
+    for (let step = 1; step <= 8; step++) {
+      win.webContents.sendInputEvent({ type: 'mouseMove', x: point.x + Math.round(delta * step / 8), y: point.y, modifiers: ['leftButtonDown'] });
+      await sleep(25);
+    }
+    win.webContents.sendInputEvent({ type: 'mouseUp', x: point.x + delta, y: point.y, button: 'left', clickCount: 1 });
+    await sleep(100);
+  }
+  await until(`!!document.querySelector('.mission-setup')`, 'setup');
+  await run(`localStorage.setItem('honeyagent.v3.legacy-proof','keep')`);
+  await shot('setup');
+  await click('开始模拟任务 →');
+  assert.ok(await run(`document.querySelector('.topology-workspace').getClientRects().length > 0 && !document.querySelector('.mission-chat')`), 'new task defaults to topology');
+  assert.ok(await run(`!!document.querySelector('.mission-graph.view-3d')`), '3D is the default projection');
+  assert.ok(await run(`document.querySelector('.mission-graph').getBoundingClientRect().height >= innerHeight - 24`), 'canvas uses the full center height');
+  assert.equal(await run(`!!document.querySelector('.stage-gate')`), false);
+  await until(`document.querySelectorAll('[data-node]').length >= 2`, 'automatic discovery');
+  await label('暂停任务');
+  const count = await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].completed`);
+  await sleep(1400);
+  assert.equal(await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].completed`), count);
+  await click('执行本阶段');
+  await until(`!!document.querySelector('.stage-gate[data-stage="topology"]')`, 'stage boundary');
+  assert.equal(await run(`document.querySelectorAll('[data-node]').length`), 6);
+  assert.equal(await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].messages.length`), 1, 'scan steps do not become messages');
+  await shot('stage-gate');
+  const originalCanvasWidth = await run(`document.querySelector('.mission-graph').getBoundingClientRect().width`);
+  await dragSidebar('left', 60);
+  assert.equal(await run(`Math.round(document.querySelector('.session-rail').getBoundingClientRect().width)`), 284);
+  await dragSidebar('left', -220);
+  assert.ok(await run(`!!document.querySelector('.rail-hidden') && document.querySelector('.session-rail').getBoundingClientRect().width === 44`), 'left drag past threshold collapses');
+  await dragSidebar('left', 180);
+  assert.equal(await run(`Math.round(document.querySelector('.session-rail').getBoundingClientRect().width)`), 224, 'drag reopens left sidebar');
+  await dragSidebar('right', -60);
+  assert.equal(await run(`Math.round(document.querySelector('.mission-inspector').getBoundingClientRect().width)`), 392);
+  await dragSidebar('right', 240);
+  assert.equal(await run(`!!document.querySelector('.mission-inspector')`), false, 'right drag past threshold collapses');
+  assert.ok(await run(`document.querySelector('.mission-graph').getBoundingClientRect().width > ${originalCanvasWidth + 250}`));
+  await dragSidebar('right', -332);
+  assert.equal(await run(`Math.round(document.querySelector('.mission-inspector').getBoundingClientRect().width)`), 332, 'drag reopens right sidebar');
+  await tab('node'); assert.equal(await run(`!!document.querySelector('.stage-gate')`), false, 'node tab has no stage gate');
+  await tab('report'); assert.equal(await run(`!!document.querySelector('.stage-gate')`), false, 'analysis tab has no stage gate');
+  await tab('chat'); assert.equal(await run(`!!document.querySelector('.stage-gate')`), false, 'chat has no stage gate');
+  assert.ok(await run(`!!document.querySelector('.mission-chat.right') && !!document.querySelector('.mission-inspector')`), 'compact docked conversation');
+  assert.equal(await run(`document.querySelector('.chat-messages').textContent.includes('发现 边界网关')`), false);
+  await tab('timeline');
+  assert.ok(await run(`!!document.querySelector('#panel-timeline .stage-gate')`));
+  await tab('timeline');
+  const discoveryEnd = await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].completed`);
+  await click('暂不执行'); await sleep(1400);
+  assert.equal(await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].completed`), discoveryEnd);
+  await label('继续任务'); await click('仅执行一步');
+  await until(`!!document.querySelector('.stage-gate') && JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].completed === ${discoveryEnd + 1}`, 'one step only');
+  await sleep(1400);
+  assert.equal(await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].completed`), discoveryEnd + 1);
+  await run(`document.querySelector('[data-node="gateway"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))`); await sleep(100);
+  assert.match(await run(`document.querySelector('.node-details').textContent`), /192\.0\.2\.1/);
+  assert.equal(await run(`!!document.querySelector('.stage-gate')`), false);
+  await click('2D'); assert.ok(await run(`!!document.querySelector('.view-2d [data-node="gateway"].selected')`));
+  await click('3D'); assert.ok(await run(`!!document.querySelector('.view-3d [data-node="gateway"].selected')`));
+  await shot('3d');
+  await click('问节点');
+  assert.ok(await run(`!!document.querySelector('.mission-chat.right') && document.querySelector('.mission-graph').getClientRects().length > 0`));
+  assert.match(await run(`document.querySelector('.chat-messages').textContent`), /边界网关/);
+  assert.ok(await run(`!!document.querySelector('.message-heading') && !!document.querySelector('.message-field')`));
+  await shot('chat');
+  await label('展开对话');
+  assert.ok(await run(`!!document.querySelector('.mission-chat.expanded') && Math.abs(document.querySelector('.mission-chat.expanded').getBoundingClientRect().height - innerHeight) < 1`));
+  assert.match(await run(`document.querySelector('.mission-chat.expanded').textContent`), /边界网关/);
+  await shot('chat-fullscreen');
+  await label('还原对话');
+  assert.ok(await run(`!!document.querySelector('.mission-chat.right') && !document.querySelector('.mission-chat.expanded')`));
+  await tab('timeline'); await click('2D');
+  await label('切换日志'); assert.ok(await run(`!!document.querySelector('.mission-logs')`));
+  assert.ok(await run(`!!document.querySelector('.log-lines time[datetime]') && !!document.querySelector('.log-level')`));
+  await run(`document.querySelector('[aria-label="调整日志高度"]').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true}))`); await sleep(100);
+  assert.equal(await run(`document.querySelector('.mission-logs').getBoundingClientRect().height`), 136);
+  await label('收起日志'); assert.ok(await run(`document.querySelector('.mission-logs').getBoundingClientRect().height <= 41`));
+  await label('展开日志'); await label('切换日志');
+  await label('隐藏右侧栏'); assert.equal(await run(`!!document.querySelector('.mission-inspector')`), false);
+  assert.equal(await run(`!!document.querySelector('.stage-gate')`), false);
+  await label('展开右侧栏');
+  assert.equal(await run(`!!document.querySelector('.mission-composer') || !!document.querySelector('.workspace-nav') || !!document.querySelector('.workspace-header')`), false, 'canvas has no redundant bars or composer');
+  await label('隐藏左侧栏'); assert.ok(await run(`document.querySelector('.session-rail').getBoundingClientRect().width <= 44`));
+  await label('展开左侧栏');
+  await tab('timeline');
+  await run(`document.querySelector('.timeline-operation').click()`); await sleep(100);
+  assert.equal(await run(`document.querySelectorAll('[data-node]').length`), 0);
+  assert.match(await run(`document.querySelector('.operation-details').textContent`), /SIM-001/);
+  await click('问此操作'); assert.match(await run(`document.querySelector('.chat-messages').textContent`), /op-001/);
+  await tab('timeline'); await click('返回最新'); assert.equal(await run(`document.querySelectorAll('[data-node]').length`), 6);
+  await click('新任务'); assert.ok(await run(`!!document.querySelector('.mission-setup')`));
+  assert.equal(await run(`document.querySelectorAll('.session-item').length`), 2);
+  await run(`document.querySelectorAll('.session-item')[1].click()`); await sleep(100);
+  assert.ok(await run(`document.querySelector('.topology-workspace').getClientRects().length > 0 && !document.querySelector('.mission-chat')`), 'selected task defaults to latest topology');
+  assert.ok(await run(`!!document.querySelector('.mission-graph.view-3d')`), 'selecting a task restores 3D after another task used 2D');
+  assert.match(await run(`localStorage.getItem('honeyagent.mission.v1')`), /解释选中节点/);
+  await win.reload(); await until(`!!document.querySelector('.mission-setup')`, 'reload draft');
+  assert.equal(await run(`localStorage.getItem('honeyagent.v3.legacy-proof')`), 'keep');
+  await run(`document.querySelectorAll('.session-item')[1].click()`); await sleep(100);
+  for (let stage = 0; stage < 5; stage++) {
+    if (await run(`!!document.querySelector('.run-state.completed')`)) break;
+    await until(`!!document.querySelector('.stage-gate')`, 'stage decision'); await click('执行本阶段');
+    await until(`!!document.querySelector('.stage-gate') || !!document.querySelector('.run-state.completed')`, 'stage stops');
+  }
+  await until(`!!document.querySelector('.run-state.completed')`, 'complete');
+  assert.equal(await run(`document.querySelectorAll('.timeline-stage').length`), 5);
+  assert.equal(await run(`document.querySelectorAll('.mission-node.honey').length`), 1);
+  assert.equal(await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[1].messages.filter(m => m.kind === 'result').length`), 1);
+  await shot('2d');
+  await label('打开对话'); assert.match(await run(`document.querySelector('.chat-messages').textContent`), /任务结果摘要/);
+  assert.equal(await run(`document.querySelectorAll('.result-message').length`), 1);
+  assert.equal(await run(`document.querySelectorAll('.chat-message').length`), 6, 'one kickoff, two user/reply pairs, one final result');
+  await shot('chat-result');
+  await label('展开对话'); await click('查看分析报告'); assert.ok(await run(`!!document.querySelector('.analysis-expanded')`));
+  await click('体检分析'); assert.ok(await run(`document.querySelectorAll('.finding-card').length > 0`)); await shot('assessment');
+  await click('溯源与归因'); assert.match(await run(`document.querySelector('.analysis-expanded').textContent`), /具体家族未归类/); await shot('attribution');
+  await label('还原分析'); await tab('timeline');
+  await run(`document.querySelector('[data-node="web"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))`); await sleep(100);
+  await run(`document.querySelector('.evidence-button').click()`); await sleep(100);
+  assert.equal(await run(`document.querySelectorAll('[data-node]').length`), 3); await click('返回最新');
+  await label('扩大拓扑'); assert.ok(await run(`document.querySelector('.mission-graph').getBoundingClientRect().height > innerHeight * .8`));
+  await label('还原拓扑');
+  await click('新任务'); await run(`document.querySelector('.delete-session').click()`); await sleep(100); await click('取消');
+  assert.equal(await run(`document.querySelectorAll('.session-item').length`), 3);
+  await run(`document.querySelector('.delete-session').click()`); await sleep(100); await click('确认删除');
+  assert.equal(await run(`document.querySelectorAll('.session-item').length`), 2);
+  await run(`document.querySelectorAll('.session-item')[1].click()`); await sleep(100);
+  await tab('report'); await click('体检分析'); assert.ok(await run(`!!document.querySelector('.finding-card.high')`)); await shot('analysis-sidebar');
+  win.setContentSize(1000, 760); await sleep(350); await noOverflow();
+  assert.ok(await run(`document.querySelector('.mission-control').scrollWidth <= document.querySelector('.mission-control').clientWidth`));
+  await shot('compact');
+  win.setContentSize(760, 640); await sleep(350); await noOverflow();
+  await label('隐藏右侧栏'); await label('打开对话'); await noOverflow();
+  assert.ok(await run(`document.querySelector('.chat-input').getBoundingClientRect().bottom <= innerHeight`));
+  console.log('PASS: latest 3D topology by default; full-height canvas; actual pointer resizing and automatic collapse/reopen on both sidebars; compact docked chat and fullscreen restore; stage gate only in execution tab; scan records separate from chat and one final result; authorization and history; session recovery; responsive desktop layouts.');
 }
-if(process.env.MISSION_SURFACE==='desktop'){
- app.on('browser-window-created',(_,win)=>win.webContents.once('did-finish-load',async()=>{try{await verify(win);clearTimeout(timeout);app.exit(0);}catch(error){console.error(error);clearTimeout(timeout);app.exit(1);}}));require('../apps/desktop/main.cjs');
-}else app.whenReady().then(async()=>{let server;try{const root=path.resolve(process.env.HONEYAGENT_WEB_DIST||'dist-web');server=http.createServer((req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname.replace(/^\/preview\//,'/');const file=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}fs.readFile(file,(error,data)=>{if(error){res.writeHead(404).end();return;}res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(data);});});await new Promise(r=>server.listen(0,'127.0.0.1',r));const win=new BrowserWindow({show:false,width:1600,height:1000,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});await win.loadURL('http://127.0.0.1:'+server.address().port+'/preview/');await verify(win);clearTimeout(timeout);server.close();app.exit(0);}catch(error){console.error(error);clearTimeout(timeout);server?.close();app.exit(1);}});
+if (process.env.MISSION_SURFACE === 'desktop') {
+  app.on('browser-window-created', (_, win) => win.webContents.once('did-finish-load', async () => {
+    try { await verify(win); clearTimeout(timeout); app.exit(0); }
+    catch (error) { console.error(error); clearTimeout(timeout); app.exit(1); }
+  }));
+  require('../apps/desktop/main.cjs');
+} else app.whenReady().then(async () => {
+  let server;
+  try {
+    const root = path.resolve(process.env.HONEYAGENT_WEB_DIST || 'dist-web');
+    server = http.createServer((req, res) => {
+      const pathname = new URL(req.url, 'http://localhost').pathname.replace(/^\/preview\//, '/');
+      const file = path.resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
+      if (!file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
+      fs.readFile(file, (error, data) => { if (error) { res.writeHead(404).end(); return; } res.setHeader('Content-Type', file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html'); res.end(data); });
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const win = new BrowserWindow({ show: false, width: 1600, height: 1000, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } });
+    await win.loadURL('http://127.0.0.1:' + server.address().port + '/preview/');
+    await verify(win); clearTimeout(timeout); server.close(); app.exit(0);
+  } catch (error) { console.error(error); clearTimeout(timeout); server?.close(); app.exit(1); }
+});

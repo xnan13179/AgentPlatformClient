@@ -1,0 +1,90 @@
+/* ── Timeline ── */
+.mission-timeline { padding: 18px 15px 8px; }
+
+.mission-timeline progress {
+  width: 100%; height: 3px; margin: 6px 0 16px;
+  appearance: none; -webkit-appearance: none;
+  border: none; border-radius: 4px;
+  background: var(--bg-surf);
+}
+.mission-timeline progress::-webkit-progress-bar { background: var(--bg-surf); border-radius: 4px; }
+.mission-timeline progress::-webkit-progress-value {
+  background: linear-gradient(90deg, var(--ac), #60d8f8);
+  border-radius: 4px;
+  box-shadow: 0 0 8px var(--ac-glow);
+}
+.mission-timeline progress::-moz-progress-bar {
+  background: linear-gradient(90deg, var(--ac), #60d8f8);
+  border-radius: 4px;
+}
+
+.latest-button {
+  width: 100%; justify-content: space-between;
+  margin-bottom: 14px; padding: 9px 12px;
+  font-size: 12px; color: var(--tx-2);
+  background: var(--bg-surf); border-color: var(--bd);
+}
+
+/* Stage groups */
+.timeline-stage { --sc: #4263d2; margin-bottom: 16px; }
+.timeline-stage[data-stage='topology']   { --sc: var(--ac); }
+.timeline-stage[data-stage='health']     { --sc: #9b690e; }
+.timeline-stage[data-stage='deployment'] { --sc: #6752bf; }
+.timeline-stage[data-stage='trace']      { --sc: #ad4276; }
+
+.timeline-stage summary {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 4px; list-style: none; cursor: pointer; user-select: none;
+}
+.timeline-stage summary::-webkit-details-marker { display: none; }
+.timeline-stage summary > svg { color: var(--sc); flex-shrink: 0; width: 14px; height: 14px; }
+.timeline-stage summary i { display: none; }
+.timeline-stage summary strong {
+  font-size: 13px; font-weight: 600; color: var(--tx-2); flex: 1;
+}
+.timeline-stage summary small {
+  color: var(--sc); font-size: 11px; white-space: nowrap;
+  font-family: var(--mono);
+}
+.timeline-stage summary:hover strong { color: var(--tx); }
+
+.timeline-stage > div {
+  margin: 2px 0 0 6px;
+  padding-left: 10px;
+  border-left: 1px solid #1d304855;
+}
+
+/* Operation rows */
+.timeline-operation {
+  width: 100%; justify-content: flex-start; text-align: left;
+  align-items: flex-start; gap: 9px;
+  margin: 1px 0; padding: 9px 8px;
+  border: 1px solid transparent; border-radius: 8px;
+  background: none;
+}
+.timeline-operation b {
+  font-size: 13px; font-weight: 600; color: var(--tx-2); line-height: 1.6;
+}
+.timeline-operation small {
+  display: block; margin-top: 2px;
+  font: 11px var(--mono); color: var(--tx-4);
+}
+.timeline-operation:hover { background: var(--bg-surf); border-color: var(--bd-sub); }
+.timeline-operation:hover b { color: var(--tx); }
+
+.timeline-operation.active {
+  background: var(--bg-elev); border-color: var(--bd);
+}
+.timeline-operation.active b { color: var(--tx); }
+
+.timeline-operation.executing {
+  background: #05e8d408; border-color: var(--ac-dim);
+}
+.timeline-operation.executing b { color: var(--ac); }
+.timeline-operation.executing .operation-dot { animation: action-pulse 1.4s infinite; }
+
+.operation-dot {
+  width: 5px; height: 5px; flex-shrink: 0; margin-top: 9px;
+  border-radius: 50%; background: var(--sc);
+}
+

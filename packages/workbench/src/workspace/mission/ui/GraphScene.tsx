@@ -15,7 +15,7 @@ type Props = {
     onEvidence: (id: string) => void;
 };
 export default function Graph({ nodes, links, selected, onSelect, onEvidence }: Props) {
-    const [view, setView] = useState<'2d' | '3d'>('2d'), [zoom, setZoom] = useState(1.12), [pan, setPan] = useState({ x: 0, y: 0 }), [yaw, setYaw] = useState(-.25), drag = useRef<{
+    const [view, setView] = useState<'2d' | '3d'>('3d'), [zoom, setZoom] = useState(1.12), [pan, setPan] = useState({ x: 0, y: 0 }), [yaw, setYaw] = useState(-.25), drag = useRef<{
         x: number;
         y: number;
         px: number;
