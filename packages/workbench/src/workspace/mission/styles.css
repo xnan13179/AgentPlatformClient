@@ -15,3 +15,7 @@
 @import './styles/motion.css';
 @import './styles/studio.css';
 @import './styles/refinement.css';
+
+@import './styles/graph-explorer.css';
+@import './styles/investigation.css';
+@import './styles/honey.css';

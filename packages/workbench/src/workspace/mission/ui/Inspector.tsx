@@ -1,24 +1,31 @@
 import { useEffect, useRef } from 'react';
-import { Activity, Network, FileText, MessageSquare, Pause, Play, PanelRightClose, Globe, Server, ShieldCheck, Database } from 'lucide-react';
+import { Activity, Network, FileText, MessageSquare, Pause, Play, PanelRightClose, Globe, Server, ShieldCheck, Database, Package, Route } from 'lucide-react';
 import type { useMission } from '../state/useMission';
 import Chat from './Chat';
 import type { ChatMode } from './Chat';
 import Timeline from './Timeline';
 import StageGate from './StageGate';
 import Analysis from './Analysis';
+import HoneyDetails from './honey/HoneyDetails';
+import InvestigationDetails from './investigation/InvestigationDetails';
+import { honeyRecords } from '../model/investigation';
 
-export type InspectorTab = 'timeline' | 'node' | 'report' | 'chat';
+export type InspectorTab = 'timeline' | 'node' | 'report' | 'chat' | 'honey' | 'trace';
 const tabs = [
     { id: 'timeline', label: '执行', icon: Activity },
     { id: 'node', label: '节点', icon: Network },
     { id: 'report', label: '分析', icon: FileText },
+    { id: 'honey', label: '蜜点', icon: Package },
+    { id: 'trace', label: '溯源', icon: Route },
     { id: 'chat', label: '对话', icon: MessageSquare },
 ] as const;
 const status = { draft: '待开始', running: '执行中', paused: '待确认', completed: '已完成' };
 
-export default function Inspector({ mission: m, tab, onTab, chat, onChat, onEvidence, onAsk, onCollapse, onAnalysis }: {
+export default function Inspector({ mission: m, tab, onTab, chat, onChat, onEvidence, onAsk, onCollapse, onAnalysis, onHoney, onTrace }: {
     onCollapse: () => void;
     onAnalysis: () => void;
+    onHoney: () => void;
+    onTrace: () => void;
     mission: ReturnType<typeof useMission>;
     tab: InspectorTab;
     onTab: (tab: InspectorTab) => void;
@@ -27,6 +34,9 @@ export default function Inspector({ mission: m, tab, onTab, chat, onChat, onEvid
     onEvidence: (id: string) => void;
     onAsk: (text: string) => void;
 }) {
+    const operations=m.session.operations.slice(0,m.cursor+1);
+    const investigation=[...operations].reverse().find(op=>op.investigation)?.investigation;
+    const honey=honeyRecords(operations,m.graph.nodes);
     const scroll = useRef<HTMLDivElement>(null);
     useEffect(() => { scroll.current?.scrollTo({ top: 0 }); }, [tab, m.history, m.selected, m.session.id]);
     return <aside className="mission-inspector" aria-label="任务详情">
@@ -45,7 +55,9 @@ export default function Inspector({ mission: m, tab, onTab, chat, onChat, onEvid
                     {m.operation && <section className="operation-details"><div className="panel-title"><h2>操作输出</h2><span>{m.operation.id}</span></div><h3>{m.operation.title}</h3><p>{m.operation.output}</p><dl><dt>证据</dt><dd>{m.operation.evidence}</dd><dt>输入</dt><dd>{m.operation.nodeId ?? m.session.scope}</dd><dt><Database size={13}/>来源</dt><dd>{m.operation.source}</dd></dl><button onClick={() => onAsk('解释此操作与证据')}>询问此操作 ↗</button></section>}
                     <Timeline session={m.session} cursor={m.cursor} historical={m.history !== null} onInspect={m.inspect} onLatest={m.latest}/>
                 </>}
-                {tab === 'node' && <section className="node-details"><div className="panel-title"><h2>节点信息</h2><span>{m.node ? '已选中' : '未选择'}</span></div>{m.node ? <><h3>{m.node.name}<span>{m.node.type}</span></h3><dl><dt><Globe size={13}/>地址</dt><dd>{m.node.ip}</dd><dt><Server size={13}/>服务</dt><dd>{m.node.services.join('、') || '等待分析'}</dd><dt><ShieldCheck size={13}/>状态</dt><dd>{m.node.honey ? '蜜点已标记' : m.node.risk ? '待复核' : '已发现'}</dd></dl><button className="evidence-button" onClick={() => m.node?.discoveredBy && onEvidence(m.node.discoveredBy)}>↗ 发现记录 · {m.node.discoveredBy}</button></> : <div className="inspector-empty"><Network size={30}/><p>选择拓扑节点查看信息</p></div>}</section>}
+                {tab === 'node' && <section className="node-details"><div className="panel-title"><h2>节点信息</h2><span>{m.node ? '已选中' : '未选择'}</span></div>{m.node ? <><h3>{m.node.name}<span>{m.node.type}</span></h3><dl><dt><Globe size={13}/>地址</dt><dd>{m.node.ip}</dd><dt><Server size={13}/>服务</dt><dd>{m.node.services.join('、') || '等待分析'}</dd><dt><ShieldCheck size={13}/>状态</dt><dd>{m.node.honey ? '蜜点已标记' : m.node.risk ? '待复核' : '已发现'}</dd></dl>{m.node.honey && <button className="node-honey-button" onClick={onHoney}><Package size={14}/>查看蜜点部署信息</button>}<button className="evidence-button" onClick={() => m.node?.discoveredBy && onEvidence(m.node.discoveredBy)}>↗ 发现记录 · {m.node.discoveredBy}</button></> : <div className="inspector-empty"><Network size={30}/><p>选择拓扑节点查看信息</p></div>}</section>}
+                {tab === 'honey' && <HoneyDetails records={honey} investigation={investigation} compact onExpand={onHoney}/>}
+                {tab === 'trace' && <InvestigationDetails value={investigation} compact onExpand={onTrace}/>}
                 {tab === 'report' && <Analysis operations={m.session.operations.slice(0,m.cursor+1)} onExpand={onAnalysis}/>}
                 {tab === 'chat' && (chat === 'right' ? <Chat session={m.session} mode={chat} onMode={onChat} onSend={onAsk}/> : <div className="inspector-empty"><MessageSquare size={30}/><p>{chat === 'hidden' ? '对话已隐藏' : chat === 'floating' ? '对话在浮动窗口中' : '对话已展开'}</p><button onClick={() => onChat('right')}>在此打开对话</button></div>)}
             </>}

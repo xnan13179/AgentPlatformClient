@@ -30,6 +30,17 @@ async function verify(win) {
     }
   }
   async function noOverflow() { assert.ok(await run(`document.documentElement.scrollWidth === innerWidth`), 'no horizontal page overflow'); }
+  async function nodeCoordinates() {
+    assert.ok(await run(`(() => {
+      const svg=document.querySelector('.mission-graph > svg');
+      return [...svg.querySelectorAll('[data-node]')].every(node => {
+        const base=node.transform.baseVal.consolidate().matrix;
+        const declared=new DOMPoint(base.e,base.f).matrixTransform(svg.getCTM());
+        const actual=new DOMPoint(0,0).matrixTransform(node.getCTM());
+        return Math.abs(declared.x-actual.x)<1 && Math.abs(declared.y-actual.y)<1;
+      });
+    })()`), 'node entry animation preserves declared SVG positions');
+  }
   async function dragSidebar(side, delta) {
     await sleep(300);
     const point = await run(`(() => { const r = document.querySelector('.${side}-resizer').getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`);
@@ -64,6 +75,7 @@ async function verify(win) {
   await until(`!!document.querySelector('.stage-gate[data-stage="health"]')`, 'stage boundary');
   assert.equal(await run(`document.querySelectorAll('[data-node]').length`), 12);
   assert.equal(await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].messages.length`), 1, 'scan steps do not become messages');
+  assert.ok(await run(`document.querySelector('.graph-explorer svg').getBoundingClientRect().width < 25`), 'graph icons retain their own size');
   await shot('stage-gate');
   assert.ok(await run(`document.querySelector('.stage-gate').getBoundingClientRect().height < 210`), 'stage gate is compact');
   assert.equal(await run(`document.querySelectorAll('.timeline-stage').length`), 2, 'topology and health are the only emitted stages');
@@ -158,12 +170,32 @@ async function verify(win) {
   assert.equal(await run(`document.querySelectorAll('.timeline-stage').length`), 4);
   assert.equal(await run(`document.querySelectorAll('.mission-node.honey').length`), 1);
   assert.equal(await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[1].messages.filter(m => m.kind === 'result').length`), 1);
-  await click('2D'); await shot('2d');
-  assert.equal(await run(`document.querySelectorAll('[data-attack-event]').length`), 4);
+  await click('2D'); await nodeCoordinates(); await shot('2d');
+  assert.equal(await run(`document.querySelectorAll('[data-attack-event]').length`), 6);
   await run(`document.querySelector('[data-node="web"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))`); await sleep(100);
-  assert.equal(await run(`document.querySelectorAll('.mission-node.chain-highlight').length`), 4);
-  assert.equal(await run(`document.querySelectorAll('.attack-route.chain-selected').length`), 4);
-  await click('3D'); await shot('attack-chain');
+  assert.equal(await run(`document.querySelectorAll('.mission-node.chain-highlight').length`), 5);
+  assert.equal(await run(`document.querySelectorAll('[data-attack-event].chain-selected').length`), 6);
+  await label('查看完整攻击链');
+  assert.ok(await run(`!!document.querySelector('.chain-window')`));
+  assert.match(await run(`document.querySelector('.chain-window').textContent`), /203\.0\.113\.42/);
+  assert.equal(await run(`document.querySelectorAll('.chain-window .event-sequence li').length`),6);
+  assert.equal(await run(`document.querySelectorAll('.chain-window .chain-overview button').length`),6);
+  await run(`document.querySelector('.chain-window .investigation-tabs button:nth-child(2)').click()`);await sleep(100);
+  assert.equal(await run(`document.querySelectorAll('.chain-window .behavior-sequence > li').length`),4);
+  await run(`document.querySelector('.chain-window .behavior-sequence button').click()`);await sleep(100);
+  await label('回放攻击顺序');await sleep(1700);
+  assert.ok(await run(`document.querySelectorAll('[data-attack-event].event-current').length===1`));
+  await label('暂停链路回放');await shot('chain-window');
+  await label('关闭攻击链路窗口');
+  await click('3D'); await nodeCoordinates(); await shot('attack-chain');
+  await tab('honey');assert.ok(await run(`!!document.querySelector('.honey-compact')`));
+  await label('展开蜜点详情');assert.match(await run(`document.querySelector('.honey-expanded').textContent`),/budget-review/);await shot('honey-detail');await label('关闭蜜点详情');
+  await tab('trace');assert.ok(await run(`!!document.querySelector('.investigation-compact')`));
+  await label('展开溯源详情');assert.ok(await run(`!!document.querySelector('.investigation-expanded')`));
+  await run(`document.querySelector('.investigation-expanded .investigation-tabs button:nth-child(3)').click()`);await sleep(100);
+  assert.match(await run(`document.querySelector('.tool-catalog').textContent`), /PowerShell/);await shot('tools');
+  await label('关闭溯源详情');await click('蜜点');assert.ok(await run(`!!document.querySelector('.honey-expanded')`));await label('关闭蜜点详情');
+  await click('溯源');assert.ok(await run(`!!document.querySelector('.investigation-expanded')`));await label('关闭溯源详情');
   await label('打开对话'); assert.match(await run(`document.querySelector('.chat-messages').textContent`), /任务结果摘要/);
   assert.equal(await run(`document.querySelectorAll('.result-message').length`), 1);
   assert.equal(await run(`document.querySelectorAll('.chat-message').length`), 6, 'one kickoff, two user/reply pairs, one final result');
@@ -171,7 +203,7 @@ async function verify(win) {
   assert.equal(await run(`document.querySelector('.result-message .message-source').open`), false, 'result provenance is retained in collapsed detail');
   await label('展开对话'); await click('查看分析报告'); assert.ok(await run(`!!document.querySelector('.analysis-expanded')`));
   await click('体检分析'); assert.ok(await run(`document.querySelectorAll('.finding-card').length > 0`)); await shot('assessment');
-  await click('溯源与归因'); assert.match(await run(`document.querySelector('.analysis-expanded').textContent`), /具体家族未归类/); await shot('attribution');
+  await click('溯源与归因');await run(`document.querySelector('.analysis-expanded .investigation-tabs button:nth-child(4)').click()`);await sleep(100); assert.match(await run(`document.querySelector('.analysis-expanded').textContent`), /具体家族未归类/); await shot('attribution');
   await label('还原分析'); await tab('timeline');
   await run(`document.querySelector('[data-node="web"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))`); await sleep(100);
   await run(`document.querySelector('.evidence-button').click()`); await sleep(100);
@@ -191,7 +223,22 @@ async function verify(win) {
   win.setContentSize(760, 640); await sleep(350); await noOverflow();
   await label('隐藏右侧栏'); await label('打开对话'); await noOverflow();
   assert.ok(await run(`document.querySelector('.chat-input').getBoundingClientRect().bottom <= innerHeight`));
-  console.log('PASS: default 3D topology and bottom input/log docks; settings and TraceGrid brand; trusted pointer resizing and automatic sidebar collapse/reopen; exclusive bottom/sidebar chat and user avatars; compact merged timeline and complete workflow; searchable logs; four attack events and complete selected chain; collapsed provenance, one final result, history, recovery and responsive layouts.');
+  await run(`(() => {
+    const nodes=Array.from({length:500},(_,i)=>({id:'large-'+i,name:'批量终端'+i,ip:'10.0.'+Math.floor(i/250)+'.'+(i%250),type:'终端',risk:false,honey:false,services:[],source:'合成测试样例',x:0,y:0}));
+    const operations=nodes.map((node,index)=>({id:'op-'+index,index,stage:'topology',title:'发现资产',output:'合成测试样例',source:'合成测试样例',evidence:'FIX-'+index,change:{node}}));
+    localStorage.setItem('honeyagent.mission.v1',JSON.stringify([{id:'large-fixture',title:'大图测试',scope:'10.0.0.0/16',status:'completed',completed:operations.length,operations,messages:[]}]));
+  })()`);
+  await win.reload();await until(`!!document.querySelector('.graph-explorer')`,'large graph');
+  assert.ok(await run(`document.querySelectorAll('[data-node]').length<=64`));
+  await run(`document.querySelector('[aria-label^="展开分组"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);await sleep(100);
+  assert.equal(await run(`document.querySelectorAll('[data-node]').length`),8);
+  await nodeCoordinates();
+  const firstPage=await run(`document.querySelector('[data-node]').getAttribute('data-node')`);
+  await label('下一页资产');assert.notEqual(await run(`document.querySelector('[data-node]').getAttribute('data-node')`),firstPage);
+  await click('2D');await shot('large-2d');await click('3D');await shot('large-3d');
+  await run(`(() => {const el=document.querySelector('[aria-label="搜索拓扑资产"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'批量终端499');el.dispatchEvent(new Event('input',{bubbles:true}));})()`);await sleep(100);
+  assert.equal(await run(`document.querySelectorAll('[data-node]').length`),1);assert.equal(await run(`document.querySelector('[data-node]').getAttribute('data-node')`),'large-499');
+  console.log('PASS: default 3D topology and bottom input/log docks; settings and TraceGrid brand; trusted pointer resizing and automatic sidebar collapse/reopen; exclusive bottom/sidebar chat and user avatars; compact merged timeline and complete workflow; searchable logs; six sequential attack events, behavior/tool/attribution views, honey details and 500-node paged 2D/3D graphs; collapsed provenance, one final result, history, recovery and responsive layouts.');
 }
 if (process.env.MISSION_SURFACE === 'desktop') {
   app.on('browser-window-created', (_, win) => win.webContents.once('did-finish-load', async () => {

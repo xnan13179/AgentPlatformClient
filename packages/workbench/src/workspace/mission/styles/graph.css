@@ -43,7 +43,7 @@
   content: ''; position: absolute; inset: 0; pointer-events: none;
   box-shadow: inset 0 0 120px #03060f50;
 }
-.mission-graph svg { display: block; width: 100%; height: 100%; touch-action: none; }
+.mission-graph > svg { display: block; width: 100%; height: 100%; touch-action: none; }
 .scene-atmosphere { opacity: .55; }
 .floor-grid line { stroke: #3a7090; stroke-width: .6; opacity: .14; }
 

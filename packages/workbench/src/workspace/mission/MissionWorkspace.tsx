@@ -8,6 +8,9 @@ import Logs from './ui/Logs';
 import Analysis from './ui/Analysis';
 import Composer from './ui/Composer';
 import Settings from './ui/Settings';
+import HoneyDetails from './ui/honey/HoneyDetails';
+import InvestigationDetails from './ui/investigation/InvestigationDetails';
+import { honeyRecords } from './model/investigation';
 import './styles.css';
 
 const status = { draft: '待开始', running: '执行中', paused: '待确认', completed: '已完成' };
@@ -20,15 +23,20 @@ export default function MissionWorkspace() {
     const [railWidth, setRailWidth] = useState(224), [inspectorWidth, setInspectorWidth] = useState(332);
     const resize = useRef<{ side: 'left' | 'right'; x: number; width: number } | null>(null);
     const [graphExpanded, setGraphExpanded] = useState(false), [analysisExpanded, setAnalysisExpanded] = useState(false);
+    const [detail,setDetail]=useState<'honey'|'trace'|null>(null);
     const ready = m.session.status !== 'draft';
     const chatVisible = chat === 'expanded' || chat === 'floating' || (inspector && tab === 'chat' && chat === 'right');
     const investigation = [...m.session.operations.slice(0, m.cursor + 1)].reverse().find(op => op.investigation);
+    const completedOperations=m.session.operations.slice(0,m.session.completed);
+    const fullInvestigation=[...completedOperations].reverse().find(op=>op.investigation)?.investigation;
+    const allHoney=honeyRecords(completedOperations,m.graph.nodes);
+    function showDetail(value:'honey'|'trace'){m.latest();setDetail(value);}
     useEffect(() => {
-        const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') { setGraphExpanded(false); setAnalysisExpanded(false); } };
+        const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') { setGraphExpanded(false); setAnalysisExpanded(false); setDetail(null); } };
         document.addEventListener('keydown', escape);
         return () => document.removeEventListener('keydown', escape);
     }, []);
-    function resetView() { setGraphExpanded(false); setAnalysisExpanded(false); setChat('hidden'); setInspector(true); setTab('timeline'); }
+    function resetView() { setDetail(null); setGraphExpanded(false); setAnalysisExpanded(false); setChat('hidden'); setInspector(true); setTab('timeline'); }
     function showChat(mode: ChatMode) {
         setChat(mode === 'workspace' ? 'expanded' : mode);
         if (mode !== 'hidden') { setTab('chat'); setInspector(true); }
@@ -79,19 +87,21 @@ export default function MissionWorkspace() {
                 <form className="mission-setup" onSubmit={e => { e.preventDefault(); const next = m.start(scope, note); setError(next); if (!next) resetView(); }}><div className="setup-icon"><Network size={26}/></div><span className="eyebrow">START A MISSION</span><h2>开启网络任务</h2><p>设置任务范围，开始构建网络视图。</p><label>任务范围<input aria-label="任务范围" value={scope} onChange={e => setScope(e.target.value)} placeholder="192.0.2.0/24 或 192.0.2.10" required/></label><details><summary>补充主机配置 <span>可选</span></summary><label>配置备注<textarea aria-label="主机配置备注" value={note} onChange={e => setNote(e.target.value)} placeholder="系统、管理方式等非敏感信息"/><small>本机保存，请勿填写密码或密钥</small></label></details>{error && <p className="mission-error" role="alert">{error}</p>}<button className="accent-button" type="submit">开始任务 →</button></form>
             </div> : <div className="topology-workspace">
                 <div className="canvas-toolbar" aria-label="拓扑工具"><button aria-label="打开对话" title="智能体对话" onClick={() => showChat('right')}><MessageSquare size={17}/></button><button aria-label="查看分析" title="分析报告" onClick={() => { setTab('report'); setInspector(true); }}><FileText size={17}/></button><button aria-label="切换日志" title="执行日志" aria-pressed={logs} onClick={() => setLogs(v => !v)}><List size={17}/></button><button aria-label={graphExpanded ? '还原拓扑' : '扩大拓扑'} title="拓扑全屏" onClick={() => setGraphExpanded(v => !v)}>{graphExpanded ? <Minimize2 size={17}/> : <Maximize2 size={17}/>}</button>{!inspector && !graphExpanded && <button aria-label="展开右侧栏" title="任务详情" onClick={() => setInspector(true)}><PanelRightOpen size={17}/></button>}</div>
-                <Graph key={'graph-' + m.session.id} nodes={m.graph.nodes} links={m.graph.links} selected={m.selected} attack={investigation?.investigation} attackOperation={investigation?.id} onSelect={id => { m.setSelected(id); setTab('node'); setInspector(true); }} onEvidence={evidence}/>
+                <Graph key={'graph-' + m.session.id} nodes={m.graph.nodes} links={m.graph.links} selected={m.selected} attack={investigation?.investigation} onInvestigation={() => showDetail('trace')} onSelect={id => { m.setSelected(id); setTab('node'); setInspector(true); }} onEvidence={evidence}/>
                 {(m.history !== null || !!m.node) && <div className="canvas-context">{m.history !== null && <button onClick={m.latest}><ArrowLeft size={13}/>返回最新</button>}{m.node && <button onClick={() => ask('解释选中节点及其发现依据', 'node')}><Focus size={13}/>问节点</button>}{m.operation && <button onClick={() => ask('解释当前历史操作的输入、输出与证据')}><MessageSquare size={13}/>问此操作</button>}</div>}
                 {logs && <Logs operations={m.session.operations.slice(0, m.cursor + 1)} onInspect={op => { m.inspect(op); setTab('timeline'); setInspector(true); }}/>}
-                {!chatVisible && <Composer key={'composer-' + m.session.id} onSend={ask} onAskNode={() => ask('解释选中节点及其发现依据', 'node')} onAskOperation={() => ask('解释当前历史操作的输入、输出与证据')} hasNode={!!m.node} hasOperation={!!m.operation} logs={logs} report={tab === 'report'} chat={false} onLogs={() => setLogs(v => !v)} onReport={() => { setTab('report'); setInspector(true); }} onChat={() => showChat('right')}/>}
+                {!chatVisible && <Composer key={'composer-' + m.session.id} onSend={ask} onAskNode={() => ask('解释选中节点及其发现依据', 'node')} onAskOperation={() => ask('解释当前历史操作的输入、输出与证据')} hasNode={!!m.node} hasOperation={!!m.operation} logs={logs} report={tab === 'report'} chat={false} onLogs={() => setLogs(v => !v)} onReport={() => { setTab('report'); setInspector(true); }} onChat={() => showChat('right')} onHoney={() => showDetail('honey')} onTrace={() => showDetail('trace')}/>}
             </div>}
         </main>
-        {inspector && ready && <Inspector mission={m} tab={tab} onTab={selectTab} chat={chat} onChat={showChat} onEvidence={evidence} onAsk={ask} onCollapse={() => setInspector(false)} onAnalysis={() => { setGraphExpanded(false); setAnalysisExpanded(true); }}/>}
+        {inspector && ready && <Inspector mission={m} tab={tab} onTab={selectTab} chat={chat} onChat={showChat} onEvidence={evidence} onAsk={ask} onCollapse={() => setInspector(false)} onHoney={() => showDetail('honey')} onTrace={() => showDetail('trace')} onAnalysis={() => { setGraphExpanded(false); setAnalysisExpanded(true); }}/>}
         {ready && !graphExpanded && <div className={'sidebar-resizer right-resizer ' + (!inspector ? 'is-collapsed' : '')} role="separator" aria-label="调整右侧栏宽度" aria-orientation="vertical" aria-valuemin={0} aria-valuemax={520} aria-valuenow={inspector ? inspectorWidth : 0} tabIndex={0} onPointerDown={e => startResize('right', e)} onPointerMove={moveResize} onPointerUp={endResize} onPointerCancel={endResize} onLostPointerCapture={() => { resize.current = null; }} onKeyDown={e => {
             if (!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return; e.preventDefault();
             if (e.key === 'Home' || (e.key === 'ArrowRight' && inspectorWidth <= 280)) setInspector(false);
             else { setInspector(true); setInspectorWidth(e.key === 'End' ? 332 : Math.min(520, Math.max(280, (inspector ? inspectorWidth : 260) + (e.key === 'ArrowLeft' ? 20 : -20)))); }
         }}/>}
         {analysisExpanded && <Analysis operations={m.session.operations.slice(0, m.session.completed)} expanded onExpand={() => setAnalysisExpanded(false)}/>}
+        {detail === 'honey' && <HoneyDetails records={allHoney} investigation={fullInvestigation} nodeId={m.selected} onClose={() => setDetail(null)}/>}
+        {detail === 'trace' && <InvestigationDetails value={fullInvestigation} onClose={() => setDetail(null)}/>}
         {settings && <Settings onClose={() => setSettings(false)} motion={motion} onMotion={setMotion}/>}
         {(chat === 'expanded' || chat === 'floating') && <Chat session={m.session} mode={chat} onMode={showChat} onSend={ask} onReport={() => { showChat('right'); setAnalysisExpanded(true); }}/>}
         {deleting && <div className="dialog-backdrop" onKeyDown={e => { if (e.key === 'Escape') setDeleting(null); }}><section role="alertdialog" aria-modal="true" aria-labelledby="delete-title" className="delete-dialog"><Trash2 size={24}/><h2 id="delete-title">删除此任务？</h2><p>{m.sessions.find(s => s.id === deleting)?.title}</p><small>此任务的本地操作和对话记录将被删除。</small><div><button autoFocus onClick={() => setDeleting(null)}>取消</button><button className="danger-button" onClick={() => { m.remove(deleting); setDeleting(null); resetView(); }}>确认删除</button></div></section></div>}

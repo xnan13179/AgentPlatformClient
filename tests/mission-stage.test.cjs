@@ -59,11 +59,11 @@ test('risk findings and attack chain retain synthetic provenance, gaps and valid
   assert.equal(assessments.length, 12);
   assert.ok(assessments.every(a => a.findings.every(f => f.evidence && f.recommendation && !f.verified && f.status === '待验证')));
   const first = ops.find(o => o.investigation).investigation; assert.equal(first.attribution, null); assert.equal(first.family, null);
-  const result = ops.at(-1).investigation; assert.equal(result.chain.length, 4);
+  const result = ops.at(-1).investigation; assert.equal(result.chain.length, 6);
   assert.equal(result.attribution.conclusion, '身份未确认'); assert.equal(result.family.conclusion, '具体家族未归类');
   const graph = projectGraph(ops, ops.length - 1);
   assert.ok(result.chain.every(e => graph.nodes.some(n => n.ip === e.asset)));
-  assert.ok(result.chain.every(e => graph.nodes.some(n => n.id === e.sourceNode) && graph.nodes.some(n => n.id === e.targetNode) && e.evidence.startsWith('SIM-')));
-  assert.equal(new Set(result.chain.flatMap(e => [e.sourceNode, e.targetNode])).size, 4);
+  assert.ok(result.chain.every(e => [...graph.nodes,result.origin,result.destination].some(n => n.id === e.sourceNode) && [...graph.nodes,result.origin,result.destination].some(n => n.id === e.targetNode) && e.evidence.startsWith('SIM-')));
+  assert.equal(new Set(result.chain.flatMap(e => [e.sourceNode, e.targetNode])).size, 5);
   const beforeTrace = ops.findIndex(op => op.stage === 'trace'); assert.ok(ops.slice(0, beforeTrace).every(op => !op.investigation));
 });
