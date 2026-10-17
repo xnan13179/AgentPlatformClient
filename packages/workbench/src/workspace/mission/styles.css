@@ -3,19 +3,19 @@
 
 @import './styles/tokens.css';
 @import './styles/shell.css';
-@import './styles/graph.css';
-@import './styles/inspector.css';
-@import './styles/timeline.css';
-@import './styles/chat.css';
-@import './styles/logs.css';
-@import './styles/composer.css';
-@import './styles/stagegate.css';
-@import './styles/analysis.css';
-@import './styles/setup.css';
+@import './ui/graph/styles/canvas.css';
+@import './ui/inspector/styles.css';
+@import './ui/timeline/styles/timeline.css';
+@import './ui/chat/styles/chat.css';
+@import './ui/logs/styles.css';
+@import './ui/chat/styles/composer.css';
+@import './ui/timeline/styles/stagegate.css';
+@import './ui/analysis/styles.css';
+@import './ui/setup/styles.css';
 @import './styles/motion.css';
 @import './styles/studio.css';
 @import './styles/refinement.css';
 
-@import './styles/graph-explorer.css';
-@import './styles/investigation.css';
-@import './styles/honey.css';
+@import './ui/graph/styles/explorer.css';
+@import './ui/investigation/styles.css';
+@import './ui/honey/styles.css';

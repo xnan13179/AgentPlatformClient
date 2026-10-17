@@ -1,6 +1,6 @@
 # AgentPlatformClient
 
-HoneyAgent Electron 客户端。当前 UI 为统一网络任务工作台：左侧任务会话、中间拓扑与日志、右侧节点详情和操作时间轴，底部紧凑对话输入栏。
+TraceGrid Electron 客户端。当前 UI 为统一网络任务工作台：左侧任务会话、中间拓扑与日志、右侧节点详情和操作时间轴，底部紧凑对话输入栏。
 
 ## 启动
 
@@ -28,4 +28,4 @@ npm run test:modules
 npm run package:win
 ```
 
-普通测试仅使用合成数据。服务端实现属于 AgentPlatformServer；跨项目合同和架构属于 AgentPlatformDoc。领域规则、契约、API 客户端与 Electron 安全桥接保留用于后续接入。目录职责见 [工作台结构](docs/workbench-structure.md)。
+普通测试仅使用合成数据。服务端实现属于 AgentPlatformServer；跨项目合同和架构属于 AgentPlatformDoc。领域规则、契约、API 客户端与 Electron 安全桥接保留用于后续接入。目录职责、公开入口与依赖边界见 [项目结构](docs/project-structure.md) 和 [工作台结构](docs/workbench-structure.md)。

@@ -1,0 +1,57 @@
+.honey-details {
+  display:flex; flex-direction:column; min-height:0; background:#fafaff; color:#30435f;
+  font-family:'Segoe UI Variable Text','Microsoft YaHei UI','Microsoft YaHei',sans-serif;
+  font-size:14px; font-weight:400; line-height:1.7;
+}
+.honey-expanded {position:fixed; inset:0 0 0 var(--rail-width); z-index:55}
+.honey-compact {height:100%}
+.honey-details > header {display:flex; align-items:center; gap:12px; justify-content:space-between; background:#fff; border-bottom:1px solid #e6e0f1; padding:22px 28px; flex-shrink:0}
+.honey-details header > div {display:flex; align-items:center; gap:12px}
+.honey-details header svg {color:#7957bd}
+.honey-details h2 {font-size:22px; font-weight:650; letter-spacing:.2px}
+.honey-details header small {display:block; font-size:13px; margin-top:4px; color:#72809a}
+.honey-details header button {padding:7px; background:none; border:none}
+.honey-scroll {flex:1; min-height:0; overflow:auto; padding:28px max(28px,calc((100% - 1060px)/2)) 40px}
+.honey-summary {display:flex; align-items:center; gap:18px; padding:22px 24px; border:1px solid #e1daf1; border-radius:16px; background:linear-gradient(120deg,#f1edff,#fff)}
+.honey-summary > svg {color:#8058bd; flex-shrink:0}
+.honey-summary > div {flex:1; min-width:0}
+.honey-summary h3 {font-size:20px; font-weight:650; color:#2f405f}
+.honey-summary small {font-size:13px; display:block; margin-top:5px; color:#6c7590}
+.honey-summary > span {font-size:12px; color:#77559d; background:#ede7f9; padding:5px 10px; border-radius:7px; white-space:nowrap}
+.honey-details .honey-fields {display:grid; grid-template-columns:88px minmax(0,1fr); gap:18px 20px; font-size:15px; padding:26px 8px; margin:0; border-bottom:1px solid #e7e2ef}
+.honey-details .honey-fields dt {color:#75829a; font-size:13px}
+.honey-details .honey-fields dd {margin:0; overflow-wrap:anywhere; color:#344964; font-weight:500}
+.honey-section {margin-top:30px}
+.honey-section h3 {font-size:18px; font-weight:650; display:flex; gap:9px; align-items:center; margin-bottom:18px; color:#2c405e}
+.honey-details .honey-section p {font-size:14px; color:#536580; line-height:1.85}
+.honey-parameters {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:18px}
+.honey-parameters > div {min-width:0; border:1px solid #e2dcef; background:#fff; padding:18px; border-radius:13px; box-shadow:0 3px 12px #384a6b04}
+.honey-parameters small {display:block; font-size:13px; margin-bottom:10px; color:#738099}
+.honey-parameters strong {font:600 18px/1.5 'Segoe UI Variable Text','Microsoft YaHei UI','Microsoft YaHei',sans-serif; color:#63518c}
+.sensor-tags {display:flex; gap:8px; margin-top:16px; flex-wrap:wrap}
+.sensor-tags span {font-size:12px; color:#755995; background:#f0ebf8; border-radius:7px; padding:5px 9px}
+.honey-event {display:flex; gap:20px; border:1px solid #e6e1f0; background:#fff; border-radius:13px; padding:18px 20px; margin-bottom:12px}
+.honey-event time {font:500 13px/1.7 var(--mono); color:#926089; flex-shrink:0; padding-top:3px}
+.honey-event > div {min-width:0}
+.honey-event strong {display:block; font-size:16px; font-weight:650; color:#344564; margin-bottom:6px}
+.honey-event-case {display:block; font-size:12px; color:#89769f; margin-bottom:5px}
+.honey-event code {display:block; font:400 12px/1.6 var(--mono); color:#7a86a0; margin-top:10px}
+.honey-records {display:flex; gap:9px; flex-wrap:wrap; margin-bottom:20px}
+.honey-records button {font-size:13px; font-weight:500; background:#fff; border-color:#ded8ed}
+.honey-records button[aria-pressed=true] {color:#7051a1; background:#f0eafa; border-color:#b9a5d8}
+.honey-compact > header {padding:14px 12px}
+.honey-compact h2 {font-size:16px}
+.honey-compact header small {font-size:12px}
+.honey-compact .honey-scroll {padding:14px}
+.honey-compact .honey-summary {padding:14px; gap:10px; flex-wrap:wrap}
+.honey-compact .honey-summary h3 {font-size:15px}
+.honey-compact .honey-summary small {font-size:12px}
+.honey-compact .honey-summary > span {display:none}
+.honey-details.honey-compact .honey-fields {font-size:13px; grid-template-columns:42px minmax(0,1fr); gap:14px 10px; padding:18px 4px}
+.honey-details.honey-compact .honey-fields dt {font-size:12px}
+.honey-compact .honey-records button {font-size:12px; padding:7px 9px}
+.detail-open-button {font-size:13px; color:#7357b2; width:100%; margin-top:18px; background:#f7f2ff; border-color:#e1d6f4}
+.tab-honey,.tab-trace {display:flex; flex-direction:column; overflow:hidden}
+.tab-honey > section,.tab-trace > section {flex:1}
+@media(max-width:1100px) {.honey-expanded {inset:0}.honey-scroll {padding:22px}.honey-summary h3 {font-size:18px}}
+@media(max-width:650px) {.honey-parameters {grid-template-columns:1fr}.honey-details .honey-fields {grid-template-columns:60px minmax(0,1fr)}.honey-event {gap:12px;padding:14px}.honey-summary {padding:18px}.honey-summary > span {display:none}}

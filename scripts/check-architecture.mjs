@@ -17,6 +17,27 @@ export function dependencyViolation(from, to) {
   to = normalize(to);
   const owner = featureOf(from),
     target = featureOf(to);
+  const missionModule = file => file.match(/workspace\/mission\/ui\/([^/]+)\//)?.[1];
+  const uiOwner = missionModule(from), uiTarget = missionModule(to);
+  if (uiOwner && uiTarget && uiOwner !== uiTarget && uiTarget !== 'shared' && !to.endsWith('/index.ts'))
+    return "Mission UI modules must use another module's public index";
+  if (from.includes('/workspace/mission/model/') &&
+      (/\/workspace\/mission\/state\//.test(to) || to.includes('/platform/') || to.startsWith('packages/api-client/')))
+    return "Mission projections must not depend on state, persistence or transport";
+  if (from.startsWith('packages/workbench/src/platform/') &&
+      (/\/workspace\//.test(to) || /\/features\//.test(to) || composition.has(to)))
+    return "Platform adapters must not depend on workspace or feature implementations";
+  if (from.startsWith('packages/contracts/') && /^packages\/(domain|api-client)\//.test(to))
+    return "Contracts must not depend on domain or transport implementations";
+  if (from.startsWith('packages/domain/') && to.startsWith('packages/api-client/'))
+    return "Domain rules must not depend on transport";
+  if (from.startsWith('packages/api-client/') && to.startsWith('packages/domain/'))
+    return "Transport must use contracts instead of domain implementations";
+  if (from.startsWith('apps/desktop/services/') &&
+      (to === 'electron' || /^apps\/desktop\/(ipc|window)\//.test(to) || to === 'apps/desktop/main.cjs'))
+    return "Desktop services must not depend on IPC, windows or Electron globals";
+  if (from.startsWith('packages/workbench/') && to.startsWith('apps/desktop/'))
+    return "Renderer must use the runtime bridge instead of desktop implementations";
   if (/packages\/workbench\/src\/workspace\/mission\/(model|state)\//.test(from) &&
       (/\/workspace\/mission\/ui\//.test(to) || to.endsWith('/mission/styles.css') || composition.has(to)))
     return "Mission state and model must not depend on presentation or composition";
@@ -111,7 +132,11 @@ export function checkArchitecture(root) {
     ts.sys,
     root,
   ).options;
-  for (const file of filesIn(path.join(root, "packages"))) {
+  const sources = ['packages', 'apps'].flatMap(directory => {
+    const absolute = path.join(root, directory);
+    return fs.existsSync(absolute) ? filesIn(absolute) : [];
+  });
+  for (const file of sources) {
     const relative = normalize(path.relative(root, file)),
       feature = featureOf(relative);
     if (file.endsWith(".css") && feature) {

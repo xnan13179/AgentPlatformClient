@@ -1,1 +1,1 @@
-require('./mission-ui.cjs');
+require('./interaction/mission.cjs');

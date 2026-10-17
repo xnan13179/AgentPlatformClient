@@ -10,7 +10,7 @@
     "build": "tsc --noEmit && vite build --config apps/web/vite.config.mjs",
     "start": "electron .",
     "desktop": "npm run build && electron .",
-    "test": "npm run check:architecture && node --test tests/*.test.cjs",
+    "test": "npm run check:architecture && node --test tests/unit/domain/*.test.cjs tests/unit/platform/*.test.cjs tests/unit/workbench/*.test.cjs tests/unit/architecture/*.test.cjs",
     "package:win": "npm run build && electron-builder --win portable --x64",
     "preview": "vite preview --config apps/web/vite.config.mjs",
     "postinstall": "node scripts/install-electron.cjs",

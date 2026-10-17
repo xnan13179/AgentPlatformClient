@@ -1,0 +1,49 @@
+import type { MissionNode } from './graph';
+import type { Assessment } from './assessment';
+import type { HoneyDeployment } from './honey';
+import type { Investigation } from './investigation';
+export type Operation = {
+    completedAt?: string;
+    assessment?: Assessment;
+    deployment?: HoneyDeployment;
+    investigation?: Investigation;
+    id: string;
+    index: number;
+    stage: string;
+    title: string;
+    output: string;
+    nodeId?: string;
+    evidence: string;
+    source: string;
+    change: {
+        node?: MissionNode;
+        link?: {
+            id: string;
+            source: string;
+            target: string;
+            label: string;
+            evidence: string;
+        };
+        patch?: Partial<MissionNode> & {
+            id: string;
+        };
+    };
+};
+export type Session = {
+    id: string;
+    title: string;
+    scope: string;
+    note: string;
+    status: 'draft' | 'running' | 'paused' | 'completed';
+    completed: number;
+    awaitingApproval?: boolean;
+    executionLimit?: number;
+    runAll?: boolean;
+    operations: Operation[];
+    messages: {
+        id: string;
+        role: 'user' | 'assistant';
+        kind?: 'result';
+        text: string;
+    }[];
+};

@@ -1,4 +1,4 @@
-import network from "../../../../domain/network.mjs";
+import network from "../../../../domain/network/index.mjs";
 
 /** Keep an online topology task's observed assets ahead of its older local demo snapshot. */
 export function deploymentSourceSnapshot(savedSnapshot, binding) {
