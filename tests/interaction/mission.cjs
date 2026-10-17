@@ -91,6 +91,67 @@ async function verify(win) {
     await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent', { type: 'mouseReleased', x: point.x + delta, y: point.y, button: 'left', buttons: 0, clickCount: 1 });
     await sleep(100);
   }
+  async function logSize() {
+    return run(`(() => {
+      const separator=document.querySelector('[aria-label="调整日志高度"]');
+      return {
+        rendered:document.querySelector('.mission-logs').getBoundingClientRect().height,
+        current:Number(separator.getAttribute('aria-valuenow')),
+        min:Number(separator.getAttribute('aria-valuemin')),
+        max:Number(separator.getAttribute('aria-valuemax'))
+      };
+    })()`);
+  }
+  async function logKey(key) {
+    const before=await logSize();
+    const expected=Math.max(before.min,Math.min(before.max,before.current+(key==='ArrowUp'?24:-24)));
+    await run(`document.querySelector('[aria-label="调整日志高度"]').dispatchEvent(new KeyboardEvent('keydown',{key:${JSON.stringify(key)},bubbles:true}))`);
+    await until(`Number(document.querySelector('[aria-label="调整日志高度"]').getAttribute('aria-valuenow'))===${expected}`,'log keyboard resize');
+    assert.equal((await logSize()).rendered,expected,'log keyboard resize respects the actual viewport limit');
+  }
+  async function logResponsiveResize() {
+    const width=await run('innerWidth');
+    async function viewport(height) {
+      await win.webContents.debugger.sendCommand('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+      // Windows display scaling may round a requested CSS viewport by one pixel.
+      // Assert both sides of the compact breakpoint against the actual viewport.
+      await until(`Math.abs(innerHeight-${height})<=1 && (innerHeight<=760)===${height<=760} && Number(document.querySelector('[aria-label="调整日志高度"]').getAttribute('aria-valuemax'))===Math.floor(Math.min(280,parseFloat(getComputedStyle(document.querySelector('.mission-logs')).maxHeight)))`,'responsive log height limit');
+      const size=await logSize();
+      assert.equal(size.rendered,size.current,'reported log height matches the rendered size after a viewport resize');
+      assert.ok(size.current>=size.min&&size.current<=size.max);
+    }
+    async function dragLog(delta) {
+      const before=await logSize();
+      const point=await run(`(() => {const r=document.querySelector('.log-resizer').getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)};})()`);
+      await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent',{type:'mouseMoved',...point});
+      await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent',{type:'mousePressed',...point,button:'left',buttons:1,clickCount:1});
+      for(let step=1;step<=4;step++) {
+        await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent',{type:'mouseMoved',x:point.x,y:point.y-delta*step/4,button:'left',buttons:1});
+        await sleep(25);
+      }
+      await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent',{type:'mouseReleased',x:point.x,y:point.y-delta,button:'left',buttons:0,clickCount:1});
+      await sleep(100);
+      const expected=Math.max(before.min,Math.min(before.max,before.current+delta));
+      assert.equal((await logSize()).rendered,expected,'log dragging starts at its visible height and respects viewport limits');
+      assert.equal((await logSize()).current,expected);
+    }
+    try {
+      await viewport(1000);
+      for(let step=0;step<8;step++)await logKey('ArrowDown');
+      assert.equal((await logSize()).rendered,120);
+      await logKey('ArrowUp');await logKey('ArrowUp');
+      assert.equal((await logSize()).rendered,168,'tall viewport allows a 168px log dock');
+      await viewport(650);
+      assert.equal((await logSize()).rendered,130,'short viewport preserves the compact dock');
+      await dragLog(-6);await dragLog(40);
+      await logKey('ArrowDown');await logKey('ArrowUp');await logKey('ArrowUp');
+      await viewport(760);assert.equal((await logSize()).max,130);
+      await viewport(761);await logKey('ArrowUp');
+      assert.equal((await logSize()).rendered,154,'growing the viewport restores resizing above the compact limit');
+    } finally {
+      await win.webContents.debugger.sendCommand('Emulation.clearDeviceMetricsOverride');
+    }
+  }
   await until(`!!document.querySelector('.mission-setup')`, 'setup');
   await run(`localStorage.setItem('honeyagent.v3.legacy-proof','keep')`);
   await shot('setup');
@@ -178,8 +239,8 @@ async function verify(win) {
   await run(`(() => { const el=document.querySelector('[aria-label="搜索日志"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'op-001'); el.dispatchEvent(new Event('input',{bubbles:true})); })()`); await sleep(100);
   assert.equal(await run(`document.querySelectorAll('.log-row').length`), 1);
   await run(`(() => { const el=document.querySelector('[aria-label="搜索日志"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,''); el.dispatchEvent(new Event('input',{bubbles:true})); })()`); await sleep(100);
-  await run(`document.querySelector('[aria-label="调整日志高度"]').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true}))`); await sleep(100);
-  assert.equal(await run(`document.querySelector('.mission-logs').getBoundingClientRect().height`), 168);
+  await logKey('ArrowUp');
+  await logResponsiveResize();
   await label('收起日志'); assert.ok(await run(`document.querySelector('.mission-logs').getBoundingClientRect().height <= 41`));
   await label('展开日志'); await label('切换日志');
   await label('隐藏右侧栏'); assert.equal(await run(`!!document.querySelector('.mission-inspector')`), false);
