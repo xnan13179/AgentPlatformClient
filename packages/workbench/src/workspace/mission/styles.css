@@ -1,0 +1,21 @@
+/* TraceGrid — Signal Studio design system
+   Each module lives in styles/ and is imported here. */
+
+@import './styles/tokens.css';
+@import './styles/shell.css';
+@import './ui/graph/styles/canvas.css';
+@import './ui/inspector/styles.css';
+@import './ui/timeline/styles/timeline.css';
+@import './ui/chat/styles/chat.css';
+@import './ui/logs/styles.css';
+@import './ui/chat/styles/composer.css';
+@import './ui/timeline/styles/stagegate.css';
+@import './ui/analysis/styles.css';
+@import './ui/setup/styles.css';
+@import './styles/motion.css';
+@import './styles/studio.css';
+@import './styles/refinement.css';
+
+@import './ui/graph/styles/explorer.css';
+@import './ui/investigation/styles.css';
+@import './ui/honey/styles.css';

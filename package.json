@@ -2,24 +2,19 @@
   "name": "honeyagent",
   "version": "0.7.0",
   "private": true,
-  "description": "HoneyAgent Windows client - AgentPlatformClient",
-  "author": "HoneyAgent",
+  "description": "TraceGrid Windows client - AgentPlatformClient",
+  "author": "TraceGrid",
   "main": "apps/desktop/main.cjs",
   "scripts": {
     "dev": "vite --config apps/web/vite.config.mjs",
     "build": "tsc --noEmit && vite build --config apps/web/vite.config.mjs",
     "start": "electron .",
     "desktop": "npm run build && electron .",
-    "test": "npm run check:architecture && node --test tests/*.test.cjs",
+    "test": "npm run check:architecture && node --test tests/unit/domain/*.test.cjs tests/unit/platform/*.test.cjs tests/unit/workbench/*.test.cjs tests/unit/architecture/*.test.cjs",
     "package:win": "npm run build && electron-builder --win portable --x64",
     "preview": "vite preview --config apps/web/vite.config.mjs",
     "postinstall": "node scripts/install-electron.cjs",
     "test:desktop": "electron tests/desktop-plan.cjs",
-    "test:server": "electron tests/server-run-desktop.cjs",
-    "test:collection": "electron tests/collection-desktop.cjs",
-    "test:settings": "node tests/settings-runner.cjs",
-    "test:inventory": "electron tests/inventory-desktop.cjs",
-    "test:agent": "electron tests/agent-desktop.cjs",
     "dev:web": "vite --config apps/browser/vite.config.mjs",
     "build:web": "tsc --noEmit && vite build --config apps/browser/vite.config.mjs",
     "preview:web": "vite preview --config apps/browser/vite.config.mjs",
@@ -45,7 +40,7 @@
   },
   "build": {
     "appId": "com.honeyagent.desktop",
-    "productName": "HoneyAgent",
+    "productName": "TraceGrid",
     "directories": {
       "output": "release"
     },
@@ -58,7 +53,7 @@
       "target": "portable",
       "signAndEditExecutable": false
     },
-    "artifactName": "HoneyAgent-${version}-Windows.${ext}"
+    "artifactName": "TraceGrid-${version}-Windows.${ext}"
   },
   "engines": {
     "node": ">=22.12.0"

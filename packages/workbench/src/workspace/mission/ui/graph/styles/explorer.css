@@ -1,0 +1,62 @@
+/* Compact canvas tools. Expanded controls float over the graph instead of resizing it. */
+.graph-explorer {position:absolute;left:176px;top:18px;z-index:9}
+.graph-explorer button {font-size:11px}
+.graph-explorer .graph-tools-trigger {height:34px;gap:6px;padding:6px 9px;background:#ffffffed;border-color:#dce3ef;border-radius:9px;color:#637897}
+.graph-tools-popover {position:absolute;top:44px;left:0;width:258px;max-width:calc(100vw - 64px);padding:12px;background:#fff;border:1px solid #dce4f1;border-radius:13px;box-shadow:0 12px 36px #243e6320;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.graph-tools-popover label {display:flex;align-items:center;gap:7px;padding:8px;border:1px solid #dce3ef;border-radius:8px;width:100%;color:#687e9c}
+.graph-tools-popover input {width:100%;min-width:0;font-size:13px;padding:0;border:0;background:none;box-shadow:none}
+.graph-tools-popover > span {display:flex;align-items:center;gap:5px;font-size:11px;color:#70829e}
+.graph-tools-popover > div {display:flex;align-items:center;gap:5px}
+.graph-tools-popover button {padding:6px 8px}
+.graph-tools-popover small {font-size:11px}
+.graph-tools-popover button[aria-pressed=true] {background:#e7edff;color:#355cd0}
+.graph-investigation-picker {position:absolute;top:18px;left:286px;z-index:8;max-width:calc(100% - 430px)}
+.graph-investigation-actions {display:flex;align-items:center;gap:5px;height:34px;min-width:0}
+.graph-investigation-picker .investigation-picker {display:flex;align-items:center;gap:5px;margin:0;padding:4px 6px;background:#ffffffed;border:1px solid #dce3ef;border-radius:9px;min-width:0;height:34px}
+.graph-investigation-picker .investigation-picker .sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.graph-investigation-picker .investigation-picker select {width:136px;min-width:0;font-size:11px;border:0;padding:3px 2px;background:transparent;box-shadow:none;text-overflow:ellipsis}
+.graph-investigation-picker button {height:32px;font-size:11px;padding:5px 7px;white-space:nowrap;background:#fffffff0;border-color:#e0e5ef;color:#6c648e}
+.graph-investigation-picker .source-menu-trigger {border:0;background:none;padding-inline:3px}
+.graph-investigation-picker .attack-summary {color:#b53c5a;border-color:#eedce3;background:#fff8fa}
+.graph-investigation-picker .chain-focus-button[aria-pressed=true] {background:#eee7f8;border-color:#ba9cdb}
+.attack-source-legend {position:absolute;top:44px;left:0;display:flex;flex-direction:column;gap:7px;min-width:250px;padding:12px;background:#fff;border:1px solid #dce4f1;border-radius:13px;box-shadow:0 12px 36px #243e6320}
+.attack-source-legend button {justify-content:flex-start;gap:8px;height:36px;border-color:#e0e5ee;color:#4b607e}
+.attack-source-legend button i {width:7px;height:7px;border-radius:50%;background:var(--source-color);box-shadow:0 0 0 3px color-mix(in srgb,var(--source-color) 10%,transparent)}
+.attack-source-legend button span {font:500 12px var(--mono)}
+.attack-source-legend button small {font-size:11px;color:#8190a5;margin-left:auto}
+.attack-source-legend button[aria-pressed=true] {border-color:var(--source-color);color:var(--source-color)}
+.mission-graph .attack-alert {top:64px;padding:6px 9px;max-width:calc(100% - 36px);pointer-events:auto;z-index:7}
+.mission-graph .attack-alert small {display:none}
+.mission-graph .attack-alert strong {font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.mission-graph > svg {cursor:grab}
+.mission-graph.is-panning > svg {cursor:grabbing;user-select:none}
+.mission-graph.multiple-investigations {container-type:inline-size}
+.mission-graph.multiple-investigations:not(:has(.chain-focus-button)) .mission-edge {opacity:.15}
+.attack-hit {fill:none;stroke:transparent;stroke-width:20;pointer-events:stroke}
+.attack-route-line {stroke-width:2.5}
+.external-node {--node:#b34763}
+.view-3d .node-category {text-anchor:middle;font-size:9px}
+.graph-key {max-width:calc(100% - 180px);flex-wrap:wrap}
+.composer-toolbar > div {overflow-x:auto;white-space:nowrap;min-width:0}
+.composer-toolbar button {flex-shrink:0}
+.node-honey-button {margin:12px 0;width:100%;color:#7954bb;background:#f5f0fc;border-color:#ddcff2}
+.shared-chain-label {font:600 10px var(--sans);fill:#4166b8;text-anchor:start}
+.view-3d .shared-chain-label {text-anchor:middle}
+.shared-chain-key {color:#4166b8}
+.mission-graph .attack-route .attack-route-line,.mission-graph .attack-route .attack-route-glow {stroke:var(--attack-color,#c63c54)}
+.mission-graph .mission-node.attack-node {--node:var(--attack-color,#c63c54)}
+.mission-graph .attack-route.event-current .attack-route-line {stroke:#ed8b2e}
+.mission-graph .attack-step-badge rect {stroke:var(--attack-color,#c63c54)}
+.mission-graph .attack-step-badge text {fill:var(--attack-color,#c63c54)}
+.mission-graph .mission-node.chain-highlight .platform-ring,.mission-graph .mission-node.chain-highlight .platform-orbit,.mission-graph .mission-node.chain-highlight .selection-brackets {stroke:var(--attack-color,#c63c54)}
+.mission-graph .local-event-branch {stroke:var(--attack-color,#c63c54);opacity:.6}
+@container(max-width:850px){
+ .graph-investigation-picker{left:18px;top:61px;max-width:calc(100% - 36px)}
+ .graph-explorer{left:163px}
+ .mission-graph .attack-alert{top:104px}
+}
+@media(max-width:760px){.graph-explorer{left:141px}.graph-tools-trigger span{display:none}.graph-explorer .graph-tools-trigger{padding:6px}.graph-tools-popover{left:-110px}}
+
+.attack-step-badge rect {fill:#fff5f8;stroke:#dd7894;stroke-width:1}.attack-step-badge text {text-anchor:middle;font:650 12px var(--sans);fill:#b42e53}.local-event-branch {fill:none;stroke:#d87891;stroke-width:1.5;stroke-linecap:round}.local-event-panel {pointer-events:none}.local-event-panel rect {fill:#fffafc;stroke:#edc8d4;stroke-width:1}.local-event-panel text {font:550 10px var(--sans);fill:#946174}.attack-step-badge .local-event-title {text-anchor:start;font-size:12px;fill:#81394e}.local-event-row rect {stroke:#f0d4de;fill:#fff}.attack-route.event-current .attack-step-badge rect {fill:#fff1de;stroke:#df993f}.attack-route:hover .attack-step-badge rect {stroke:#ca3e65;fill:#ffedf3}
+
+.event-badge-leader {fill:none;stroke:#dd93a7;stroke-width:1;stroke-dasharray:2 3;pointer-events:none}

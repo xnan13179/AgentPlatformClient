@@ -1,0 +1,34 @@
+@keyframes flow-stream { to { stroke-dashoffset: -236; } }
+@keyframes asset-hover { 0%,100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+@keyframes asset-revolve { to { transform: rotate(360deg); } }
+@keyframes node-arrive { from { opacity: 0; } to { opacity: 1; } }
+@keyframes action-pulse { 50% { opacity: .5; } }
+@keyframes status-spark { 50% { opacity: .5; } }
+@keyframes stage-reveal { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@media (min-width: 1700px) { :root { --rail-width: 260px; --inspector-width: 380px; } }
+@media (max-width: 1200px) {
+  :root { --rail-width: 216px; --inspector-width: 318px; }
+  .session-rail { padding-inline: 12px; }.mission-brand strong { font-size: 18px; }.brand-mark { width: 30px; height: 32px; }.mission-brand { gap: 6px; }.brand-caption { margin-left: 36px; }
+  .setup-area { gap: 35px; padding: 30px; }.setup-intro h1 { font-size: 34px; }.mission-setup { width: 340px; padding: 26px; }
+  .composer-toolbar button { padding-inline: 7px; font-size: 11px; }.mission-control { padding-inline: 12px; gap: 5px; }
+  .topology-workspace > .stage-gate { display: block; }.topology-workspace > .stage-gate .stage-next { margin-block: 12px; }.topology-workspace > .stage-gate .stage-gate-actions { width: 100%; }
+  .analysis-expanded .attack-chain { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .chat-suggestions { grid-template-columns: 1fr; gap: 8px; }.chat-suggestions button { padding: 12px; }.chat-empty { padding-top: 15px; }
+}
+@media (max-width: 950px) {
+  :root { --rail-width: 188px; --inspector-width: 304px; }
+  .mission-brand strong { font-size: 16px; }.mission-brand { gap: 5px; }.brand-caption { font-size: 10px; }.brand-mark { width: 28px; }.rail-toggle { padding: 2px; }
+  .setup-area { flex-direction: column; justify-content: flex-start; padding: 28px; gap: 30px; }.setup-intro { text-align: center; }.setup-intro h1 { font-size: 32px; }.setup-capabilities { justify-content: center; margin-top: 20px; }.mission-setup { width: min(440px,100%); }
+  .workspace-header { padding-inline: 18px; }.workspace-nav { padding-inline: 14px; }.workspace-nav button { padding-inline: 9px; font-size: 12px; }.workspace-label { font-size: 9px; }
+  .topology-header { padding-inline: 12px; }.topology-metrics { margin-left: 0 !important; gap: 4px; padding: 4px 6px; font-size: 10px; }.topology-header strong { font-size: 13px; }.topology-header > div { gap: 5px; }
+  .composer-toolbar button { font-size: 0; gap: 0; }.composer-toolbar svg { width: 16px; height: 16px; }
+  .task-activity strong > span { display: block; margin-left: 0; }.task-activity { gap: 8px; padding: 10px; }.task-activity button { font-size: 10px; }.chat-input-hint span,.input-context { display: none; }
+  .analysis-expanded .assessment-grid,.analysis-expanded .attribution-grid { grid-template-columns: 1fr; }.analysis-expanded .asset-assessments { display: grid; grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 760px) {
+  :root { --rail-width: 172px; --inspector-width: 300px; }
+  .mission-shell:not(.inspector-hidden) { grid-template-columns: var(--rail-width) minmax(0,1fr); }.mission-inspector { position: absolute; right: 0; top: 64px; bottom: 0; width: min(330px,calc(100% - var(--rail-width))); z-index: 20; box-shadow: -12px 0 35px #23365115; }
+  .workspace-label { display: none; }.workspace-nav > button span { display: none; }.chat-messages { padding-inline: 18px; }.chat-input,.task-activity,.chat-input-hint { width: calc(100% - 32px); }.chat-empty h2 { font-size: 24px; }.chat-empty p { font-size: 12px; }.chat-input textarea { font-size: 14px; }
+  .graph-key { gap: 7px; font-size: 10px; }.zoom-bar { right: 9px; bottom: 46px; }.mission-graph { margin-inline: 10px; }.topology-metrics { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; }.flow-particle { display: none; } }

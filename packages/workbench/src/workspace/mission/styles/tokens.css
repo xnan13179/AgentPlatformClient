@@ -1,0 +1,40 @@
+:root {
+  --bg: #f3f5fb; --bg-rail: #edf1fa; --bg-canvas: #f8faff; --bg-insp: #ffffff;
+  --bg-surf: #f2f5fb; --bg-elev: #e9effa; --bg-hover: #e6edfa;
+  --bd: #ced9eb; --bd-sub: #dfe6f2; --bd-hi: #a7b9d8;
+  --tx: #192943; --tx-2: #425572; --tx-3: #526681; --tx-4: #5d708b;
+  --ac: #087d85; --ac-dim: #087d8514; --ac-glow: #087d8526;
+  --blue: #355cdd; --blue-lo: #355cdd10; --blue-bright: #3155cc;
+  --amber: #9d650b; --amber-lo: #fff2d5; --red: #c63c54; --red-lo: #fff0f2;
+  --green: #08764f; --green-lo: #e6f6ef;
+  --rail-width: 248px; --inspector-width: 352px;
+  --sans: 'Microsoft YaHei','Segoe UI Variable Text','Microsoft YaHei UI','PingFang SC',system-ui,sans-serif;
+  --mono: 'Cascadia Code','Consolas',monospace;
+  font-family: var(--sans); font-size: 15px; font-weight: 500; line-height: 1.65;
+  color: var(--tx); background: var(--bg); color-scheme: light;
+  -webkit-font-smoothing: antialiased;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+h1,h2,h3,h4,p { margin: 0; }
+button,input,textarea,select { font: inherit; }
+small { color: var(--tx-3); font-size: 12px; }
+* { scrollbar-width: thin; scrollbar-color: #b6c4db transparent; }
+button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
+  color: var(--tx-2); background: #fff; border: 1px solid var(--bd);
+  border-radius: 10px; padding: 9px 13px; font-size: 13px; font-weight: 600;
+  transition: background .16s, border-color .16s, color .16s, transform .16s, box-shadow .16s;
+}
+button:hover { background: var(--bg-hover); border-color: var(--bd-hi); color: var(--tx); box-shadow: 0 3px 10px #263d6610; }
+button:active { transform: translateY(1px); }
+button:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible,summary:focus-visible {
+  outline: 3px solid #355cdd; outline-offset: 3px;
+}
+input,textarea,select { min-width: 0; color: var(--tx); background: #fff; border: 1px solid var(--bd); border-radius: 11px; padding: 12px 14px; font-size: 15px; }
+input:focus,textarea:focus,select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-lo); }
+textarea { resize: none; }
+input::placeholder, textarea::placeholder { color: #5d708b; opacity: 1; }
+::selection { background: #cddaff; color: #182944; }
+
