@@ -13,9 +13,9 @@ npm run dev
 
 ## 当前能力
 
-输入 IPv4 主机或网段开启任务，以合成数据模拟资产发现、拓扑构建、体检分析、蜜点部署和研判溯源。每个阶段拆分为单次操作，可查看输出、证据和历史拓扑；点击节点可追溯发现记录。聊天支持右侧停靠、浮动拖动与展开。输入栏支持日志、聊天、报告开关以及节点/操作询问。
+新任务默认连接同级独立项目 AgentPlatformAgent：支持真实本机网络信息采集、指定私网/回环范围 TCP 检查、确定性暴露面体检和 Responses API 智能体证据解读。模型可通过只读工具查询任务证据，使用 Agent 私有配置中的实际模型中转站。启动方式、配置、边界与真实联调见 [本机 Agent 联调](docs/local-agent-integration.md)。
 
-当前聊天为本地规则回复；尚未接入实际智能体、采集或部署。旧本机数据保留，新任务使用独立存储键，重新打开后运行任务暂停。
+本地演示是独立可选入口，保留合成拓扑、蜜点和攻击链体验；真实任务不生成这些模拟结果。旧会话和真实任务绑定均保留，支持历史回放、恢复同步、暂停、继续和取消。当前真实体检仅覆盖暴露面规则，未执行漏洞验证、主机基线检查或实际蜜点部署。
 
 ## 验证与构建
 
@@ -28,4 +28,4 @@ npm run test:modules
 npm run package:win
 ```
 
-普通测试仅使用合成数据。服务端实现属于 AgentPlatformServer；跨项目合同和架构属于 AgentPlatformDoc。领域规则、契约、API 客户端与 Electron 安全桥接保留用于后续接入。目录职责、公开入口与依赖边界见 [项目结构](docs/project-structure.md) 和 [工作台结构](docs/workbench-structure.md)。
+普通测试仅使用合成数据。服务端实现属于 AgentPlatformServer；跨项目合同和架构属于 AgentPlatformDoc。本机联调后台单独位于同级 AgentPlatformAgent，未来独立部署服务端仍由 AgentPlatformServer 承担。普通网页参考入口暂不提供 Electron 专用的本机桥接。目录职责、公开入口与依赖边界见 [项目结构](docs/project-structure.md) 和 [工作台结构](docs/workbench-structure.md)。

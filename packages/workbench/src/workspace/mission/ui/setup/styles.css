@@ -14,3 +14,19 @@
 .delete-dialog { width: min(410px,92vw); padding: 30px; background: #fff; border: 1px solid var(--bd); border-radius: 20px; box-shadow: 0 24px 80px #19294330; }.delete-dialog > svg { color: var(--red); }.delete-dialog h2 { font-size: 22px; margin: 14px 0 10px; }.delete-dialog p { color: var(--tx-2); margin-bottom: 8px; overflow-wrap: anywhere; }.delete-dialog > div { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
 .danger-button { color: #fff; background: #c03750; border-color: #c03750; }.danger-button:hover { color: #fff; background: #a92d44; }
 .recovery-screen { height: 100dvh; display: grid; place-items: center; background: var(--bg); }.recovery-screen section { max-width: 600px; padding: 32px; }.recovery-screen h1 { margin: 20px 0; }.recovery-screen p { margin-bottom: 18px; color: var(--tx-2); }.recovery-screen pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px var(--mono); color: var(--tx-3); }
+
+.setup-source { display: flex; gap: 20px; border: 1px solid #d9e2f4; border-radius: 10px; padding: 10px 12px; margin: 14px 0; }
+.setup-source legend { font-size: 12px; color: #526681; padding: 0 5px; }
+.mission-setup .setup-source label,.mission-setup .setup-check { display: flex; flex-direction: row; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 1.7; margin-block: 12px; }
+.mission-setup .setup-source input,.mission-setup .setup-check input { width: 15px; height: 15px; margin-top: 3px; flex-shrink: 0; accent-color: #5269de; }
+.setup-agent-connection { display: flex; gap: 10px; align-items: center; margin-block: 12px; }
+.setup-agent-connection button { display: flex; gap: 5px; align-items: center; flex-shrink: 0; font-size: 12px; padding: 6px 10px; }
+.setup-agent-connection small { font-size: 11px; color: #536888; line-height: 1.6; overflow-wrap: anywhere; }
+.mission-setup select { width: 100%; border: 1px solid #d1dcf0; border-radius: 9px; padding: 10px; background: #fff; color: #283e61; }
+.setup-area { overflow-y: auto; }
+
+.mission-setup .setup-chat-button { width: 100%; display: flex; justify-content: center; align-items: center; gap: 7px; margin: 10px 0 6px; padding: 10px; border-color: #cad8f1; color: #3659b5; background: #f6f8ff; }
+
+.setup-agent-note { display: flex; align-items: flex-start; gap: 7px; color: #63769a; font-size: 11px; line-height: 1.8; margin-top: 18px; }
+.setup-agent-note svg { flex-shrink: 0; color: #6674d4; margin-top: 3px; }
+.mission-setup .setup-agent-note + .accent-button { margin-top: 14px; }

@@ -4,7 +4,7 @@ import type { useMission } from '../../state/useMission';
 export default function StageGate({ mission: m }: {
     mission: ReturnType<typeof useMission>;
 }) {
-    if (m.session.status !== 'paused' || !m.session.awaitingApproval || !m.stage)
+    if (m.session.remote || m.session.status !== 'paused' || !m.session.awaitingApproval || !m.stage)
         return null;
     const next = m.session.operations[m.session.completed];
     const remaining = m.session.operations.slice(m.session.completed).filter(op => stageId(op.stage) === m.stage!.id).length;

@@ -156,6 +156,7 @@ async function verify(win) {
   await run(`localStorage.setItem('honeyagent.v3.legacy-proof','keep')`);
   await shot('setup');
   assert.match(await run(`document.querySelector('.mission-brand').textContent`), /TraceGrid/);
+  await run(`document.querySelector('[aria-label="本地演示"]').click()`);
   await label('设置'); assert.ok(await run(`document.querySelector('.settings-dialog').open`));
   await shot('settings'); await label('关闭设置');
   await run(`(() => {const input=document.querySelector('[aria-label="任务范围"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'192.0.2.0/28');input.dispatchEvent(new Event('input',{bubbles:true}));})()`);

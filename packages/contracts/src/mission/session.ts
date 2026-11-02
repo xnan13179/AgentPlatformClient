@@ -30,6 +30,15 @@ export type Operation = {
     };
 };
 export type Session = {
+    remote?: {
+        runId: string;
+        revision: number;
+        status: 'running' | 'paused' | 'completed' | 'partial' | 'cancelled' | 'failed';
+        processed: number;
+        total: number;
+        analyze: boolean;
+        error?: string;
+    };
     id: string;
     title: string;
     scope: string;

@@ -1,0 +1,64 @@
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { localAgent } from '../../../platform/agent/local-agent';
+import { applyAgentRun } from '../../../../../domain/mission/projection/remote.mjs';
+import type { Session } from '../model/types';
+import type { LocalAgentRun, LocalAgentRequest } from '../../../../../contracts/src/local-agent';
+
+export default function useAgentRuns(sessions: Session[], setSessions: Dispatch<SetStateAction<Session[]>>) {
+    const latest = useRef(sessions);
+    latest.current = sessions;
+    const [error, setError] = useState('');
+    const [thinking, setThinking] = useState('');
+    const chatBusy = useRef(false);
+    const pending = useRef(new Set<string>());
+    const merge = (id: string, run: LocalAgentRun) => setSessions(all => all.map(
+        session => session.id === id ? applyAgentRun(session, run) as Session : session));
+
+    useEffect(() => {
+        let stopped = false;
+        async function poll() {
+            for (const session of latest.current) {
+                if (stopped || !session.remote || ['completed', 'partial', 'cancelled', 'failed'].includes(session.remote.status) || pending.current.has(session.id)) continue;
+                pending.current.add(session.id);
+                try {
+                    const run = await localAgent().get(session.remote.runId);
+                    if (!stopped) { merge(session.id, run); setError(''); }
+                } catch (err) {
+                    if (!stopped) setError((err as Error).message);
+                } finally { pending.current.delete(session.id); }
+            }
+        }
+        void poll();
+        const timer = setInterval(() => { void poll(); }, 1000);
+        return () => { stopped = true; clearInterval(timer); };
+    }, []);
+
+    return {
+        error,
+        thinking,
+        reportError: (message: string) => setError(message),
+        async start(session: Session, request: LocalAgentRequest) {
+            const run = await localAgent().start(request);
+            setSessions(all => all.map(item => item.id === session.id ? applyAgentRun({ ...item,
+                title: request.mode === 'chat' ? '智能体对话' : request.scope + ' · Agent 采集', scope: request.scope, note: request.note,
+                messages: [{ id: crypto.randomUUID(), role: 'assistant', text: request.mode === 'chat' ? '智能体对话已连接，可询问安全体检与工具使用。尚未执行采集。' : '任务已交给本机 Agent。实际采集记录将逐步更新到拓扑和日志。' }]
+            }, run) as Session : item));
+            setError('');
+        },
+        async command(session: Session, action: 'pause' | 'resume' | 'cancel') {
+            if (!session.remote) return;
+            try { merge(session.id, await localAgent().command(session.remote.runId, action)); setError(''); }
+            catch (err) { setError((err as Error).message); }
+        },
+        async ask(session: Session, question: string, context = '') {
+            if (!session.remote || !question.trim() || chatBusy.current) return;
+            const append = (role: 'user' | 'assistant', text: string) => setSessions(all => all.map(
+                item => item.id === session.id ? { ...item, messages: [...item.messages, { id: crypto.randomUUID(), role, text }] } : item));
+            append('user', question);
+            chatBusy.current = true; setThinking(session.id);
+            try { append('assistant', (await localAgent().chat(session.remote.runId, question + context)).text); }
+            catch (err) { append('assistant', 'AI 回答未完成：' + (err as Error).message); }
+            finally { chatBusy.current = false; setThinking(''); }
+        }
+    };
+}
