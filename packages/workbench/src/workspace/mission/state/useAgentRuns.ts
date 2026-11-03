@@ -11,6 +11,7 @@ export default function useAgentRuns(sessions: Session[], setSessions: Dispatch<
     const [thinking, setThinking] = useState('');
     const chatBusy = useRef(false);
     const pending = useRef(new Set<string>());
+    const refreshedFailures = useRef(new Set<string>());
     const merge = (id: string, run: LocalAgentRun) => setSessions(all => all.map(
         session => session.id === id ? applyAgentRun(session, run) as Session : session));
 
@@ -18,11 +19,16 @@ export default function useAgentRuns(sessions: Session[], setSessions: Dispatch<
         let stopped = false;
         async function poll() {
             for (const session of latest.current) {
-                if (stopped || !session.remote || ['completed', 'partial', 'cancelled', 'failed'].includes(session.remote.status) || pending.current.has(session.id)) continue;
+                if (stopped || !session.remote || ['completed', 'partial', 'cancelled'].includes(session.remote.status) || pending.current.has(session.id)) continue;
+                // Reconcile saved failures once on opening, including tasks recovered by the Agent.
+                if (session.remote.status === 'failed' && refreshedFailures.current.has(session.remote.runId)) continue;
                 pending.current.add(session.id);
                 try {
                     const run = await localAgent().get(session.remote.runId);
-                    if (!stopped) { merge(session.id, run); setError(''); }
+                    if (!stopped) {
+                        if (run.status === 'failed') refreshedFailures.current.add(run.id);
+                        merge(session.id, run); setError('');
+                    }
                 } catch (err) {
                     if (!stopped) setError((err as Error).message);
                 } finally { pending.current.delete(session.id); }

@@ -19,6 +19,13 @@ coverage/
 *.sqlite*
 *.exe
 *.zip
+*.dll
+*.so
+*.dylib
+*.tar.gz
+.DS_Store
+Thumbs.db
+Desktop.ini
 test-results/
 playwright-report/
 

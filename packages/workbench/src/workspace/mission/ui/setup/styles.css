@@ -23,10 +23,26 @@
 .setup-agent-connection button { display: flex; gap: 5px; align-items: center; flex-shrink: 0; font-size: 12px; padding: 6px 10px; }
 .setup-agent-connection small { font-size: 11px; color: #536888; line-height: 1.6; overflow-wrap: anywhere; }
 .mission-setup select { width: 100%; border: 1px solid #d1dcf0; border-radius: 9px; padding: 10px; background: #fff; color: #283e61; }
-.setup-area { overflow-y: auto; }
+.setup-area { overflow-y: auto; align-items: flex-start; }
+.setup-area .mission-setup { margin-block: auto; }
+.setup-area .setup-intro { align-self: center; }
 
 .mission-setup .setup-chat-button { width: 100%; display: flex; justify-content: center; align-items: center; gap: 7px; margin: 10px 0 6px; padding: 10px; border-color: #cad8f1; color: #3659b5; background: #f6f8ff; }
 
 .setup-agent-note { display: flex; align-items: flex-start; gap: 7px; color: #63769a; font-size: 11px; line-height: 1.8; margin-top: 18px; }
 .setup-agent-note svg { flex-shrink: 0; color: #6674d4; margin-top: 3px; }
 .mission-setup .setup-agent-note + .accent-button { margin-top: 14px; }
+.setup-area .setup-network-targets { display: grid; gap: 8px; border: 1px solid #dce5f6; border-radius: 12px; padding: 12px; background: #f2f6ff; }
+.setup-area .setup-network-targets > span { font-size: 12px; font-weight: 700; color: #526587; }
+.setup-area .setup-network-targets > div { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+.setup-area .setup-network-targets small { display: block; color: #647797; font-size: 11px; line-height: 1.6; }
+.setup-area .setup-network-targets > div small { flex: 1 1 100%; }
+.setup-area .setup-network-targets button { background: white; border: 1px solid #ccd9f0; border-radius: 7px; padding: 5px 8px; color: #4565bd; font-size: 11px; }
+.setup-area .setup-network-targets button:disabled { opacity: .5; cursor: not-allowed; }
+.setup-scope-summary { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: #edf2ff; color: #314c7b; line-height: 1.65; font-size: 12px; }
+.setup-discovery-options { padding: 12px; border: 1px solid #dce5f6; border-radius: 12px; background: #f6f8ff; }
+.setup-port-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11px; color: #4c6386; }
+.setup-port-presets button { font-size: 11px; padding: 5px 8px; background: white; border-color: #d0dcf4; color: #365bbf; }
+.setup-discovery-options small,.setup-discovery-options p { font-size: 12px; line-height: 1.75; color: #4c6386; overflow-wrap: anywhere; }
+.setup-discovery-options p { margin: 8px 0 0; }
+.setup-network-targets button[aria-pressed="true"] { background: #e7edff; color: #284cd2; border-color: #6b84e7; }

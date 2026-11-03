@@ -25,6 +25,8 @@ async function verify(win) {
     assert.equal(status.model, 'gpt-6.1-sol');
     assert.ok(await run(`document.querySelector('.setup-source input').checked`));
     assert.equal(await run(`!!document.querySelector('[aria-label="AI证据分析"]')`), false);
+    await run(`(() => {const select=document.querySelector('[aria-label="采集方式"]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'local');select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+    await sleep(100);
     await run(`document.querySelector('.mission-setup').requestSubmit()`);
     await until(`!!document.querySelector('.topology-workspace')`, 'real task started');
     await until(`JSON.parse(localStorage.getItem('honeyagent.mission.v1'))[0].status==='completed'`, 'real task completed');

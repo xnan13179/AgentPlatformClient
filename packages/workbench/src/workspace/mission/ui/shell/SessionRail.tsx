@@ -1,6 +1,7 @@
 import { Network, Plus, MessageSquare, Trash2, PanelLeftClose, PanelLeftOpen, Sparkles, Settings as SettingsIcon } from 'lucide-react';
 import type { Session } from '../../model/types';
 const status = { draft: '待开始', running: '执行中', paused: '待确认', completed: '已完成' };
+const remoteStatus = { running: '执行中', paused: '已暂停', completed: '已完成', partial: '部分完成', failed: '执行失败', cancelled: '已取消' };
 export default function SessionRail({ sessions, activeId, rail, onToggle, onCreate, onChoose, onDelete, onSettings }: {
     sessions: Session[];
     activeId: string;
@@ -18,7 +19,7 @@ export default function SessionRail({ sessions, activeId, rail, onToggle, onCrea
                 <button className="new-session" onClick={() => { onCreate(); }}><Plus size={18}/>新任务<Sparkles size={15}/></button>
                 <div className="rail-caption">任务会话 <span>{sessions.length.toString().padStart(2, '0')}</span></div>
                 <div className="session-list">{sessions.map(s => <div key={s.id} className="session-row">
-                    <button className={'session-item ' + (s.id === activeId ? 'active' : '')} onClick={() => { onChoose(s.id); }}><MessageSquare size={17}/><span>{s.title}<small><i className={'status-dot ' + s.status}/>{status[s.status]}</small></span></button>
+                    <button className={'session-item ' + (s.id === activeId ? 'active' : '')} onClick={() => { onChoose(s.id); }}><MessageSquare size={17}/><span>{s.title}<small><i className={'status-dot ' + (s.remote?.status ?? s.status)}/>{s.remote ? remoteStatus[s.remote.status] : status[s.status]}</small></span></button>
                     <button className="delete-session" aria-label={'删除任务 ' + s.title} title="删除任务" onClick={() => onDelete(s.id)}><Trash2 size={15}/></button>
                 </div>)}</div>
                 <footer><button className="settings-entry" aria-label="设置" onClick={() => onSettings()}><SettingsIcon size={18}/><span>设置</span></button></footer>

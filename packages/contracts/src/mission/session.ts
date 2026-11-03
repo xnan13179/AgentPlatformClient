@@ -38,6 +38,9 @@ export type Session = {
         total: number;
         analyze: boolean;
         error?: string;
+        retryable?: boolean;
+        phase?: 'planning' | 'collecting' | 'analysis' | 'finished';
+        progress?: { tool: string; label: string; completed: number; total: number; scope: string };
     };
     id: string;
     title: string;

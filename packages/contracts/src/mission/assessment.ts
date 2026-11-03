@@ -10,7 +10,7 @@ export type Finding = {
     verified: boolean;
 };
 export type Assessment = {
-    coverage?: 'inventory' | 'tcp-exposure' | 'host-baseline';
+    coverage?: 'inventory' | 'tcp-exposure' | 'host-baseline' | 'service-baseline';
     checks?: { id: string; title: string; status: 'pass' | 'review' | 'unknown'; detail: string; recommendation: string; evidence: string }[];
     nodeId: string;
     asset: string;

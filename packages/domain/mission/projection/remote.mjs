@@ -5,11 +5,14 @@ export function applyAgentRun(session, run) {
     const terminal = ['completed', 'partial', 'cancelled', 'failed'].includes(run.status);
     const resultId = 'result-' + run.id;
     const text = run.summary || run.error;
-    const messages = terminal && text && !session.messages.some(message => message.id === resultId)
-        ? [...session.messages, { id: resultId, role: 'assistant', kind: 'result', text }]
+    const existingResult = session.messages.some(message => message.id === resultId);
+    const messages = terminal && text
+        ? existingResult ? session.messages.map(message => message.id === resultId ? { ...message, text } : message)
+            : [...session.messages, { id: resultId, role: 'assistant', kind: 'result', text }]
         : session.messages;
     return { ...session, status: terminal ? 'completed' : run.status, completed: run.operations.length,
         operations: run.operations, messages, awaitingApproval: false, runAll: false,
         remote: { runId: run.id, revision: run.revision, status: run.status, processed: run.processed,
-            total: run.total, analyze: run.request.analyze, error: run.error || '' } };
+            total: run.total, analyze: run.request.analyze, error: run.error || '', retryable: run.retryable === true,
+            phase: run.phase, progress: run.progress } };
 }

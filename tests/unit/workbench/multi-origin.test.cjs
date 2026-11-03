@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 
 test('all-source overview merges three explicit origins, preserves shared assets and isolates individual investigations',async()=>{
-  const {createOperations,projectGraph}=await import('../../../packages/domain/mission.mjs');
+  const {createOperations,projectGraph}=await import('../../fixtures/mission/index.mjs');
   const {investigationGraph}=await import('../../../packages/workbench/src/workspace/mission/model/graph/investigations.mjs');
   const {createGraphScene}=await import('../../../packages/workbench/src/workspace/mission/model/graph/scene.mjs');
   const {layoutSources}=await import('../../../packages/workbench/src/workspace/mission/model/graph/source-layout.mjs');

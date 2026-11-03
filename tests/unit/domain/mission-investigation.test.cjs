@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 test('synthetic attack sequence retains source, tools, actions, time and correlated behavior evidence',async()=>{
- const {createOperations}=await import('../../../packages/domain/mission.mjs');
+ const {createOperations}=await import('../../fixtures/mission/index.mjs');
  const ops=createOperations('192.0.2.0/24');const value=ops.at(-1).investigation;
  assert.equal(value.origin.ip,'203.0.113.42');assert.equal(value.destination.ip,'198.51.100.27');
  assert.deepEqual(value.chain.map(e=>e.sequence),[1,2,3,4,5,6]);
@@ -36,7 +36,7 @@ test('external graph nodes only appear with explicit investigation endpoints; le
 });
 
 test('attack routing separates local event rows and avoids nodes in both dimensions',async()=>{
- const {createOperations}=await import('../../../packages/domain/mission.mjs');
+ const {createOperations}=await import('../../fixtures/mission/index.mjs');
  const {attackRoutes}=await import('../../../packages/workbench/src/workspace/mission/model/graph/attack-routes.mjs');
  const events=createOperations('192.0.1.10').at(-1).investigation.chain;
  const before=JSON.stringify(events);
@@ -60,7 +60,7 @@ test('attack routing separates local event rows and avoids nodes in both dimensi
 });
 
 test('expanded inventory supplies independent attacks, branching evidence and distinct honey records',async()=>{
- const {createOperations,projectGraph}=await import('../../../packages/domain/mission.mjs');
+ const {createOperations,projectGraph}=await import('../../fixtures/mission/index.mjs');
  const {attackGraph}=await import('../../../packages/workbench/src/workspace/mission/model/graph/attack.mjs');
  const ops=createOperations('192.0.2.0/24'),before=JSON.stringify(ops),graph=projectGraph(ops,ops.length-1);
  assert.equal(graph.nodes.length,36);assert.equal(graph.links.length,35);

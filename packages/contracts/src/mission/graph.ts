@@ -11,4 +11,10 @@ export type MissionNode = {
     source: string;
     discoveredBy?: string;
     groupKey?: string;
+    mac?: string;
+    neighborState?: string;
+    discoveryMethods?: string[];
+    hostnames?: string[];
+    vendor?: string;
+    observationState?: 'candidate' | 'responded';
 };

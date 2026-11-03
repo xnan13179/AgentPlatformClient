@@ -20,14 +20,9 @@ packages/
     server-run.ts             服务端运行契约
   domain/
     mission/
-      inventory/              范围校验、合成资产与库存生成
-      assessment/             合成体检候选结果
-      deployment/             文件蜜点记录
-      investigation/
-        fixtures/             应用、远程接入、构建发布三个独立场景
-        index.mjs             场景组装的公开入口
-      execution/              阶段定义、操作组装、授权和推进规则
-      projection/             历史图、最终摘要和本地对话上下文
+      inventory/              输入范围校验
+      execution/              阶段定义
+      projection/             实际操作的历史图、结果摘要与 Agent 快照投影
     network/                  观测证据、图关系和手动证据复核
     deployment/               通用部署草案、模板和预检规则
     execution/                服务端分步执行计划规则
@@ -48,7 +43,7 @@ packages/
         investigation/        事件链、行为链、工具、归因与浮窗
         honey/                蜜点配置与触发记录
         inspector/            右侧页面组装
-        timeline/             执行时间轴与阶段确认
+        timeline/             实际执行时间轴
         chat/                 简洁对话、完整对话和底部输入
         logs/                 日志查询与显示
         analysis/             体检报告与分析视图
@@ -68,12 +63,13 @@ tests/
   unit/platform/              安全桥接、凭据、协议和传输测试
   unit/architecture/          模块边界检查测试
   interaction/                Electron/网页完整工作台交互测试
+  fixtures/mission/           隔离的合成资产、攻击链与执行样例，仅测试导入
 ```
 
 ## 依赖方向
 
 - `contracts` 定义数据形状，不依赖领域实现或传输。
-- `domain` 负责规则和合成场景，不依赖 React、存储或 API 客户端。
+- `domain` 负责规则和真实证据投影，不依赖 React、存储或 API 客户端；合成场景仅放在测试目录。
 - `api-client` 只处理协议与传输，不调用领域实现。
 - 工作台 `model` 是纯投影，不引用 React、状态、UI、存储或传输。
 - 工作台 `state` 组合领域规则与平台适配器；平台适配器不反向引用工作台。
