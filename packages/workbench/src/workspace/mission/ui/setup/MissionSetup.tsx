@@ -1,71 +1,56 @@
 import { useEffect, useState } from 'react';
-import { Sparkles, Network, ShieldCheck, MessageSquare, PlugZap } from 'lucide-react';
+import { Sparkles, Network, PlugZap, ArrowUpRight } from 'lucide-react';
 import { localAgent } from '../../../../platform/agent/local-agent';
 import type { LocalAgentRequest, LocalAgentStatus } from '../../../../../../contracts/src/local-agent';
 import NetworkTargets from './NetworkTargets';
-import DiscoveryOptions, { DISCOVERY_TCP_PORTS } from './DiscoveryOptions';
-
+import { primaryInterface, setupOptions } from './request.mjs';
 type Options = Omit<LocalAgentRequest, 'scope' | 'note' | 'requestId'>;
-export default function MissionSetup({ onStart }: {
-    onStart: (scope: string, note: string, options?: Options) => Promise<string> | string;
-}) {
-    const [mode, setMode] = useState<'local' | 'tcp' | 'network'>('network');
-    const [scope, setScope] = useState(''), [note, setNote] = useState('');
-    const [ports, setPorts] = useState(DISCOVERY_TCP_PORTS);
-    const [udp, setUdp] = useState(true);
-    const [reverseDns, setReverseDns] = useState(true);
-    const [approved, setApproved] = useState(false);
-    const [error, setError] = useState(''), [connection, setConnection] = useState('');
-    const [pending, setPending] = useState(false), [extended, setExtended] = useState(false);
-    const [tools, setTools] = useState<LocalAgentStatus['networkTools']>();
-    const [network, setNetwork] = useState<LocalAgentStatus['network']>();
+export default function MissionSetup({ onStart }: { onStart: (scope: string, note: string, options?: Options) => Promise<string> | string }) {
+    const [mode, setMode] = useState<'local' | 'network' | 'chat'>('network');
+    const [target, setTarget] = useState<'network' | 'ip'>('network');
+    const [note, setNote] = useState(''), [error, setError] = useState('');
+    const [connection, setConnection] = useState('正在连接…'), [connected, setConnected] = useState(false);
+    const [checking, setChecking] = useState(false), [pending, setPending] = useState(false);
+    const [status, setStatus] = useState<LocalAgentStatus>();
+    const [agentIds, setAgentIds] = useState<string[]>([]);
+    const agents = status?.agents || [];
+    const selected = agents.filter(agent => agentIds.includes(agent.id));
+    const network = selected[0]?.network || (!agents.length ? status?.network : undefined);
+    const primary = primaryInterface(network);
+    const scope = mode === 'network' ? (target === 'ip' ? primary?.ip : primary?.cidr) || '' : '127.0.0.1';
     useEffect(() => { void check(); }, []);
-
     async function check() {
-        setConnection('正在连接…');
+        setChecking(true); setError('');
         try {
             const result = await localAgent().status();
-            setTools(result.networkTools); setNetwork(result.network);
-            const primary = result.network?.interfaces[0];
-            if (primary) setScope(current => current || primary.cidr);
-            setConnection(`${result.name} · ${result.version} · ${result.modelConfigured ? result.model + ' 已配置' : '模型未配置，采集可独立使用'}`);
-        } catch (err) { setConnection((err as Error).message); }
+            setStatus(result); setConnected(true);
+            setAgentIds(current => {
+                const remaining = current.filter(id => result.agents?.some(agent => agent.id === id));
+                return remaining.length ? remaining : result.agents?.length ? [result.agents.find(agent => agent.online)?.id || result.agents[0].id] : [];
+            });
+            setConnection(result.modelConfigured ? '已连接 · 智能体就绪' : '已连接 · 模型未配置');
+        } catch (err) { setConnected(false); setConnection((err as Error).message); }
+        finally { setChecking(false); }
     }
-    function selectScope(value: string) { setScope(value); setApproved(false); }
     async function submit() {
         setError(''); setPending(true);
         try {
-            const values = ports.split(/[,，\s]+/).filter(Boolean).map(Number);
-            if (!values.length || values.length > 32 || values.some(value => !Number.isInteger(value) || value < 1 || value > 65535))
-                throw Error('请输入 1–32 个有效端口');
-            if (mode !== 'local' && !approved) throw Error('请先确认本次网络检查的目标范围');
-            setError(await onStart(scope, note, { mode, ports: values, udpPorts: mode === 'network' && udp ? [137,1900,3702,5353] : [], reverseDns: mode === 'network' && reverseDns, timeout: .8, analyze: true, approved, extended }));
+            if (!connected) throw Error('请先检查连接');
+            if (agents.length && !agentIds.length) throw Error('请选择采集 Agent');
+            if (mode === 'network' && !scope) throw Error('Agent 尚未上报默认 IP 和网段，请刷新连接');
+            setError(await onStart(scope, note, setupOptions(mode, agentIds, target) as Options));
         } catch (err) { setError((err as Error).message); }
         finally { setPending(false); }
     }
-    return <div className="setup-area">
-        <div className="setup-intro"><span className="eyebrow"><Sparkles size={15}/> TRACEGRID WORKSPACE</span><h1>看清网络。<br/><span>让安全行动更从容。</span></h1><p>连接 Agent，发现内网资源与服务，<br/>根据真实证据梳理暴露面与风险。</p><div className="setup-capabilities"><span><Network size={16}/>实时拓扑</span><span><ShieldCheck size={16}/>证据分析</span><span><MessageSquare size={16}/>智能体协作</span></div></div>
-        <form className="mission-setup" onSubmit={event => { event.preventDefault(); void submit(); }}>
-            <div className="setup-icon"><Network size={26}/></div><span className="eyebrow">START A MISSION</span><h2>开启真实网络检查</h2>
-            <div className="setup-agent-connection"><button type="button" onClick={() => { void check(); }}><PlugZap size={14}/>检查连接</button><small role="status">{connection || '先启动同级 AgentPlatformAgent 项目的 Python 服务'}</small></div>
-            {tools && <details className="setup-tool-status"><summary>工具能力 · {tools.filter(tool => tool.available).length}/{tools.length} 可用</summary><ul>{tools.map(tool => <li key={tool.id}><strong>{tool.name}</strong> · {tool.available ? '就绪' : tool.reason || '未构建'}</li>)}</ul></details>}
-            <label>采集方式<select aria-label="采集方式" value={mode} onChange={event => {
-                const next=event.target.value as typeof mode; setMode(next); setApproved(false);
-                setScope(next === 'local' ? '127.0.0.1' : network?.interfaces[0]?.cidr || '');
-            }}><option value="network">内网资源发现与服务体检</option><option value="local">仅 Agent 本机配置体检</option><option value="tcp">仅 TCP 端口观测（最多 256 地址）</option></select></label>
-            {mode !== 'local' && <NetworkTargets network={network} scope={scope} onSelect={selectScope}/>}
-            <label>任务范围<input aria-label="任务范围" value={scope} onChange={event => selectScope(event.target.value)} placeholder="内网 CIDR 扫描网段；单个 IP 只检查该主机" required/></label>
-            {mode !== 'local' && <><label>TCP 检查端口<input aria-label="检查端口" value={ports} onChange={event => { setPorts(event.target.value); setApproved(false); }}/></label>{mode === 'network' && <DiscoveryOptions udp={udp} reverseDns={reverseDns} onDns={value => { setReverseDns(value); setApproved(false); }} onUdp={value => { setUdp(value); setApproved(false); }} onPreset={value => { setPorts(value); setApproved(false); }}/>}<label className="setup-check"><input type="checkbox" aria-label="确认检查范围" checked={approved} onChange={event => setApproved(event.target.checked)}/>确认检查上述范围和 TCP{mode === 'network' && udp ? '/UDP' : ''} 端口；大网段将分批执行</label></>}
-            {mode === 'network' && <label>检查需求<textarea aria-label="智能体检查需求" value={note} onChange={event => setNote(event.target.value)} placeholder="例如：发现内网主机与设备，识别 Web、SSH 和数据库服务，检查配置与暴露面"/><small>多路工具独立发现后合并资源；只根据实际证据登记。</small></label>}
-            {mode === 'local' && <label className="setup-check"><input type="checkbox" aria-label="扩展Linux体检" checked={extended} onChange={event => setExtended(event.target.checked)}/>扩展 Linux 体检（调用项目内 Lynis，Windows 不执行）</label>}
-            {mode !== 'network' && <details><summary>补充说明 <span>可选</span></summary><label>检查需求<textarea aria-label="主机配置备注" value={note} onChange={event => setNote(event.target.value)} placeholder="系统、管理方式等非敏感信息"/></label></details>}
-            {error && <p className="mission-error" role="alert">{error}</p>}<p className="setup-agent-note"><Sparkles size={13}/>Agent 将结合采集结果与检查证据直接分析</p><button className="accent-button" type="submit" disabled={pending}>{pending ? '正在创建任务…' : mode === 'local' ? '检查 Agent 本机 →' : '开始检查所选范围 →'}</button>
-            <button className="setup-chat-button" type="button" disabled={pending} onClick={async () => {
-                setPending(true); setError('');
-                try { setError(await onStart('127.0.0.1', '', { mode: 'chat', ports: [443], timeout: .5, approved: false, analyze: true })); }
-                catch (err) { setError((err as Error).message); }
-                finally { setPending(false); }
-            }}><MessageSquare size={14}/>直接与智能体对话</button><small>仅对话，不采集；内容发送至已配置的中转站。</small>
-        </form>
-    </div>;
+    return <div className="setup-area"><form className="mission-setup" onSubmit={event => { event.preventDefault(); void submit(); }}>
+        <header className="setup-heading"><span className="setup-icon"><Network size={23}/></span><div><span className="eyebrow">TRACEGRID</span><h2>让智能体开始检查</h2></div></header>
+        <div className="setup-agent-connection"><small role="status" className={connected ? 'connected' : ''}>{connection}</small><button type="button" disabled={checking || pending} onClick={() => { void check(); }}><PlugZap size={14}/>{checking ? '连接中…' : '检查连接'}</button></div>
+        <fieldset className="setup-collection-agents"><legend>采集 Agent <small>可多选</small></legend><div>{agents.length ? agents.map(agent => <label className="setup-check" key={agent.id}><input type="checkbox" aria-label={'选择采集点 ' + agent.name} checked={agentIds.includes(agent.id)} disabled={pending} onChange={event => setAgentIds(current => event.target.checked ? [...current, agent.id] : current.filter(id => id !== agent.id))}/><strong>{agent.name}</strong><small className={agent.online ? 'online' : ''}>{agent.online ? '在线' : '离线'}</small></label>) : <p>连接后显示可用 Agent</p>}</div></fieldset>
+        <label>采集方式<select aria-label="采集方式" value={mode} disabled={pending} onChange={event => setMode(event.target.value as typeof mode)}><option value="network">内网资源发现与服务体检</option><option value="local">Agent 主机体检</option><option value="chat">与智能体对话</option></select></label>
+        <NetworkTargets network={network} scope={scope} local={mode !== 'network'} onSelect={value => setTarget(value === primary?.ip ? 'ip' : 'network')}/>
+        {selected.length > 1 && mode === 'network' && <small className="setup-multi-summary">将分别检查 {selected.length} 个 Agent 的{target === 'network' ? '默认网段' : '默认 IP'}</small>}
+        <label>检查需求<textarea aria-label="智能体检查需求" value={note} maxLength={1000} onChange={event => setNote(event.target.value)} placeholder={mode === 'local' ? '例如：检查防火墙、账号和系统配置风险' : mode === 'chat' ? '描述问题，或让智能体为你安排检查' : '例如：发现联网设备，检查 Web、SSH 和数据库服务风险'}/></label>
+        {error && <p className="mission-error" role="alert">{error}</p>}
+        <footer className="setup-actions"><small><Sparkles size={13}/>工具与步骤由智能体安排</small><button className="accent-button" type="submit" disabled={pending || checking || !connected}>{pending ? '正在创建…' : mode === 'chat' ? '开始对话' : '开始检查'}<ArrowUpRight size={16}/></button></footer>
+    </form></div>;
 }

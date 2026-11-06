@@ -1,3 +1,13 @@
+# 控制中心连接与旧单机兼容
+
+当前默认连接 AgentPlatformServer 控制中心。初始化、多个地点的采集 Agent 部署和历史迁移见 [Server README](../../AgentPlatformServer/README.md)。客户端默认读取同级 Server 的 `.local/client.json`，可用 `TRACEGRID_SERVER_PROFILE` 指定配置；远程地址必须 HTTPS，本机联调使用 127.0.0.1:8766。
+
+客户端不保存采集端令牌和模型 API Key。采集地点选择、任务派发与结果分析由中心管理，采集点主动向中心回传证据。
+
+以下为原有单机兼容说明，仅用于显式 `python -m tracegrid --standalone` 配合 `TRACEGRID_AGENT_PROFILE`；不属于多地点默认部署。
+
+---
+
 # 本机 Agent 联调
 
 独立后台项目为同级 `AgentPlatformAgent`，Python 虚拟环境 `.venv` 已隔离。本仓库只实现 Electron 安全桥接、v1 契约、远程任务状态和展示适配，不包含后端实现。

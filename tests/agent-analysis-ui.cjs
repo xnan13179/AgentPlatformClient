@@ -25,10 +25,14 @@ function fixture(request) {
         summary: '只读体检 12 项：通过 8 项、需复核 2 项、未检查 2 项。未执行漏洞验证。', findings: [], source: 'UI synthetic fixture' };
     return { id: 'fixture-run', revision: 1, status: 'completed', request, processed: 1, total: 1, summary: assessment.summary, error: '', evidence: [], operations: [
         operation(0, { title: '登记资产', stage: 'topology', change: { node } }), operation(1, { assessment }),
-        operation(2, { title: 'AI 证据解读', output: '## 结论\n基于本任务证据，**两项配置需要复核**。未知项保持未知，不计为通过。\n## 下一步\n核查配置与组织策略的一致性，并补充缺少的检查证据。' })
+        operation(2, { title: 'AI 证据解读', output: '## 结论\n基于本任务证据，**两项配置需要复核**。未知项保持未知，不计为通过。\n## 下一步\n核查配置与组织策略的一致性，并补充缺少的检查证据。' }),
+        ...Array.from({length: 16}, (_, i) => operation(i + 3, { title: '独立协议检查 · ' + (i + 1), output: '已完成实际探测。', result: {
+            status: '已记录', summary: '本次检查得到 2 个响应资源。', facts: [{label:'检查地址',value:'64'}],
+            observations: ['10.2.0.2 · TCP/443：可连接'], limitations: ['无响应不等于设备不存在。']
+        } }))
     ] };
 }
-let snapshot;
+let snapshot, chatTask, reportedNetwork, rejectStart = false;
 const server = http.createServer(async (req, res) => {
     try {
         assert.equal(req.headers.authorization, 'Bearer ' + token);
@@ -36,43 +40,88 @@ const server = http.createServer(async (req, res) => {
         const body = raw ? JSON.parse(raw) : undefined;
         requests.push({ url: req.url, body });
         let result;
-        if (req.url === '/v1/runs' && req.method === 'POST') { result = snapshot = fixture(body); if (body.mode==='network') Object.assign(snapshot,{status:'running',phase:'analysis',processed:8,total:8}); }
-        else if (req.url === '/v1/runs/fixture-run/chat') result = { text: markdownReply };
+        if (req.url === '/v1/runs' && req.method === 'POST') {
+            if (rejectStart) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ error: '目标不在采集点当前网络中（10.236.194.0/24）。请刷新连接。' }));
+                return;
+            }
+            result = snapshot = fixture(body);
+            if (body.mode==='network') {
+                Object.assign(snapshot,{status:'running',phase:'analysis',processed:8,total:8});
+                if (body.agentIds?.length === 2) result = { ...snapshot, relatedRuns: [{ ...snapshot, id: 'fixture-site-b', siteName: '实验室', agentId: 'b', siteId: 'lab', parentRunId: snapshot.id, status: 'running', phase: 'queued', operations: [], summary: '' }] };
+            }
+        }
+        else if (req.url === '/v1/runs') result = { runs: [] };
+        else if (req.url === '/v1/runs/fixture-site-b') result = { ...snapshot, id: 'fixture-site-b', siteName: '实验室', agentId: 'b', status: 'running', phase: 'queued', operations: [], summary: '' };
+        else if (req.url === '/v1/runs/fixture-run/chat') {
+            if (body.question === '请扫描 192.168.50.0/24 并体检') {
+                chatTask = { ...fixture({ ...snapshot.request, mode: 'network', scope: '192.168.50.0/24', note: body.question }),
+                    id: 'fixture-chat-task', parentRunId: 'fixture-run', revision: 1, status: 'running', phase: 'collecting', processed: 0, summary: '', operations: [] };
+                snapshot.revision++;
+                result = { text: '后台发现与体检任务已启动。', run: snapshot, startedRuns: [chatTask] };
+            } else result = { text: markdownReply };
+        }
+        else if (req.url === '/v1/runs/fixture-chat-task') result = chatTask;
         else if (req.url === '/v1/runs/fixture-run/commands') {
             assert.equal(body.action, 'resume');
             Object.assign(snapshot, { revision: snapshot.revision + 1, status: 'running', error: '', retryable: false });
             result = snapshot;
         }
         else if (req.url === '/v1/runs/fixture-run') result = snapshot;
-        else result = { schemaVersion: 1, name: 'Fixture Agent', version: 'test', modelConfigured: true, model: 'fixture', network: { available: true, maxAddresses: 16384, batchSize: 64, interfaces: [
+        else result = { schemaVersion: 1, name: 'Fixture Center', version: 'test', modelConfigured: true, model: 'fixture', agents: [
+            { id: 'a', name: '办公室', siteId: 'office', networkId: 'lan', online: true, allowedScopes: ['172.26.224.0/19'] },
+            { id: 'b', name: '实验室', siteId: 'lab', networkId: 'lan', online: false, allowedScopes: ['172.26.224.0/19'] }
+        ], network: reportedNetwork || { available: true, maxAddresses: 16384, batchSize: 64, interfaces: [
             { name: 'LAN', ip: '172.26.233.34', cidr: '172.26.224.0/19', prefix: 19, defaultRoute: true, addresses: 8192, scanAllowed: true },
             { name: 'VM', ip: '192.168.20.1', cidr: '192.168.20.0/24', prefix: 24, defaultRoute: false, addresses: 256, scanAllowed: true }] } };
+        if (result.agents) result.agents.forEach(agent => { agent.network = result.network; agent.networkTools = [];
+            agent.allowedScopes = result.network.interfaces.map(item => item.cidr); agent.scopeSource = 'agent-interfaces'; });
         res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(result));
     } catch (error) { res.writeHead(500); res.end(JSON.stringify({ error: error.message })); }
 });
 async function verify(win) {
     win.setSize(1680, 1020); win.webContents.setBackgroundThrottling(false); win.show(); win.setIgnoreMouseEvents(true);
-    const run = code => win.webContents.executeJavaScript(code);
+    const run = async code => {
+        try { return await win.webContents.executeJavaScript(code); }
+        catch (error) { throw Error(error.message + '\nRenderer script: ' + code); }
+    };
     async function until(code) { for (let i = 0; i < 200; i++) { if (await run(code)) return; await sleep(100); } throw Error('UI wait failed: ' + code); }
     await until(`!!document.querySelector('.mission-setup')`);
     assert.equal(await run(`!!document.querySelector('[aria-label="AI证据分析"]')`), false);
-    await until(`document.querySelector('[aria-label="任务范围"]').value === '172.26.224.0/19'`);
+    await until(`document.querySelector('.setup-network-targets button[aria-pressed=true] strong')?.textContent === '172.26.224.0/19'`);
     assert.equal(await run(`document.querySelector('[aria-label="采集方式"]').value`), 'network');
-    assert.equal(await run(`document.querySelector('[aria-label="检查端口"]').value.split(',').length`), 32);
-    assert.equal(await run(`document.querySelector('[aria-label="UDP设备发现"]').checked`), true);
-    assert.equal(await run(`document.querySelector('[aria-label="DNS资源线索"]').checked`), true);
-    assert.equal(await run(`Array.from(document.querySelectorAll('.setup-network-targets button')).find(button=>button.textContent==='172.26.224.0/19').disabled`), false);
+    assert.equal(await run(`document.querySelectorAll('.setup-network-targets button').length`), 2);
     assert.equal(await run(`!!document.querySelector('[aria-label="本地演示"]') || !!document.querySelector('.setup-source')`), false);
     await run(`document.querySelector('[aria-label="检查单个IP 172.26.233.34"]').click()`);
-    await until(`document.querySelector('[aria-label="任务范围"]').value==='172.26.233.34'`);
-    assert.match(await run(`document.querySelector('.setup-scope-summary').textContent`), /只检查/);
+    await until(`document.querySelector('.setup-network-targets button[aria-pressed=true] strong')?.textContent==='172.26.233.34'`);
+    assert.equal(await run(`!!document.querySelector('.setup-discovery-options') || !!document.querySelector('[aria-label="检查端口"]')`), false);
     await run(`document.querySelector('[aria-label="扫描网段 172.26.224.0/19"]').click()`);
-    await until(`document.querySelector('[aria-label="任务范围"]').value==='172.26.224.0/19'`);
+    await until(`document.querySelector('.setup-network-targets button[aria-pressed=true] strong')?.textContent==='172.26.224.0/19'`);
     await run(`(() => {const select=document.querySelector('[aria-label="采集方式"]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'local');select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
     await sleep(100);
     await run(`document.querySelector('.mission-setup').requestSubmit()`);
     await until(`!!document.querySelector('.topology-workspace')`);
-    assert.equal(requests.find(item => item.url === '/v1/runs').body.analyze, true);
+    assert.equal(requests.find(item => item.url === '/v1/runs' && item.body).body.analyze, true);
+    assert.deepEqual(requests.find(item => item.url === '/v1/runs' && item.body).body.agentIds, ['a']);
+    // Evidence expands where clicked, without rewinding the graph or scrolling back to the top.
+    await until(`document.querySelectorAll('.timeline-operation').length===19`);
+    assert.equal(await run(`Array.from(document.querySelectorAll('.timeline-event-meta small')).some(node=>node.textContent.includes('op-'))`), false);
+    await run(`Array.from(document.querySelectorAll('.timeline-operation')).at(-1).scrollIntoView({block:'center'})`);
+    const beforeEvidence = await run(`document.querySelector('.inspector-content').scrollTop`);
+    await run(`Array.from(document.querySelectorAll('.timeline-operation')).at(-1).click()`);
+    await until(`!!document.querySelector('.operation-evidence')`);
+    assert.ok(await run(`document.querySelector('.operation-evidence').parentElement.querySelector('.timeline-operation').getAttribute('aria-expanded')==='true'`));
+    assert.ok(await run(`document.querySelector('.operation-evidence').textContent.includes('10.2.0.2')`));
+    assert.equal(await run(`getComputedStyle(document.querySelector('.operation-evidence dl')).gridTemplateColumns.split(' ').length`), 1);
+    assert.ok(await run(`document.querySelector('.operation-evidence dd').getBoundingClientRect().height < 25`));
+    assert.equal(await run(`!!document.querySelector('.operation-details,.latest-button')`), false);
+    assert.ok((await run(`document.querySelector('.inspector-content').scrollTop`)) >= beforeEvidence - 2);
+    await run(`document.querySelector('.operation-evidence').scrollIntoView({block:'nearest'})`);
+    await sleep(100);
+    fs.writeFileSync(path.join(root, 'inline-evidence.png'), (await win.webContents.capturePage()).toPNG());
+    await run(`document.querySelector('[aria-label="关闭证据说明"]').click()`);
+    await until(`!document.querySelector('.operation-evidence')`);
     await run(`document.querySelector('#tab-report').click()`);
     await until(`document.querySelectorAll('.health-check').length === 12`);
     await run(`document.querySelector('[aria-label="扩大分析"]').click()`);
@@ -110,18 +159,35 @@ async function verify(win) {
     await run(`document.querySelector('.mission-chat .chat-message:last-child').scrollIntoView({block:'start'})`);
     await sleep(150);
     fs.writeFileSync('.local/agent-markdown-fixed.png', (await win.webContents.capturePage()).toPNG());
+    // Chat-dispatched collection becomes an independent task without losing this conversation.
+    await run(`(() => {const input=document.querySelector('[aria-label="对话消息"]');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,'请扫描 192.168.50.0/24 并体检');input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+    await sleep(100);
+    await run(`document.querySelector('[aria-label="发送对话消息"]').click()`);
+    await until(`document.querySelector('.mission-chat').textContent.includes('后台发现与体检任务已启动')`);
+    await until(`JSON.parse(localStorage.getItem('honeyagent.mission.v1')).some(session=>session.remote?.runId==='fixture-chat-task')`);
+    assert.equal(await run(`JSON.parse(localStorage.getItem('honeyagent.mission.v1')).filter(session=>session.remote?.runId==='fixture-chat-task').length`), 1);
+    assert.equal(await run(`document.querySelector('.mission-chat').textContent.includes('直接分析这个任务')`), true);
+    assert.equal(requests.filter(item => item.url.endsWith('/chat')).at(-1).body.question, '请扫描 192.168.50.0/24 并体检');
+    Object.assign(chatTask, { revision: 2, status: 'completed', phase: 'finished', processed: 1, summary: '后台合成任务完成' });
+    await until(`JSON.parse(localStorage.getItem('honeyagent.mission.v1')).find(session=>session.remote?.runId==='fixture-chat-task')?.remote.status==='completed'`);
     await run(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent.includes('新任务')).click()`);
     await until(`!!document.querySelector('.mission-setup')`);
     await run(`(() => {const select=document.querySelector('[aria-label="采集方式"]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'network');select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
     await until(`!!document.querySelector('[aria-label="智能体检查需求"]')`);
-    await until(`document.querySelector('[aria-label="任务范围"]').value==='172.26.224.0/19'`);
-    await run(`(() => {const input=document.querySelector('[aria-label="智能体检查需求"]');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,'识别 Web 与 SSH，检查证书');input.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('[aria-label="确认检查范围"]').click();})()`);
+    await until(`!!document.querySelector('[aria-label="选择采集点 实验室"]')`);
+    await run(`document.querySelector('[aria-label="选择采集点 实验室"]').click()`);
+    await until(`document.querySelector('.setup-network-targets button[aria-pressed=true] strong')?.textContent==='172.26.224.0/19'`);
+    await run(`(() => {const input=document.querySelector('[aria-label="智能体检查需求"]');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,'识别 Web 与 SSH，检查证书');input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
     await sleep(100);
+    fs.writeFileSync('.local/center-multisite-setup.png', (await win.webContents.capturePage()).toPNG());
     await run(`document.querySelector('.mission-setup').requestSubmit()`);
     await until(`!!document.querySelector('.topology-workspace')`);
-    const network = requests.filter(item=>item.url==='/v1/runs').at(-1).body;
+    const network = requests.filter(item=>item.url==='/v1/runs' && item.body).at(-1).body;
     assert.equal(network.mode, 'network'); assert.equal(network.scope,'172.26.224.0/19'); assert.equal(network.approved, true);
-    assert.equal(network.ports.length, 32); assert.deepEqual(network.udpPorts, [137,1900,3702,5353]); assert.equal(network.reverseDns, true);
+    assert.deepEqual(network.agentIds, ['a', 'b']);
+    await until(`JSON.parse(localStorage.getItem('honeyagent.mission.v1')).some(session=>session.remote?.runId==='fixture-site-b')`);
+    assert.equal(network.ports, undefined); assert.equal(network.udpPorts, undefined); assert.equal(network.reverseDns, undefined);
+    assert.equal(network.useAgentNetwork, true); assert.equal(network.useAgentAddress, false);
     await until(`document.querySelector('.run-state').textContent==='AI 分析中'`); assert.match(network.note,/Web/);
     Object.assign(snapshot, { revision: 2, status: 'failed', phase: 'collecting', processed: 12, total: 15,
         summary: '', error: 'TLS 检查中断；已有证据保留', retryable: true,
@@ -140,12 +206,24 @@ async function verify(win) {
     assert.match(await run(`document.querySelector('.session-item.active small').textContent`), /部分完成/);
     assert.equal(await run(`!!document.querySelector('[aria-label="重试失败步骤"]')`), false);
     // A failure saved by an older client must reconcile with an externally recovered Agent run.
-    await run(`(() => { const sessions=JSON.parse(localStorage.getItem('honeyagent.mission.v1')); sessions[0].remote.status='failed'; sessions[0].remote.revision=2; localStorage.setItem('honeyagent.mission.v1', JSON.stringify(sessions)); })()`);
+    await run(`(() => { const sessions=JSON.parse(localStorage.getItem('honeyagent.mission.v1')); const primary=sessions.find(session=>session.remote?.runId==='fixture-run'); primary.remote.status='failed'; primary.remote.revision=2; localStorage.setItem('honeyagent.mission.v1', JSON.stringify([primary,...sessions.filter(session=>session!==primary)])); })()`);
     const getsBeforeReload = requests.filter(item => item.url === '/v1/runs/fixture-run').length;
     await win.reload();
     await until(`document.querySelector('.run-state')?.textContent==='部分完成'`);
     assert.ok(requests.filter(item => item.url === '/v1/runs/fixture-run').length > getsBeforeReload);
-    console.log('PASS: shared Markdown, padded emphasis, code literal preservation, unsafe HTML/media blocking, legacy task direct chat, network plan submission and responsive report. All fixtures synthetic.');
+    await run(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent.includes('新任务')).click()`);
+    await until(`document.querySelector('.setup-network-targets button[aria-pressed=true] strong')?.textContent==='172.26.224.0/19'`);
+    reportedNetwork = { available: true, interfaces: [{ name: 'Hotspot', ip: '10.236.194.90', cidr: '10.236.194.0/24',
+        prefix: 24, defaultRoute: true, addresses: 256, scanAllowed: true }] };
+    await run(`document.querySelector('.setup-agent-connection button').click()`);
+    await until(`document.querySelector('.setup-network-targets button[aria-pressed=true] strong')?.textContent==='10.236.194.0/24'`);
+    assert.ok(await run(`!!document.querySelector('[aria-label="扫描网段 10.236.194.0/24"]')`));
+    assert.equal(await run(`!!document.querySelector('[aria-label="确认检查范围"]')`), false);
+    rejectStart = true;
+    await run(`document.querySelector('.mission-setup').requestSubmit()`);
+    await until(`document.querySelector('.mission-error')?.textContent.includes('10.236.194.0/24')`);
+    assert.match(await run(`document.querySelector('.mission-error').textContent`), /当前网络/);
+    console.log('PASS: Markdown, evidence reports, multi-site/chat tasks, failed-task recovery, Wi-Fi network refresh and actionable validation errors. All fixtures synthetic.');
 }
 app.on('browser-window-created', (_, win) => win.webContents.once('did-finish-load', async () => {
     try { await verify(win); clearTimeout(timeout); server.close(); app.exit(0); }

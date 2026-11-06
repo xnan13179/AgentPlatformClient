@@ -1,6 +1,6 @@
 # AgentPlatformClient · TraceGrid
 
-TraceGrid 的 Electron 客户端，提供任务会话、2D/3D 网络拓扑、执行时间轴、日志、体检报告和智能体对话。真实采集与分析由独立的 [AgentPlatformAgent](../AgentPlatformAgent) 执行，客户端负责展示、交互和任务同步。
+TraceGrid 的 Electron 客户端，提供任务会话、2D/3D 网络拓扑、执行时间轴、日志、体检报告和智能体对话。通过独立 [AgentPlatformServer](../AgentPlatformServer) 控制中心编排任务与分析证据；各地点的 [AgentPlatformAgent](../AgentPlatformAgent) 负责实际采集。客户端负责展示、交互和任务同步。
 
 ## 快速启动
 
@@ -11,29 +11,33 @@ npm ci
 npm run desktop
 ```
 
-首次使用前，在另一个终端初始化并启动同级 Agent 项目：
+首次使用前，按 [控制中心启动说明](../AgentPlatformServer/README.md) 启动中心并登记采集 Agent。客户端默认读取同级 Server 的 `.local/client.json`，连接 `127.0.0.1:8766`；远程中心通过 HTTPS 连接。
 
-```powershell
-cd ..\AgentPlatformAgent
-python -m venv .venv
-.venv\Scripts\python.exe scripts\bootstrap.py
-.venv\Scripts\python.exe -m tracegrid
-```
+三项目从零安装见 [安装与迁移说明](../AgentPlatformServer/docs/fresh-install.md)。运行文件由初始化和源码构建生成，其他开发者无需复制开发机的 `.local`、虚拟环境或个人密钥。
 
-初始化时输入中转站 API Key，或预先设置 `OPENAI_API_KEY`。已有私有配置会保留。默认连接 `127.0.0.1:8765`，Electron 主进程读取同级项目的 `.local/client.json`；模型密钥只保存在 Agent 端。自定义配置路径、SSH 转发与联调说明见 [本机 Agent 联调](docs/local-agent-integration.md)。
+可通过 `TRACEGRID_SERVER_PROFILE` 指定私有客户端配置。客户端令牌和采集 Agent 令牌分开，模型密钥只在中心保存。旧 `TRACEGRID_AGENT_PROFILE` 保留用于旧版联调。
+
+新任务页只保留连接检查、采集 Agent、采集方式、默认 IP/网段和检查需求。多选 Agent 时，中心分别使用各点的默认 IP 或网段生成独立任务；离线地点排队等待，其他地点继续。中心历史会在连接后恢复到任务列表，原客户端历史不删除。
+
+任务名使用实际目标网段或 Agent 主机 IP。执行时序中的“查看证据”在当前步骤下方展开并可关闭，显示工具观测、探测方式与检查局限；内部追溯编号保留在数据中。需要回看旧拓扑时，可在说明栏单独选择“查看此刻拓扑”。
 
 ## 使用与结果说明
 
-新任务默认选择 **Agent 部署主机的实际内网 CIDR**。确认范围和端口后，Agent 根据需求编排资源发现、服务识别和只读体检。输入单个 IP 只检查该主机；切换 Wi-Fi 后创建新任务会读取新网卡信息，已有任务的范围保持原值。
+新任务默认选择 **所选采集 Agent 部署主机的实际内网 CIDR**；也可切换为默认 IP，仅检查该主机。端口、发现协议和工具策略不在表单中逐项配置，由中心默认策略和智能体编排。其他明确目标可通过对话提出。切换 Wi-Fi 后点击“检查连接”读取新网卡信息，已有任务的范围保持原值。
+
+网段来自 Agent 的 OS 网卡与路由上报，经中心转给客户端，不依赖固定允许列表。切换 Wi-Fi/热点后点击“检查连接”，等待 Agent 网络报告更新再选择新网段；中心范围不匹配或网卡未上报时会显示具体原因。任务派发后 Agent 还会在执行前核对当前网络。
 
 - 资源发现合并 ARP/邻居缓存、Nmap、ICMP、TCP、UDP 设备发现与 DNS 线索；大网段按批次处理，不用 Ping 结果筛掉其他发现方式。
 - 中间默认展示最新拓扑，2D/3D 共用资产、选择和历史数据，支持搜索、分组、分页、缩放与拖动。
 - 右侧查看节点来源、执行时序、分析与对话；底部保留日志和紧凑输入框，详细报告可展开查看。
 - 对话支持 Markdown。扫描过程写入日志与时间轴，完成后给出汇总；用户聊天与任务证据分别保留。
+- 可直接在对话中要求发现指定内网资源、执行本机诊断或进行安全体检。Agent 编排的后台任务自动加入左侧列表，并持续更新拓扑和报告；原对话保留。执行范围来自用户需求或已确认任务，界面选中资产仅作为分析上下文。无关问题由 Agent 拒答。
 - 工具不可用、操作不支持或没有适用目标时跳过并记录原因，继续后续检查。超时、跳过和未知项不算检查通过。
 - 网络任务失败后可点击“重试失败步骤”，沿用原任务和已有证据，跳过已完成步骤；重开客户端会核对已保存的失败状态。
 
 “部分完成”表示仍有超时、工具缺失或其他覆盖缺口，即使所有流程步骤均已处理。开放端口不等于漏洞验证，邻居缓存和 DNS 名称不保证设备当前在线。拓扑连线、蜜点和攻击链只展示有输入记录的内容；真实任务不会自动补入模拟攻击。
+
+智能体决策运行在控制中心，采集端负责调用工具。新版本网络任务采用“观察结果 → 选择下一项操作 → 执行 → 回传”的闭环，时间轴保留每次安排的简短依据；模型不可用时明确显示计划回退。界面不保存模型密钥，也不负责决定扫描步骤。内置能力与记忆范围见 [智能体架构](../AgentPlatformServer/docs/agent-architecture.md)，目前无需单独启动 MCP 服务。
 
 产品已移除模拟任务入口。旧模拟会话从列表隔离归档，真实任务与用户聊天保留；合成资产和多来源攻击场景仅存放在 `tests/fixtures/`，用于界面回归，不进入产品构建。
 
@@ -51,7 +55,7 @@ python -m venv .venv
 | `npm run test:modules` | 共享模块构建与拓扑回归 |
 | `npm run package:win` | 构建 Windows 便携客户端 |
 
-普通测试使用合成采集和模型回复，不扫描真实网络。`npm run smoke:agent` 是单独的真实联调入口，需要运行 Agent，并会执行本机采集及配置的模型分析。
+普通测试使用合成采集和模型回复，不扫描真实网络。`npm run smoke:agent` 是单独的真实联调入口，需要中心和至少一个在线采集 Agent，会在默认选中采集点执行本机体检和已配置模型分析，不扫描网段；`TRACEGRID_LIVE_AI=1` 时额外验证一次证据对话。
 
 `npm run dev:web` 启动端口 5182 的网页参考入口，复用共享界面。普通浏览器没有 Electron 本机桥接，不能直接使用本机 Agent 通信；详情见 [网页入口](apps/browser/README.md)。
 
@@ -71,6 +75,6 @@ scripts/                   构建、导出与架构检查
 tests/                     单元、交互与合成场景回归
 ```
 
-目录依赖见 [项目结构](docs/project-structure.md) 与 [工作台结构](docs/workbench-structure.md)。本仓库不承载后台实现；本机 Agent 位于 AgentPlatformAgent，独立服务端属于 AgentPlatformServer，跨项目架构属于 AgentPlatformDoc。
+目录依赖见 [项目结构](docs/project-structure.md) 与 [工作台结构](docs/workbench-structure.md)。本仓库不承载后台实现；控制中心位于 AgentPlatformServer，采集执行端位于 AgentPlatformAgent。三者使用版本化协议通信，支持分机器部署。跨项目职责与部署关系见 [AgentPlatformDoc](../AgentPlatformDoc/README.md)。
 
 `node_modules/`、构建产物、`.local/` 测试产物及私有配置由 `.gitignore` 排除。不要将 API Key、通信令牌、真实任务数据或二进制文件提交到 Git。

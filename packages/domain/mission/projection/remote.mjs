@@ -1,3 +1,4 @@
+import { agentTaskTitle } from './names.mjs';
 // Pure adapter: server snapshots produce the same operation stream as local history.
 export function applyAgentRun(session, run) {
     if (session.remote?.runId && session.remote.runId !== run.id) return session;
@@ -10,9 +11,9 @@ export function applyAgentRun(session, run) {
         ? existingResult ? session.messages.map(message => message.id === resultId ? { ...message, text } : message)
             : [...session.messages, { id: resultId, role: 'assistant', kind: 'result', text }]
         : session.messages;
-    return { ...session, status: terminal ? 'completed' : run.status, completed: run.operations.length,
+    return { ...session, title: agentTaskTitle(run), status: terminal ? 'completed' : run.status, completed: run.operations.length,
         operations: run.operations, messages, awaitingApproval: false, runAll: false,
         remote: { runId: run.id, revision: run.revision, status: run.status, processed: run.processed,
             total: run.total, analyze: run.request.analyze, error: run.error || '', retryable: run.retryable === true,
-            phase: run.phase, progress: run.progress } };
+            phase: run.phase, progress: run.progress, agentId: run.agentId, siteId: run.siteId, siteName: run.siteName, dispatchState: run.dispatchState } };
 }

@@ -11,7 +11,7 @@ export default function HealthCheckList({ checks }: { checks: NonNullable<Assess
             return <section className={'health-check ' + check.status} key={check.id}>
                 <div className="health-check-title"><Icon size={16}/><strong>{check.title}</strong><span>{({ pass: '通过', review: '需复核', unknown: '未检查' })[check.status]}</span></div>
                 <p>{check.detail}</p>
-                <details className="health-check-evidence"><summary><FileSearch size={12}/>查看证据与建议</summary><code>{check.evidence}</code>{check.recommendation && <p>{check.recommendation}</p>}</details>
+                <details className="health-check-evidence"><summary><FileSearch size={12}/>查看证据与建议</summary><p>{check.detail}</p>{check.recommendation && <p>{check.recommendation}</p>}</details>
             </section>;
         })}</div>
     </>;

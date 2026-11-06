@@ -8,8 +8,9 @@ function registerAgentHandlers({ ipcMain, getWindow, entry, agent }) {
         'agent:status': () => agent.status(),
         'agent:start': body => agent.start(body),
         'agent:get': id => agent.get(id),
+        'agent:list': () => agent.list(),
         'agent:command': (id, action) => agent.command(id, action),
-        'agent:chat': (id, question) => agent.chat(id, question)
+        'agent:chat': (id, question, context) => agent.chat(id, question, context)
     };
     for (const [channel, fn] of Object.entries(handlers))
         ipcMain.handle(channel, (event, ...args) => { trusted(event); return fn(...args); });

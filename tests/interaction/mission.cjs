@@ -186,7 +186,11 @@ async function verify(win) {
   assert.ok(await run(`getComputedStyle(document.querySelector('.chat-message.user .chat-avatar')).display!=='none'`));
   await label('还原对话'); await tab('timeline');
   await logKey('ArrowUp'); await logResponsiveResize();
+  const beforeEvidenceNodes = await run(`document.querySelectorAll('[data-node]').length`);
   await run(`document.querySelector('.timeline-operation').click()`); await sleep(100);
+  assert.ok(await run(`!!document.querySelector('.operation-evidence')`));
+  assert.equal(await run(`document.querySelectorAll('[data-node]').length`),beforeEvidenceNodes);
+  await click('查看此刻拓扑');
   assert.equal(await run(`document.querySelectorAll('[data-node]').length`),0);
   await click('返回最新');
   await click('新任务'); await until(`!!document.querySelector('.mission-setup')`,'new real task');

@@ -46,7 +46,7 @@ export function useMission() {
         startHealth: async () => {
             const next = fresh();
             setSessions(all => [next, ...all]); choose(next.id);
-            try { await agent.start(next, { requestId: crypto.randomUUID(), scope: '127.0.0.1', note: '从智能体对话启动本机只读体检', mode: 'local', ports: [443], timeout: .5, approved: false, analyze: true }); }
+            try { await agent.start(next, { requestId: crypto.randomUUID(), scope: '127.0.0.1', note: '从智能体对话启动采集点本机只读体检', mode: 'local', ports: [443], timeout: .5, approved: false, analyze: true, agentIds: session.remote?.agentId ? [session.remote.agentId] : undefined }); }
             catch (err) { agent.reportError((err as Error).message); }
         },
         stopAgent: () => { void agent.command(session, 'cancel'); },

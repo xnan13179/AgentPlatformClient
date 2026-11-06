@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { localAgent } from '../../../platform/agent/local-agent';
 import { applyAgentRun } from '../../../../../domain/mission/projection/remote.mjs';
+import { applyChatTasks, reconcileCenterRuns } from '../../../platform/agent/chat-tasks.mjs';
 import type { Session } from '../model/types';
 import type { LocalAgentRun, LocalAgentRequest } from '../../../../../contracts/src/local-agent';
 
@@ -17,6 +18,12 @@ export default function useAgentRuns(sessions: Session[], setSessions: Dispatch<
 
     useEffect(() => {
         let stopped = false;
+        try {
+            const bridge = localAgent();
+            if (bridge.list) void bridge.list().then(({ runs }) => {
+                if (!stopped && Array.isArray(runs)) setSessions(all => reconcileCenterRuns(all, runs) as Session[]);
+            }).catch(() => { /* Existing local history remains usable when the center is offline or legacy. */ });
+        } catch { /* Browser preview may have no desktop transport. */ }
         async function poll() {
             for (const session of latest.current) {
                 if (stopped || !session.remote || ['completed', 'partial', 'cancelled'].includes(session.remote.status) || pending.current.has(session.id)) continue;
@@ -46,9 +53,10 @@ export default function useAgentRuns(sessions: Session[], setSessions: Dispatch<
         async start(session: Session, request: LocalAgentRequest) {
             const run = await localAgent().start(request);
             setSessions(all => all.map(item => item.id === session.id ? applyAgentRun({ ...item,
-                title: request.mode === 'chat' ? '智能体对话' : request.scope + ' · Agent 采集', scope: request.scope, note: request.note,
-                messages: [{ id: crypto.randomUUID(), role: 'assistant', text: request.mode === 'chat' ? '智能体对话已连接，可询问安全体检与工具使用。尚未执行采集。' : '任务已交给本机 Agent。实际采集记录将逐步更新到拓扑和日志。' }]
+                scope: run.request.scope, note: request.note,
+                messages: [{ id: crypto.randomUUID(), role: 'assistant', text: request.mode === 'chat' ? '智能体已连接。可以直接要求扫描指定内网 IP/网段、发现资源或进行采集点主机的安全体检；采集任务会显示在左侧列表。' : '任务已交给所选采集点。实际采集记录将逐步更新到拓扑和日志。' }]
             }, run) as Session : item));
+            if (run.relatedRuns?.length) setSessions(all => applyChatTasks(all, session.id, { startedRuns: run.relatedRuns }) as Session[]);
             setError('');
         },
         async command(session: Session, action: 'pause' | 'resume' | 'cancel') {
@@ -62,7 +70,12 @@ export default function useAgentRuns(sessions: Session[], setSessions: Dispatch<
                 item => item.id === session.id ? { ...item, messages: [...item.messages, { id: crypto.randomUUID(), role, text }] } : item));
             append('user', question);
             chatBusy.current = true; setThinking(session.id);
-            try { append('assistant', (await localAgent().chat(session.remote.runId, question + context)).text); }
+            try {
+                const turn = await localAgent().chat(session.remote.runId, question, context);
+                setSessions(all => applyChatTasks(all, session.id, turn) as Session[]);
+                append('assistant', turn.text);
+                setError('');
+            }
             catch (err) { append('assistant', 'AI 回答未完成：' + (err as Error).message); }
             finally { chatBusy.current = false; setThinking(''); }
         }

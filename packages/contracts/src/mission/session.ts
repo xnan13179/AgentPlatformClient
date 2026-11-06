@@ -15,6 +15,13 @@ export type Operation = {
     nodeId?: string;
     evidence: string;
     source: string;
+    result?: {
+        status: string;
+        summary: string;
+        facts: { label: string; value: string }[];
+        observations: string[];
+        limitations: string[];
+    };
     change: {
         node?: MissionNode;
         link?: {
@@ -39,7 +46,11 @@ export type Session = {
         analyze: boolean;
         error?: string;
         retryable?: boolean;
-        phase?: 'planning' | 'collecting' | 'analysis' | 'finished';
+        phase?: 'planning' | 'queued' | 'collecting' | 'analysis' | 'finished';
+        agentId?: string;
+        siteId?: string;
+        siteName?: string;
+        dispatchState?: string;
         progress?: { tool: string; label: string; completed: number; total: number; scope: string };
     };
     id: string;
