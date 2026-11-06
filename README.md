@@ -1,27 +1,96 @@
 # AgentPlatformClient · TraceGrid
 
-TraceGrid 的 Electron 客户端，提供任务会话、2D/3D 网络拓扑、执行时间轴、日志、体检报告和智能体对话。通过独立 [AgentPlatformServer](../AgentPlatformServer) 控制中心编排任务与分析证据；各地点的 [AgentPlatformAgent](../AgentPlatformAgent) 负责实际采集。客户端负责展示、交互和任务同步。
+TraceGrid 的 Electron 客户端，提供任务会话、2D/3D 网络拓扑、执行时间轴、日志、体检报告和智能体对话。通过独立 [AgentPlatformServer](https://github.com/xnan13179/AgentPlatformServer/tree/featureLou) 控制中心编排任务与分析证据；各地点的 [AgentPlatformAgent](https://github.com/xnan13179/AgentPlatformAgent/tree/featureLou) 负责实际采集。客户端负责展示、交互和任务同步。
 
-## 快速启动
+## 获取代码与部署准备
 
-需要 Node.js 22.12+；项目使用的 Node 版本见 [.nvmrc](.nvmrc)。在本仓库根目录执行：
+当前客户端部署分支为 `feature/louhaonan_updateUI`；中心和采集端均为各自仓库的 `featureLou`。准备 Git、Node.js 22.12+（项目开发版本见 [.nvmrc](.nvmrc)），并允许 npm 下载依赖及 Electron 运行时。
+
+```powershell
+git clone --branch feature/louhaonan_updateUI https://github.com/xnan13179/AgentPlatformClient.git
+cd AgentPlatformClient
+```
+
+## Windows 本地部署
+
+同机测试时，将三个仓库放在同级目录。先按 [Server README](https://github.com/xnan13179/AgentPlatformServer/blob/featureLou/README.md) 初始化中心与 Agent 身份，再按 [Agent README](https://github.com/xnan13179/AgentPlatformAgent/blob/featureLou/README.md) 准备采集环境；分别启动 Server、Agent。
+
+在 Client 根目录执行：
 
 ```powershell
 npm ci
-npm run desktop
+npm run build
+npm start
 ```
 
-首次使用前，按 [控制中心启动说明](../AgentPlatformServer/README.md) 启动中心并登记采集 Agent。客户端默认读取同级 Server 的 `.local/client.json`，连接 `127.0.0.1:8766`；远程中心通过 HTTPS 连接。
+首次安装会下载 Electron；构建生成 `dist/`，`npm start` 使用该构建启动桌面窗口。日常开发也可用 `npm run desktop` 一次完成构建和启动。客户端默认读取同级 Server 的 `.local/client.json`，连接 `http://127.0.0.1:8766`，不需要填写模型密钥。
 
-三项目从零安装见 [安装与迁移说明](../AgentPlatformServer/docs/fresh-install.md)。运行文件由初始化和源码构建生成，其他开发者无需复制开发机的 `.local`、虚拟环境或个人密钥。
+启动后点击“新任务 → 检查连接”，确认中心模型已配置、采集 Agent 在线且默认 IP/网段正确，再提交检查需求。全新环境没有历史任务属于正常状态。三项目完整初始化命令见 [安装说明](https://github.com/xnan13179/AgentPlatformServer/blob/featureLou/docs/fresh-install.md)。
 
-可通过 `TRACEGRID_SERVER_PROFILE` 指定私有客户端配置。客户端令牌和采集 Agent 令牌分开，模型密钥只在中心保存。旧 `TRACEGRID_AGENT_PROFILE` 保留用于旧版联调。
+## 连接远程中心
+
+由中心管理员交付初始化生成的 `.local/client.json`，将其保存为客户端机器的私有文件，例如 `C:\TraceGrid\private\client.json`。文件中的地址必须是实际中心的 HTTPS 域名，令牌必须由该中心生成；Agent 的 `worker.json` 不能用于客户端连接。
+
+在运行客户端的同一 PowerShell 终端指定配置：
+
+```powershell
+$env:TRACEGRID_SERVER_PROFILE = 'C:\TraceGrid\private\client.json'
+npm start
+```
+
+配置在进程启动时确定，更改路径后需重新启动客户端。远程连接要求正常的 HTTPS 证书及可达的中心 `443` 端口；采集 Agent 也连接同一中心，不要求客户端直接访问各个内网。模型 API Key 仅保存在中心，客户端配置只包含中心地址及独立访问令牌。旧 `TRACEGRID_AGENT_PROFILE` 保留用于旧版联调。
+
+## Windows 便携版交付
+
+在具备 Node.js 的 Windows 构建机执行：
+
+```powershell
+npm ci
+npm run package:win
+```
+
+产物位于 `release/`，当前版本文件名为 `TraceGrid-0.7.0-Windows.exe`。交付便携程序和中心单独生成的客户端配置，目标电脑不需要 Node.js、Python 或 Agent 源码。
+
+便携版使用独立配置路径，不依赖源码目录的相对布局，例如：
+
+```powershell
+$env:TRACEGRID_SERVER_PROFILE = 'C:\TraceGrid\private\client.json'
+& 'C:\TraceGrid\TraceGrid-0.7.0-Windows.exe'
+```
+
+实际文件名随项目版本变化。可用启动脚本设置上述环境变量，确保直接分发的客户端也能找到自己的中心配置。私有连接文件不应打进公开程序包或提交 Git。
+
+## Linux 环境说明
+
+中心和采集 Agent 支持在无桌面的 Linux 上作为服务部署，启动步骤分别见其 README。客户端是 Electron 桌面应用，Linux 源码运行需要图形桌面、Node.js 和 Electron 所需系统库；不在无桌面服务器上启动客户端。
+
+Linux 桌面环境可在 Client 根目录执行：
+
+```bash
+npm ci
+npm run build
+TRACEGRID_SERVER_PROFILE=/home/your-user/.config/tracegrid/client.json npm start
+```
+
+将上例配置路径替换为中心交付文件的绝对路径。当前仓库提供的是 Windows x64 便携版打包脚本，尚未提供 Linux 安装包或完成全部 Linux 桌面环境验收。`npm run dev:web` 是网页参考入口，尚不能替代具备中心通信桥接的 Electron 客户端。
+
+## 更新与排查
+
+更新前保留私有配置与已有任务。拉取对应分支的新代码后，客户端重新执行 `npm ci`、`npm run build` 并重启；中心和 Agent 分别重启自己的服务。不要复制旧机器的 `node_modules` 或跨平台虚拟环境。
+
+| 现象 | 检查项 |
+| --- | --- |
+| 未找到控制中心配置 | 同级 Server 是否已初始化，或 `TRACEGRID_SERVER_PROFILE` 是否指向实际文件 |
+| 中心连接失败 | Server 是否运行，配置地址、HTTPS 证书及网络是否正确 |
+| 没有在线 Agent | Agent 身份是否在中心登记，采集进程是否连接同一中心 |
+| 模型未配置 | 在中心配置中转地址、模型与 API Key 后重启 Server |
+| 工具被跳过 | 在采集机执行 `scripts/check_tools.py`，确认构建与权限状态；客户端不安装扫描器 |
+
+## 使用与结果说明
 
 新任务页只保留连接检查、采集 Agent、采集方式、默认 IP/网段和检查需求。多选 Agent 时，中心分别使用各点的默认 IP 或网段生成独立任务；离线地点排队等待，其他地点继续。中心历史会在连接后恢复到任务列表，原客户端历史不删除。
 
 任务名使用实际目标网段或 Agent 主机 IP。执行时序中的“查看证据”在当前步骤下方展开并可关闭，显示工具观测、探测方式与检查局限；内部追溯编号保留在数据中。需要回看旧拓扑时，可在说明栏单独选择“查看此刻拓扑”。
-
-## 使用与结果说明
 
 新任务默认选择 **所选采集 Agent 部署主机的实际内网 CIDR**；也可切换为默认 IP，仅检查该主机。端口、发现协议和工具策略不在表单中逐项配置，由中心默认策略和智能体编排。其他明确目标可通过对话提出。切换 Wi-Fi 后点击“检查连接”读取新网卡信息，已有任务的范围保持原值。
 
@@ -37,7 +106,7 @@ npm run desktop
 
 “部分完成”表示仍有超时、工具缺失或其他覆盖缺口，即使所有流程步骤均已处理。开放端口不等于漏洞验证，邻居缓存和 DNS 名称不保证设备当前在线。拓扑连线、蜜点和攻击链只展示有输入记录的内容；真实任务不会自动补入模拟攻击。
 
-智能体决策运行在控制中心，采集端负责调用工具。新版本网络任务采用“观察结果 → 选择下一项操作 → 执行 → 回传”的闭环，时间轴保留每次安排的简短依据；模型不可用时明确显示计划回退。界面不保存模型密钥，也不负责决定扫描步骤。内置能力与记忆范围见 [智能体架构](../AgentPlatformServer/docs/agent-architecture.md)，目前无需单独启动 MCP 服务。
+智能体决策运行在控制中心，采集端负责调用工具。新版本网络任务采用“观察结果 → 选择下一项操作 → 执行 → 回传”的闭环，时间轴保留每次安排的简短依据；模型不可用时明确显示计划回退。界面不保存模型密钥，也不负责决定扫描步骤。内置能力与记忆范围见 [智能体架构](https://github.com/xnan13179/AgentPlatformServer/blob/featureLou/docs/agent-architecture.md)，目前无需单独启动 MCP 服务。
 
 产品已移除模拟任务入口。旧模拟会话从列表隔离归档，真实任务与用户聊天保留；合成资产和多来源攻击场景仅存放在 `tests/fixtures/`，用于界面回归，不进入产品构建。
 
@@ -75,6 +144,6 @@ scripts/                   构建、导出与架构检查
 tests/                     单元、交互与合成场景回归
 ```
 
-目录依赖见 [项目结构](docs/project-structure.md) 与 [工作台结构](docs/workbench-structure.md)。本仓库不承载后台实现；控制中心位于 AgentPlatformServer，采集执行端位于 AgentPlatformAgent。三者使用版本化协议通信，支持分机器部署。跨项目职责与部署关系见 [AgentPlatformDoc](../AgentPlatformDoc/README.md)。
+目录依赖见 [项目结构](docs/project-structure.md) 与 [工作台结构](docs/workbench-structure.md)。本仓库不承载后台实现；控制中心位于 AgentPlatformServer，采集执行端位于 AgentPlatformAgent。三者使用版本化协议通信，支持分机器部署。跨项目职责与部署关系见 [智能体架构](https://github.com/xnan13179/AgentPlatformServer/blob/featureLou/docs/agent-architecture.md)。
 
 `node_modules/`、构建产物、`.local/` 测试产物及私有配置由 `.gitignore` 排除。不要将 API Key、通信令牌、真实任务数据或二进制文件提交到 Git。
