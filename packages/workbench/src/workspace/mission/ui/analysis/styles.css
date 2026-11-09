@@ -119,3 +119,27 @@
 .agent-insight-content p { font-size: 12px; line-height: 1.95; color: #66728e; margin-top: 7px; overflow-wrap: anywhere; }
 .agent-insight-content p strong { font-weight: 650; color: #46547d; }
 .analysis-expanded .agent-insight-content { padding: 6px 24px 20px; }.analysis-expanded .agent-insight-content p { font-size: 13px; }
+
+/* Keep asset selection and the selected report in separate viewports. */
+.analysis-panel { overflow: hidden; }
+.analysis-header,.analysis-tabs { flex-shrink: 0; }
+.inspector-content.tab-report { overflow: hidden; }
+.analysis-health-scroll { display: flex; flex-direction: column; overflow: hidden; }
+.analysis-health-scroll > .analysis-source { flex-shrink: 0; }
+.analysis-health-scroll > .assessment-grid { flex: 1; min-height: 0; grid-template-rows: minmax(68px,24%) minmax(0,1fr); }
+.asset-assessments { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 4px; }
+.asset-assessments button { flex-shrink: 0; }
+.assessment-detail { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 4px 6px 20px; }
+.analysis-summary { flex-shrink: 0; min-width: 0; }
+.analysis-summary .risk-metrics { margin-bottom: 14px; }
+.analysis-panel:not(.analysis-expanded) .analysis-summary .analysis-hero { padding: 12px; gap: 9px; grid-template-columns: 30px minmax(0,1fr) auto; border-radius: 12px; }
+.analysis-panel:not(.analysis-expanded) .analysis-summary .analysis-hero-mark { width: 30px; height: 30px; border-radius: 8px; }
+.analysis-panel:not(.analysis-expanded) .analysis-summary .analysis-hero-copy h3 { font-size: 14px; margin: 0 0 4px; }
+.analysis-panel:not(.analysis-expanded) .analysis-summary .analysis-hero-copy p { font-size: 11px; line-height: 1.65; }
+.analysis-panel:not(.analysis-expanded) .analysis-summary .analysis-hero-total strong { font-size: 24px; }
+.analysis-panel:not(.analysis-expanded) .analysis-summary .risk-metrics > div { padding: 8px; }
+.analysis-panel:not(.analysis-expanded) .analysis-summary .risk-metrics strong { font-size: 20px; }
+.analysis-expanded { overflow: hidden; }
+.analysis-expanded .analysis-health-scroll > .assessment-grid { grid-template-rows: minmax(0,1fr); }
+.analysis-expanded .asset-assessments { position: static; align-self: stretch; border-right: 1px solid #e0e6f2; padding-right: 12px; }
+@media (max-width:740px) { .analysis-expanded .analysis-health-scroll > .assessment-grid { grid-template-rows: minmax(68px,24%) minmax(0,1fr); } }

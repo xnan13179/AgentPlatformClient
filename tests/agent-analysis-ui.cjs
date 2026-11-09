@@ -33,6 +33,8 @@ function fixture(request) {
     ] };
 }
 let snapshot, chatTask, reportedNetwork, rejectStart = false;
+let modelSettings = { baseUrl: 'https://relay.example/v1', model: 'fixture-model', reasoning: 'high',
+    configured: true, keySource: 'settings-file', wireApi: 'responses', executionPolicy: 'ai-required' };
 const server = http.createServer(async (req, res) => {
     try {
         assert.equal(req.headers.authorization, 'Bearer ' + token);
@@ -48,13 +50,26 @@ const server = http.createServer(async (req, res) => {
             }
             result = snapshot = fixture(body);
             if (body.mode==='network') {
-                Object.assign(snapshot,{status:'running',phase:'analysis',processed:8,total:8});
+                Object.assign(snapshot,{status:'running',phase:'analysis',processed:8,total:8,
+                    discoveryReport: {responded: 31, candidates: 6, scope: body.scope, note: '本次响应与缓存线索分别统计。',
+                        verification: {no_response:2,limited:2,not_checked:2,pending:0},
+                        tools: [{tool:'tcp_connect',records:1,addressesWithRecords:1,states:{completed:1}}]}});
+                snapshot.operations[0].change.node.observationState = 'responded';
+                for (let i=0;i<36;i++) {
+                    const state = ['no_response','limited','not_checked'][Math.floor((i-30)/2)];
+                    const verification = i<30 ? undefined : {state,summary:state==='no_response'?'已执行补充探测，本次未收到响应。':state==='limited'?'部分协议未能完成。':'缺少补充复核记录。'};
+                    snapshot.operations.push({id:'network-op-'+i,index:snapshot.operations.length,title:'合成发现记录',stage:'topology',output:'',source:'UI synthetic fixture',change:{node:{
+                        id:'network-host-'+i,name:'10.0.0.'+(i+1),ip:'10.0.0.'+(i+1),type:'主机',x:0,y:0,risk:false,honey:false,services:[],
+                        observationState:i<30?'responded':'candidate',groupKey:'已响应资源',verification,discoveryMethods:i<30?['tcp_connect']:['neighbor_inventory']
+                    }}});
+                }
                 if (body.agentIds?.length === 2) result = { ...snapshot, relatedRuns: [{ ...snapshot, id: 'fixture-site-b', siteName: '实验室', agentId: 'b', siteId: 'lab', parentRunId: snapshot.id, status: 'running', phase: 'queued', operations: [], summary: '' }] };
             }
         }
         else if (req.url === '/v1/runs') result = { runs: [] };
         else if (req.url === '/v1/runs/fixture-site-b') result = { ...snapshot, id: 'fixture-site-b', siteName: '实验室', agentId: 'b', status: 'running', phase: 'queued', operations: [], summary: '' };
         else if (req.url === '/v1/runs/fixture-run/chat') {
+            if (body.question === '测试模型失败') { res.writeHead(502,{'Content-Type':'application/json'}); res.end(JSON.stringify({error:'模型响应超时；已有采集结果保留。'})); return; }
             if (body.question === '请扫描 192.168.50.0/24 并体检') {
                 chatTask = { ...fixture({ ...snapshot.request, mode: 'network', scope: '192.168.50.0/24', note: body.question }),
                     id: 'fixture-chat-task', parentRunId: 'fixture-run', revision: 1, status: 'running', phase: 'collecting', processed: 0, summary: '', operations: [] };
@@ -69,7 +84,13 @@ const server = http.createServer(async (req, res) => {
             result = snapshot;
         }
         else if (req.url === '/v1/runs/fixture-run') result = snapshot;
-        else result = { schemaVersion: 1, name: 'Fixture Center', version: 'test', modelConfigured: true, model: 'fixture', agents: [
+        else if (req.url === '/v1/settings/model') {
+            if (body) modelSettings = { baseUrl: body.baseUrl, model: body.model, reasoning: body.reasoning,
+                configured: !body.clearApiKey, keySource: 'settings-ui', wireApi: 'responses', executionPolicy: 'ai-required' };
+            result = modelSettings;
+        }
+        else if (req.url === '/v1/settings/model/test') result = {ok:true, validationToken:'fixture-validation-token', message:'模型连接与工具调用检查成功，可以保存。'};
+        else result = { schemaVersion: 1, name: 'Fixture Center', capabilities:['central-ai'], version: 'test', modelConfigured: true, model: 'fixture', agents: [
             { id: 'a', name: '办公室', siteId: 'office', networkId: 'lan', online: true, allowedScopes: ['172.26.224.0/19'] },
             { id: 'b', name: '实验室', siteId: 'lab', networkId: 'lan', online: false, allowedScopes: ['172.26.224.0/19'] }
         ], network: reportedNetwork || { available: true, maxAddresses: 16384, batchSize: 64, interfaces: [
@@ -88,6 +109,38 @@ async function verify(win) {
     };
     async function until(code) { for (let i = 0; i < 200; i++) { if (await run(code)) return; await sleep(100); } throw Error('UI wait failed: ' + code); }
     await until(`!!document.querySelector('.mission-setup')`);
+    // Settings use the real desktop bridge and a synthetic center; no model or network probe runs.
+    await run(`document.querySelector('[aria-label="设置"]').click()`);
+    await until(`document.querySelector('[aria-label="模型名称"]')?.value==='fixture-model'`);
+    assert.equal(await run(`document.querySelector('[aria-label="模型 API Key"]').type`), 'password');
+    assert.equal(await run(`document.querySelector('[aria-label="模型 API Key"]').value`), '');
+    assert.equal(await run(`Array.from(document.querySelectorAll('.settings-dialog button')).find(b=>b.textContent==='保存控制中心设置').disabled`), true);
+    await run(`Array.from(document.querySelectorAll('.settings-dialog button')).find(b=>b.textContent==='检查控制中心连接').click()`);
+    await until(`document.querySelector('.settings-dialog').textContent.includes('连接成功')`);
+    await run(`Array.from(document.querySelectorAll('.settings-dialog button')).find(b=>b.textContent==='保存控制中心设置').click()`);
+    await until(`document.querySelector('.settings-dialog').textContent.includes('已保存验证通过的控制中心')`);
+    await until(`!!document.querySelector('[aria-label="模型名称"]')`);
+    await run(`(() => {for (const [label,value] of [['模型名称','fixture-updated'],['模型 API Key','fixture-model-key']]) {const input=document.querySelector('[aria-label="'+label+'"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));}})()`);
+    await sleep(100);
+    assert.equal(await run(`Array.from(document.querySelectorAll('.settings-dialog button')).find(b=>b.textContent==='保存模型设置').disabled`), true);
+    await run(`Array.from(document.querySelectorAll('.settings-dialog button')).find(b=>b.textContent==='检查模型连接').click()`);
+    await until(`document.querySelector('.settings-dialog').textContent.includes('模型连接与工具调用检查成功')`);
+    assert.equal(requests.filter(item=>item.url==='/v1/settings/model'&&item.body).length, 0);
+    assert.equal(requests.filter(item=>item.url==='/v1/settings/model/test').at(-1).body.model, 'fixture-updated');
+    await run(`Array.from(document.querySelectorAll('.settings-dialog button')).find(b=>b.textContent==='保存模型设置').click()`);
+    await until(`document.querySelector('.settings-dialog').textContent.includes('已保存验证通过的模型配置')`);
+    assert.equal(requests.filter(item=>item.url==='/v1/settings/model'&&item.body).at(-1).body.model, 'fixture-updated');
+    assert.equal(requests.filter(item=>item.url==='/v1/settings/model'&&item.body).at(-1).body.apiKey, 'fixture-model-key');
+    assert.equal(await run(`document.querySelector('[aria-label="模型 API Key"]').value`), '');
+    assert.equal(await run(`document.querySelector('.settings-dialog').textContent.includes('fixture-model-key')`), false);
+    assert.equal(await run(`Array.from(document.querySelectorAll('.settings-dialog button')).find(b=>b.textContent==='保存模型设置').disabled`), true);
+    assert.equal(requests.some(item=>item.url==='/v1/runs'&&item.body), false);
+    assert.equal(await run(`document.querySelector('.settings-dialog').scrollWidth>document.querySelector('.settings-dialog').clientWidth`), false);
+    await run(`document.querySelector('[aria-label="模型名称"]').scrollIntoView({block:'center'})`);
+    await sleep(100);
+    fs.writeFileSync(path.join(root,'agent-settings.png'), (await win.webContents.capturePage()).toPNG());
+    await run(`document.querySelector('[aria-label="关闭设置"]').click()`);
+    await until(`!document.querySelector('.settings-dialog')`);
     assert.equal(await run(`!!document.querySelector('[aria-label="AI证据分析"]')`), false);
     await until(`document.querySelector('.setup-network-targets button[aria-pressed=true] strong')?.textContent === '172.26.224.0/19'`);
     assert.equal(await run(`document.querySelector('[aria-label="采集方式"]').value`), 'network');
@@ -127,6 +180,9 @@ async function verify(win) {
     await run(`document.querySelector('[aria-label="扩大分析"]').click()`);
     await until(`!!document.querySelector('.analysis-expanded')`);
     assert.match(await run(`document.querySelector('.agent-insight').textContent`), /两项配置需要复核/);
+    assert.equal(await run(`!!document.querySelector('.analysis-summary .analysis-hero')`),true);
+    assert.equal(await run(`!!document.querySelector('.assessment-detail .analysis-hero,.assessment-detail .risk-metrics')`),false);
+    assert.ok(await run(`(() => {const p=document.querySelector('.analysis-expanded');return p.querySelector('.analysis-summary').getBoundingClientRect().bottom<=p.querySelector('.assessment-grid').getBoundingClientRect().top+1;})()`));
     assert.equal(await run(`document.querySelector('.agent-insight .agent-markdown strong').textContent`), '两项配置需要复核');
     assert.equal(await run(`getComputedStyle(document.querySelector('.analysis-expanded .health-check-list')).gridTemplateColumns.split(' ').length`), 2);
     assert.equal(await run(`document.documentElement.scrollWidth > innerWidth`), false);
@@ -137,6 +193,33 @@ async function verify(win) {
     await run(`document.querySelector('[aria-label="还原分析"]').click()`);
     await sleep(150);
     fs.writeFileSync('.local/agent-analysis-sidebar.png', (await win.webContents.capturePage()).toPNG());
+    // Long asset lists and the selected report scroll independently in both layouts.
+    const baseAssessment = snapshot.operations.find(op=>op.assessment).assessment;
+    const extraAssessments = Array.from({length:40},(_,i)=>({id:'many-op-'+i,index:snapshot.operations.length+i,
+        title:'体检记录',stage:'health',output:'',source:'UI synthetic fixture',change:{},
+        assessment:{...baseAssessment,nodeId:'many-host-'+i,asset:'TEST-HOST-'+i,ip:'192.0.2.'+(i+1)}}));
+    snapshot.operations.push(...extraAssessments); snapshot.revision++;
+    await run(`(() => { const sessions=JSON.parse(localStorage.getItem('honeyagent.mission.v1')); const s=sessions.find(s=>s.remote?.runId==='fixture-run'); s.operations.push(...${JSON.stringify(extraAssessments)}); s.completed=s.operations.length; s.remote.revision=${snapshot.revision}; localStorage.setItem('honeyagent.mission.v1',JSON.stringify(sessions)); })()`);
+    await win.reload();
+    await until(`!!document.querySelector('#tab-report')`);
+    await run(`document.querySelector('#tab-report').click()`);
+    await until(`document.querySelectorAll('.asset-assessments button').length===41`);
+    for (const expanded of [false,true]) {
+        if(expanded) await run(`document.querySelector('[aria-label="扩大分析"]').click()`);
+        await until(`(document.querySelector('.analysis-expanded')||document.querySelector('.analysis-panel')).querySelectorAll('.asset-assessments button').length===41`);
+        await run(`(() => {const nav=(document.querySelector('.analysis-expanded')||document.querySelector('.analysis-panel')).querySelector('.asset-assessments'); nav.scrollTop=nav.scrollHeight; const detail=(document.querySelector('.analysis-expanded')||document.querySelector('.analysis-panel')).querySelector('.assessment-detail'); detail.scrollTop=detail.scrollHeight; Array.from(nav.querySelectorAll('button')).at(-1).click();})()`);
+        await until(`(document.querySelector('.analysis-expanded')||document.querySelector('.analysis-panel')).querySelector('.assessment-title h3')?.textContent==='TEST-HOST-39'`);
+        assert.ok(await run(`(document.querySelector('.analysis-expanded')||document.querySelector('.analysis-panel')).querySelector('.asset-assessments').scrollTop>0`));
+        assert.equal(await run(`(document.querySelector('.analysis-expanded')||document.querySelector('.analysis-panel')).querySelector('.assessment-detail').scrollTop`),0);
+        assert.ok(await run(`(() => {const t=(document.querySelector('.analysis-expanded')||document.querySelector('.analysis-panel')).querySelector('.assessment-title').getBoundingClientRect(),p=document.querySelector('.analysis-panel').getBoundingClientRect();return t.top>=p.top && t.bottom<=p.bottom;})()`));
+        assert.equal(await run(`(document.querySelector('.analysis-expanded')||document.querySelector('.analysis-panel')).querySelector('.analysis-health-scroll').scrollTop`),0);
+        assert.equal(await run(`(document.querySelector('.analysis-expanded')||document.querySelector('.analysis-panel')).querySelector('.analysis-hero-total strong').textContent`),'41');
+        const overviewBounds = await run(`(() => {const p=document.querySelector('.analysis-expanded')||document.querySelector('.analysis-panel');return {bottom:p.querySelector('.analysis-summary').getBoundingClientRect().bottom,top:p.querySelector('.assessment-grid').getBoundingClientRect().top};})()`);
+        assert.ok(overviewBounds.bottom <= overviewBounds.top + 1, JSON.stringify(overviewBounds));
+        await sleep(80);
+        fs.writeFileSync(path.join(root,expanded?'analysis-many-expanded.png':'analysis-many-sidebar.png'),(await win.webContents.capturePage()).toPNG());
+        if(expanded) await run(`document.querySelector('[aria-label="还原分析"]').click()`);
+    }
     // An old task persisted with analyze=false must still be able to ask the Agent.
     await run(`(() => { const sessions=JSON.parse(localStorage.getItem('honeyagent.mission.v1')); sessions[0].remote.analyze=false; localStorage.setItem('honeyagent.mission.v1',JSON.stringify(sessions)); })()`);
     await win.reload();
@@ -159,6 +242,12 @@ async function verify(win) {
     await run(`document.querySelector('.mission-chat .chat-message:last-child').scrollIntoView({block:'start'})`);
     await sleep(150);
     fs.writeFileSync('.local/agent-markdown-fixed.png', (await win.webContents.capturePage()).toPNG());
+    await run(`(() => {const input=document.querySelector('[aria-label="对话消息"]');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,'测试模型失败');input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+    await sleep(80);
+    await run(`document.querySelector('[aria-label="发送对话消息"]').click()`);
+    await until(`document.querySelector('.mission-chat').textContent.includes('暂时无法回答')`);
+    assert.equal(await run(`document.querySelector('.mission-chat').textContent.includes('Error invoking remote method')`),false);
+    assert.equal(await run(`!!document.querySelector('.chat-thinking')`),false);
     // Chat-dispatched collection becomes an independent task without losing this conversation.
     await run(`(() => {const input=document.querySelector('[aria-label="对话消息"]');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,'请扫描 192.168.50.0/24 并体检');input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
     await sleep(100);
@@ -189,6 +278,25 @@ async function verify(win) {
     assert.equal(network.ports, undefined); assert.equal(network.udpPorts, undefined); assert.equal(network.reverseDns, undefined);
     assert.equal(network.useAgentNetwork, true); assert.equal(network.useAgentAddress, false);
     await until(`document.querySelector('.run-state').textContent==='AI 分析中'`); assert.match(network.note,/Web/);
+    await until(`!!document.querySelector('.discovery-summary')`);
+    await run(`document.querySelector('.discovery-summary summary').click()`);
+    assert.equal(await run(`document.querySelectorAll('.discovery-summary tbody tr').length`), 1);
+    assert.equal(await run(`document.querySelectorAll('.discovery-summary p').length`),0);
+    assert.ok(await run(`document.querySelector('.discovery-summary').getBoundingClientRect().left-document.querySelector('.inspector-content').getBoundingClientRect().left>=12`));
+    assert.match(await run(`document.querySelector('.discovery-review-counts').textContent`), /复核无响应 2.*复核受限 2.*缺少记录 2/);
+    for (const label of ['缓存地址记录 · 已探测，未收到响应','缓存地址记录 · 探测受限','缓存地址记录 · 缺少探测记录']) {
+        assert.equal(await run(`!!document.querySelector('[aria-label="展开分组 ${label}"]')`),true);
+    }
+    await run(`document.querySelector('[aria-label="展开分组 缓存地址记录 · 已探测，未收到响应"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
+    await until(`!!document.querySelector('[data-node="network-host-30"]')`);
+    await run(`document.querySelector('[data-node="network-host-30"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
+    await until(`document.querySelector('.node-discovery-evidence')?.textContent.includes('已复核，本次未收到响应')`);
+    await sleep(150);
+    fs.writeFileSync(path.join(root,'resource-verification.png'),(await win.webContents.capturePage()).toPNG());
+    await run(`document.querySelector('#tab-timeline').click()`);
+    Object.assign(snapshot,{revision:2,status:'paused',phase:'analysis',error:'AI 总结待重试：模型响应超时。实际采集记录已保留。'});
+    await until(`document.querySelector('.run-state').textContent==='AI 总结待重试'`);
+    assert.ok(await run(`document.querySelector('.agent-run-progress').textContent.includes('模型响应超时')`));
     Object.assign(snapshot, { revision: 2, status: 'failed', phase: 'collecting', processed: 12, total: 15,
         summary: '', error: 'TLS 检查中断；已有证据保留', retryable: true,
         progress: { tool: 'tls_certificate', label: 'TLS 证书与协议检查', completed: 0, total: 0 } });
@@ -223,7 +331,7 @@ async function verify(win) {
     await run(`document.querySelector('.mission-setup').requestSubmit()`);
     await until(`document.querySelector('.mission-error')?.textContent.includes('10.236.194.0/24')`);
     assert.match(await run(`document.querySelector('.mission-error').textContent`), /当前网络/);
-    console.log('PASS: Markdown, evidence reports, multi-site/chat tasks, failed-task recovery, Wi-Fi network refresh and actionable validation errors. All fixtures synthetic.');
+    console.log('PASS: private connection/model settings, discovery coverage, Markdown, reports, multi-site/chat tasks and recovery. All fixtures synthetic. Screenshot directory: ' + root);
 }
 app.on('browser-window-created', (_, win) => win.webContents.once('did-finish-load', async () => {
     try { await verify(win); clearTimeout(timeout); server.close(); app.exit(0); }

@@ -2,6 +2,7 @@ import type { MissionNode } from './graph';
 import type { Assessment } from './assessment';
 import type { HoneyDeployment } from './honey';
 import type { Investigation } from './investigation';
+import type { DiscoveryReport } from '../local-agent';
 export type Operation = {
     completedAt?: string;
     assessment?: Assessment;
@@ -38,6 +39,7 @@ export type Operation = {
 };
 export type Session = {
     remote?: {
+        discoveryReport?: DiscoveryReport;
         runId: string;
         revision: number;
         status: 'running' | 'paused' | 'completed' | 'partial' | 'cancelled' | 'failed';

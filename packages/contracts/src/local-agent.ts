@@ -34,6 +34,7 @@ export type LocalAgentStatus = {
     network?: { available: boolean; reason?: string; maxAddresses?: number; batchSize?: number; interfaces: { name: string; ip: string; cidr: string; prefix: number; defaultRoute: boolean; addresses: number; scanAllowed: boolean }[] };
 };
 export type LocalAgentRun = {
+    discoveryReport?: DiscoveryReport;
     id: string;
     revision: number;
     status: 'running' | 'paused' | 'completed' | 'partial' | 'cancelled' | 'failed';
@@ -58,6 +59,12 @@ export type LocalAgentRun = {
     progress?: { tool: string; label: string; completed: number; total: number; scope: string };
 };
 export type LocalAgentPort = {
+    connection?(): Promise<{ url: string; configured: boolean }>;
+    configureConnection?(settings: { url: string; token?: string }): Promise<{ url: string; configured: boolean }>;
+    testConnection?(settings: { url: string; token?: string }): Promise<{ ok: boolean; message: string }>;
+    modelSettings?(): Promise<ModelSettings>;
+    configureModel?(settings: ModelDraft & { validationToken?: string }): Promise<ModelSettings>;
+    testModel?(settings?: ModelDraft): Promise<{ ok: boolean; message: string; validationToken?: string }>;
     status(): Promise<LocalAgentStatus>;
     start(request: LocalAgentRequest): Promise<LocalAgentRun>;
     get(id: string): Promise<LocalAgentRun>;
@@ -65,3 +72,8 @@ export type LocalAgentPort = {
     command(id: string, action: 'pause' | 'resume' | 'cancel'): Promise<LocalAgentRun>;
     chat(id: string, question: string, context?: string): Promise<{ text: string; run?: LocalAgentRun; startedRuns?: LocalAgentRun[] }>;
 };
+export type ModelSettings = { baseUrl: string; model: string; reasoning: string; configured: boolean; keySource: string; wireApi: string; executionPolicy: string };
+export type ModelDraft = { baseUrl: string; model: string; reasoning: string; apiKey?: string; clearApiKey?: boolean };
+export type DiscoveryReport = { responded: number; candidates: number; scope: string; note: string;
+    verification?: { no_response: number; limited: number; not_checked: number; pending: number };
+    tools: { tool: string; label?: string; stepStatus?: string; records: number; addressesWithRecords: number; states: Record<string, number> }[] };

@@ -2,6 +2,10 @@
 
 TraceGrid 的 Electron 客户端，提供任务会话、2D/3D 网络拓扑、执行时间轴、日志、体检报告和智能体对话。通过独立 [AgentPlatformServer](https://github.com/xnan13179/AgentPlatformServer/tree/featureLou) 控制中心编排任务与分析证据；各地点的 [AgentPlatformAgent](https://github.com/xnan13179/AgentPlatformAgent/tree/featureLou) 负责实际采集。客户端负责展示、交互和任务同步。
 
+网络任务区分实际响应资源与未证实在线的地址。2D/3D 图谱按实际来源显示“缓存地址记录”“名称解析记录”等分组，并单独说明已探测未响应、探测受限或缺少探测记录。缓存或名称记录不能证明设备本次在线，历史任务缺少的复核证据也不会自动补造。
+
+体检报告顶部展示全部资产的检查总览与风险统计，下方分别展示资产列表和选中主机详情。两个区域独立滚动，切换资产后详情回到顶部；侧栏与展开视图使用同一份全任务统计。最终 AI 分析失败时显示“AI 总结待重试”及具体原因，保留采集结果。
+
 ## 获取代码与部署准备
 
 当前客户端部署分支为 `feature/louhaonan_updateUI`；中心和采集端均为各自仓库的 `featureLou`。准备 Git、Node.js 22.12+（项目开发版本见 [.nvmrc](.nvmrc)），并允许 npm 下载依赖及 Electron 运行时。
@@ -23,7 +27,7 @@ npm run build
 npm start
 ```
 
-首次安装会下载 Electron；构建生成 `dist/`，`npm start` 使用该构建启动桌面窗口。日常开发也可用 `npm run desktop` 一次完成构建和启动。客户端默认读取同级 Server 的 `.local/client.json`，连接 `http://127.0.0.1:8766`，不需要填写模型密钥。
+首次安装会下载 Electron；构建生成 `dist/`，`npm start` 使用该构建启动桌面窗口。日常开发也可用 `npm run desktop` 一次完成构建和启动。客户端默认读取同级 Server 的 `.local/client.json`，也可以直接在“设置 → 控制中心”填写服务地址与初始化生成的客户端访问令牌。
 
 启动后点击“新任务 → 检查连接”，确认中心模型已配置、采集 Agent 在线且默认 IP/网段正确，再提交检查需求。全新环境没有历史任务属于正常状态。三项目完整初始化命令见 [安装说明](https://github.com/xnan13179/AgentPlatformServer/blob/featureLou/docs/fresh-install.md)。
 
@@ -38,7 +42,9 @@ $env:TRACEGRID_SERVER_PROFILE = 'C:\TraceGrid\private\client.json'
 npm start
 ```
 
-配置在进程启动时确定，更改路径后需重新启动客户端。远程连接要求正常的 HTTPS 证书及可达的中心 `443` 端口；采集 Agent 也连接同一中心，不要求客户端直接访问各个内网。模型 API Key 仅保存在中心，客户端配置只包含中心地址及独立访问令牌。旧 `TRACEGRID_AGENT_PROFILE` 保留用于旧版联调。
+也可在设置中填写中心地址与访问令牌，先检查连接，成功后保存并切换连接；设置保存的连接优先于文件，令牌通过操作系统凭据存储加密。远程连接要求正常的 HTTPS 证书及可达的中心 `443` 端口；采集 Agent 也连接同一中心，不要求客户端直接访问各个内网。旧 `TRACEGRID_AGENT_PROFILE` 保留用于旧版联调。
+
+“设置 → 智能体模型”支持配置中转站 Responses 基础地址（例如 `https://provider.example/v1`，不加 `/responses`）、模型名称、推理强度、API Key，先检查当前填写配置的连接、工具调用与文字答复，再保存生效。密钥保存到中心，接口不回传密钥；留空保持原值，也可显式清除。保存立即生效，优先于原中心环境变量。凭据由部署者填写，不需要上传 GitHub 或共享开发机 `.local`。
 
 ## Windows 便携版交付
 
@@ -80,10 +86,10 @@ TRACEGRID_SERVER_PROFILE=/home/your-user/.config/tracegrid/client.json npm start
 
 | 现象 | 检查项 |
 | --- | --- |
-| 未找到控制中心配置 | 同级 Server 是否已初始化，或 `TRACEGRID_SERVER_PROFILE` 是否指向实际文件 |
+| 未找到控制中心配置 | 在设置中填写地址与客户端访问令牌，或使用中心初始化生成的连接文件 |
 | 中心连接失败 | Server 是否运行，配置地址、HTTPS 证书及网络是否正确 |
 | 没有在线 Agent | Agent 身份是否在中心登记，采集进程是否连接同一中心 |
-| 模型未配置 | 在中心配置中转地址、模型与 API Key 后重启 Server |
+| 模型未配置或决策失败 | 在设置中检查模型连接成功后保存，然后继续已暂停任务 |
 | 工具被跳过 | 在采集机执行 `scripts/check_tools.py`，确认构建与权限状态；客户端不安装扫描器 |
 
 ## 使用与结果说明
@@ -106,7 +112,9 @@ TRACEGRID_SERVER_PROFILE=/home/your-user/.config/tracegrid/client.json npm start
 
 “部分完成”表示仍有超时、工具缺失或其他覆盖缺口，即使所有流程步骤均已处理。开放端口不等于漏洞验证，邻居缓存和 DNS 名称不保证设备当前在线。拓扑连线、蜜点和攻击链只展示有输入记录的内容；真实任务不会自动补入模拟攻击。
 
-智能体决策运行在控制中心，采集端负责调用工具。新版本网络任务采用“观察结果 → 选择下一项操作 → 执行 → 回传”的闭环，时间轴保留每次安排的简短依据；模型不可用时明确显示计划回退。界面不保存模型密钥，也不负责决定扫描步骤。内置能力与记忆范围见 [智能体架构](https://github.com/xnan13179/AgentPlatformServer/blob/featureLou/docs/agent-architecture.md)，目前无需单独启动 MCP 服务。
+智能体决策运行在控制中心，采集端负责调用工具。网络与主机体检都采用“AI 拆解 → AI 选工具 → 实际执行 → 回传证据 → AI 再决策 → AI 分析结果”的闭环。模型不可用时暂停，修复后继续，不自动回退固定扫描。网络发现后及每项服务结果回传后，AI 可调整尚未执行的检查；时间轴保留公开执行依据。内置能力与记忆范围见 [智能体架构](https://github.com/xnan13179/AgentPlatformServer/blob/featureLou/docs/agent-architecture.md)，目前无需单独启动 MCP 服务。
+
+拓扑分别计数实际响应资源、未确认线索及旧记录中的观测资源，采集视点不计入资源。任务结束后仍可能存在只有缓存或名称的线索，表示本轮没有取得在线证据；不会强制把它们变为在线，也不表示任务仍等待确认。“发现覆盖”可展开查看各发现路径的实际记录，便于比较不同机器、权限、网卡和工具环境。
 
 产品已移除模拟任务入口。旧模拟会话从列表隔离归档，真实任务与用户聊天保留；合成资产和多来源攻击场景仅存放在 `tests/fixtures/`，用于界面回归，不进入产品构建。
 
@@ -147,3 +155,5 @@ tests/                     单元、交互与合成场景回归
 目录依赖见 [项目结构](docs/project-structure.md) 与 [工作台结构](docs/workbench-structure.md)。本仓库不承载后台实现；控制中心位于 AgentPlatformServer，采集执行端位于 AgentPlatformAgent。三者使用版本化协议通信，支持分机器部署。跨项目职责与部署关系见 [智能体架构](https://github.com/xnan13179/AgentPlatformServer/blob/featureLou/docs/agent-architecture.md)。
 
 `node_modules/`、构建产物、`.local/` 测试产物及私有配置由 `.gitignore` 排除。不要将 API Key、通信令牌、真实任务数据或二进制文件提交到 Git。
+
+设置中的连接检查不会写入配置。修改地址、令牌、模型、推理强度或密钥后需重新检查；验证 5 分钟内有效，保存阶段也会验证。显式清除模型密钥会停用模型，无需连接检查。分析页的主机列表与选中详情独立滚动；发现覆盖只展示紧凑表格。对话失败显示具体的模型连接原因，已有采集证据和任务记录保留。

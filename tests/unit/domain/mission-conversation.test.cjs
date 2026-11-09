@@ -14,7 +14,7 @@ test('scan execution produces one final result instead of a message for every op
   assert.equal(session.messages.length, 2);
   const result = session.messages[1];
   assert.equal(result.kind, 'result');
-  assert.match(result.text, /36 个资产、35 条观测关系/);
+  assert.match(result.text, /36 个观测资源、0 条未证实在线的地址记录、35 条观测关系/);
   assert.match(result.text, /待复核/);
   assert.match(result.text, /已有采集证据/);
   assert.match(result.text, /未执行的检查不作通过判断/);

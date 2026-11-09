@@ -17,4 +17,9 @@ export type MissionNode = {
     hostnames?: string[];
     vendor?: string;
     observationState?: 'candidate' | 'responded';
+    verification?: {
+        state: 'no_response' | 'limited' | 'not_checked' | 'responded';
+        summary: string;
+        evidence?: string;
+    };
 };

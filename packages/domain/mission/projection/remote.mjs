@@ -15,5 +15,5 @@ export function applyAgentRun(session, run) {
         operations: run.operations, messages, awaitingApproval: false, runAll: false,
         remote: { runId: run.id, revision: run.revision, status: run.status, processed: run.processed,
             total: run.total, analyze: run.request.analyze, error: run.error || '', retryable: run.retryable === true,
-            phase: run.phase, progress: run.progress, agentId: run.agentId, siteId: run.siteId, siteName: run.siteName, dispatchState: run.dispatchState } };
+            phase: run.phase, progress: run.progress, discoveryReport: run.discoveryReport, agentId: run.agentId, siteId: run.siteId, siteName: run.siteName, dispatchState: run.dispatchState } };
 }

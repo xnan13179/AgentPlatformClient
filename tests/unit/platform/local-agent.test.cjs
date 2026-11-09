@@ -43,9 +43,10 @@ test('agent IPC rejects foreign frames and exposes only bounded methods', async 
     registerAgentHandlers({ ipcMain: { handle: (name, fn) => { handlers[name] = fn; } }, getWindow: () => win, entry: frame.url, agent });
     assert.throws(() => handlers['agent:status']({ sender: {}, senderFrame: frame }), /未授权/);
     assert.throws(() => handlers['agent:start']({ sender: win.webContents, senderFrame: { url: frame.url } }, {}), /未授权/);
-    handlers['agent:command']({ sender: win.webContents, senderFrame: frame }, 'fixture-1', 'pause');
+    await handlers['agent:command']({ sender: win.webContents, senderFrame: frame }, 'fixture-1', 'pause');
     assert.deepEqual(calls, [{ name: 'command', args: ['fixture-1', 'pause'] }]);
-    assert.equal(Object.keys(handlers).length, 6);
+    assert.deepEqual(Object.keys(handlers).sort(), ['agent:status', 'agent:start', 'agent:get', 'agent:list', 'agent:command', 'agent:chat',
+        'agent:connection', 'agent:configure-connection', 'agent:test-connection', 'agent:model-settings', 'agent:configure-model', 'agent:test-model'].sort());
 });
 
 test('HTTP validation details survive the bridge without being replaced by a connection error', async () => {
@@ -59,4 +60,15 @@ test('HTTP validation details survive the bridge without being replaced by a con
         const offline = createLocalAgent({ profilePath, fetcher: async () => { throw Error('private transport details'); } });
         await assert.rejects(offline.status(), error => error.message.includes('连接失败') && !error.message.includes('private transport'));
     } finally { await fs.rm(directory, { recursive: true, force: true }); }
+});
+
+
+test('expected chat errors cross IPC without Electron remote method wrappers', async () => {
+    const handlers = {};
+    const frame = {url:'file:///fixture/index.html'};
+    const win = {webContents:{mainFrame:frame}};
+    registerAgentHandlers({ipcMain:{handle:(name,fn)=>{handlers[name]=fn;}},getWindow:()=>win,entry:frame.url,
+        agent:{chat:async()=>{throw Error('模型响应超时；已有采集结果保留。');}}});
+    assert.deepEqual(await handlers['agent:chat']({sender:win.webContents,senderFrame:frame},'run','问题'),
+        {__tracegridError:'模型响应超时；已有采集结果保留。'});
 });

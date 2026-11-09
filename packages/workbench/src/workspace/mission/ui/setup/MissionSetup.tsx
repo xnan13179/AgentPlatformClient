@@ -18,7 +18,7 @@ export default function MissionSetup({ onStart }: { onStart: (scope: string, not
     const network = selected[0]?.network || (!agents.length ? status?.network : undefined);
     const primary = primaryInterface(network);
     const scope = mode === 'network' ? (target === 'ip' ? primary?.ip : primary?.cidr) || '' : '127.0.0.1';
-    useEffect(() => { void check(); }, []);
+    useEffect(() => { void check(); const refresh = () => { void check(); }; window.addEventListener('tracegrid-settings-changed', refresh); return () => window.removeEventListener('tracegrid-settings-changed', refresh); }, []);
     async function check() {
         setChecking(true); setError('');
         try {
@@ -28,7 +28,7 @@ export default function MissionSetup({ onStart }: { onStart: (scope: string, not
                 const remaining = current.filter(id => result.agents?.some(agent => agent.id === id));
                 return remaining.length ? remaining : result.agents?.length ? [result.agents.find(agent => agent.online)?.id || result.agents[0].id] : [];
             });
-            setConnection(result.modelConfigured ? '已连接 · 智能体就绪' : '已连接 · 模型未配置');
+            setConnection(result.modelConfigured ? '已连接 · 模型已配置' : '已连接 · 请在设置中配置模型');
         } catch (err) { setConnected(false); setConnection((err as Error).message); }
         finally { setChecking(false); }
     }

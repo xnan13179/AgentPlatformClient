@@ -1,0 +1,14 @@
+.settings-dialog { width: min(650px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow: auto; }
+.settings-dialog > header { position: sticky; top: 0; background: #fff; z-index: 1; }
+.settings-form { display: grid; gap: 12px; }
+.settings-form .settings-section-title { margin-bottom: 2px; font-size: 14px; }
+.settings-form > label, .settings-form-grid label { display: grid; gap: 7px; font-size: 13px; font-weight: 600; color: #30486b; }
+.settings-form input:not([type=checkbox]), .settings-form select { min-width: 0; width: 100%; border: 1px solid #d5dff1; border-radius: 9px; padding: 10px 12px; background: #f9fbff; color: #263e63; font: inherit; font-size: 14px; }
+.settings-form input:focus, .settings-form select:focus { outline: 2px solid #aabaff; outline-offset: 2px; }
+.settings-form-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+.settings-form .settings-clear { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 400; }
+.settings-form-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.settings-form button { width: fit-content; border: 1px solid #cfdbf4; border-radius: 9px; padding: 9px 14px; color: #395fc7; background: #eff4ff; font: inherit; font-size: 13px; cursor: pointer; }
+.settings-form button:disabled { opacity: .55; cursor: wait; }
+.settings-dialog .settings-form p { margin: 0; line-height: 1.7; }
+@media(max-width: 500px) { .settings-form-grid { grid-template-columns: 1fr; } }

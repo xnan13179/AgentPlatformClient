@@ -76,7 +76,7 @@ export default function useAgentRuns(sessions: Session[], setSessions: Dispatch<
                 append('assistant', turn.text);
                 setError('');
             }
-            catch (err) { append('assistant', 'AI 回答未完成：' + (err as Error).message); }
+            catch (err) { append('assistant', '暂时无法回答：' + (err as Error).message.replace(/Error invoking remote method '[^']+':\s*(?:Error:\s*)?/, '')); }
             finally { chatBusy.current = false; setThinking(''); }
         }
     };
