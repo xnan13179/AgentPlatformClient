@@ -179,11 +179,13 @@ async function verify(win) {
     await until(`document.querySelectorAll('.health-check').length === 12`);
     await run(`document.querySelector('[aria-label="扩大分析"]').click()`);
     await until(`!!document.querySelector('.analysis-expanded')`);
+    await run(`Array.from(document.querySelectorAll('.analysis-expanded .analysis-tabs button')).find(button=>button.textContent.includes('整体分析')).click()`);
     assert.match(await run(`document.querySelector('.agent-insight').textContent`), /两项配置需要复核/);
+    assert.equal(await run(`document.querySelector('.agent-insight .agent-markdown strong').textContent`), '两项配置需要复核');
+    await run(`Array.from(document.querySelectorAll('.analysis-expanded .analysis-tabs button')).find(button=>button.textContent.includes('体检分析')).click()`);
     assert.equal(await run(`!!document.querySelector('.analysis-summary .analysis-hero')`),true);
     assert.equal(await run(`!!document.querySelector('.assessment-detail .analysis-hero,.assessment-detail .risk-metrics')`),false);
     assert.ok(await run(`(() => {const p=document.querySelector('.analysis-expanded');return p.querySelector('.analysis-summary').getBoundingClientRect().bottom<=p.querySelector('.assessment-grid').getBoundingClientRect().top+1;})()`));
-    assert.equal(await run(`document.querySelector('.agent-insight .agent-markdown strong').textContent`), '两项配置需要复核');
     assert.equal(await run(`getComputedStyle(document.querySelector('.analysis-expanded .health-check-list')).gridTemplateColumns.split(' ').length`), 2);
     assert.equal(await run(`document.documentElement.scrollWidth > innerWidth`), false);
     await run(`document.querySelector('.analysis-expanded .health-check-evidence summary').click()`);

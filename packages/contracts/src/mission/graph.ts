@@ -1,4 +1,16 @@
+export type AssetIdentity = {
+    deviceType: string;
+    model: string;
+    os: string;
+    products: string[];
+    roles: string[];
+    confidence: 'identified' | 'inferred' | 'unknown';
+    summary: string;
+    conflict: boolean;
+    observations?: { evidence: string; attributes: Record<string, unknown> }[];
+};
 export type MissionNode = {
+    identity?: AssetIdentity;
     id: string;
     name: string;
     ip: string;

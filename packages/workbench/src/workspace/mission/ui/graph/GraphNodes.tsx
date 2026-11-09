@@ -36,7 +36,7 @@ export default function GraphNodes({ nodes, positions, spatial, selected, chainI
       <circle className="node-halo" r={spatial ? 56 : 65}/><GraphAsset type={n.type} spatial={spatial}/>
       {selected === n.id && <path className="selection-brackets" d={spatial ? 'M-44 -23V-54H-26M26 -54H44V-23M-44 17V36H-26M26 36H44V17' : 'M-90 -24V-44H-70M70 -44H90V-24M-90 24V44H-70M70 44H90V24'}/>}
       <text className="node-name" x={spatial ? 0 : -24} y={spatial ? 57 : -8}>{n.name}</text><text className="node-ip" x={spatial ? 0 : -24} y={spatial ? 76 : 12}>{n.external ? n.ip : n.group ? `${n.groupSize} ${n.observationState === 'candidate' ? '个地址' : '个资源'} · 点击展开` : n.ip}</text>
-      {n.group && <text className="node-category" x={spatial ? 0 : -24} y={spatial ? 94 : 30}>{n.ip}</text>}
+      {n.group && n.observationState === 'candidate' && <text className="node-category" x={spatial ? 0 : -24} y={spatial ? 94 : 30}>{n.ip}</text>}
       {chains.length > 1 && <text className="shared-chain-label" x={spatial ? 0 : -24} y={spatial ? 94 : 30}>关联 {chains.length} 条链</text>}
       {n.honey && <g className="honey-mark" transform={spatial ? 'translate(34 -38)' : 'translate(74 -39)'}><circle r="11"/><text y="5">H</text></g>}
     </g>;

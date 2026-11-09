@@ -11,9 +11,6 @@
 .analysis-tabs button { flex: 1; border: 1px solid transparent; padding: 9px 6px; background: transparent; color: #677893; font-size: 12px; border-radius: 9px; }
 .analysis-tabs button[aria-pressed=true] { color: #4658c8; background: #fff; border-color: #dbe2ff; box-shadow: 0 2px 6px #3d538f0c; }
 .analysis-scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 16px 24px; scrollbar-gutter: stable; }
-.analysis-panel .analysis-source { color: #687a93; font-size: 11px; margin: 0 0 14px; }
-.analysis-source summary { cursor: pointer; }
-.analysis-panel .analysis-source p { padding: 9px 12px; background: #f1f5fc; border-radius: 8px; line-height: 1.8; font-size: 12px; margin-top: 7px; }
 .analysis-hero { display: grid; grid-template-columns: 40px minmax(0,1fr) auto; gap: 12px; align-items: start; padding: 18px; background: radial-gradient(ellipse at 95% 0,#e6ecff,transparent 65%),linear-gradient(125deg,#fff,#f6f8ff); border: 1px solid #dbe3f4; border-radius: 17px; box-shadow: 0 5px 20px #455b9510; }
 .analysis-hero-mark { height: 40px; width: 40px; display: grid; place-items: center; background: #e8f6f2; color: #188274; border-radius: 12px; }
 .analysis-hero-mark.needs-review { background: #fff2dc; color: #ae7415; }
@@ -32,7 +29,7 @@
 .coverage-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .coverage-legend i { width: 5px; height: 5px; border-radius: 50%; }
 .risk-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 12px 0 22px; }
-.risk-metrics > div { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 9px; min-width: 0; padding: 12px; border: 1px solid #e0e5f1; border-radius: 12px; background: #ffffffc9; }
+.risk-metrics > button { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 9px; min-width: 0; padding: 12px; border: 1px solid #e0e5f1; border-radius: 12px; background: #ffffffc9; }
 .risk-metrics strong { font: 750 23px/1.2 var(--sans); font-variant-numeric: tabular-nums; }
 .risk-metrics span { font-size: 10px; color: #667590; white-space: nowrap; }
 .metric-high { color: #cf4260; }.metric-medium { color: #b98122; }.metric-candidate { color: #7760ce; }
@@ -85,14 +82,14 @@
 .analysis-expanded { position: absolute; inset: 0 0 0 var(--rail-width); z-index: 35; overflow: auto; background: radial-gradient(ellipse at 95% 0,#e8e8fc90,transparent 50%),#f6f8fd; }
 .analysis-expanded .analysis-header { padding: 24px 32px 18px; }
 .analysis-expanded .analysis-header h2 { font-size: 23px; }
-.analysis-expanded .analysis-tabs { margin: 0 32px 18px; max-width: 380px; }
+.analysis-expanded .analysis-tabs { margin: 0 32px 18px; max-width: 500px; }
 .analysis-expanded .analysis-scroll { padding: 0 32px 32px; }
 .analysis-expanded .analysis-hero { max-width: 1400px; grid-template-columns: 48px minmax(0,1fr) auto; padding: 22px 24px; gap: 16px; }
 .analysis-expanded .analysis-hero-copy h3 { font-size: 24px; }.analysis-expanded .analysis-hero-copy p { max-width: 850px; font-size: 13px; }
 .analysis-expanded .analysis-hero-mark { width: 48px; height: 48px; border-radius: 14px; }
 .analysis-expanded .analysis-hero-total strong { font-size: 35px; }.analysis-expanded .analysis-hero-total > span { font-size: 12px; }
 .analysis-expanded .check-coverage { grid-column: 2/-1; }
-.analysis-expanded .risk-metrics { max-width: 1400px; gap: 12px; margin-bottom: 26px; }.analysis-expanded .risk-metrics > div { padding: 13px 18px; gap: 14px; }.analysis-expanded .risk-metrics strong { font-size: 27px; }.analysis-expanded .risk-metrics span { font-size: 12px; }
+.analysis-expanded .risk-metrics { max-width: 1400px; gap: 12px; margin-bottom: 26px; }.analysis-expanded .risk-metrics > button { padding: 13px 18px; gap: 14px; }.analysis-expanded .risk-metrics strong { font-size: 27px; }.analysis-expanded .risk-metrics span { font-size: 12px; }
 .analysis-expanded .assessment-grid { grid-template-columns: 220px minmax(0,1fr); gap: 28px; max-width: 1400px; }
 .analysis-expanded .asset-assessments { align-self: start; position: sticky; top: 0; }
 .analysis-expanded .assessment-title h3 { font-size: 21px; }.analysis-expanded .assessment-summary { font-size: 13px; }
@@ -125,7 +122,6 @@
 .analysis-header,.analysis-tabs { flex-shrink: 0; }
 .inspector-content.tab-report { overflow: hidden; }
 .analysis-health-scroll { display: flex; flex-direction: column; overflow: hidden; }
-.analysis-health-scroll > .analysis-source { flex-shrink: 0; }
 .analysis-health-scroll > .assessment-grid { flex: 1; min-height: 0; grid-template-rows: minmax(68px,24%) minmax(0,1fr); }
 .asset-assessments { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 4px; }
 .asset-assessments button { flex-shrink: 0; }
@@ -137,9 +133,43 @@
 .analysis-panel:not(.analysis-expanded) .analysis-summary .analysis-hero-copy h3 { font-size: 14px; margin: 0 0 4px; }
 .analysis-panel:not(.analysis-expanded) .analysis-summary .analysis-hero-copy p { font-size: 11px; line-height: 1.65; }
 .analysis-panel:not(.analysis-expanded) .analysis-summary .analysis-hero-total strong { font-size: 24px; }
-.analysis-panel:not(.analysis-expanded) .analysis-summary .risk-metrics > div { padding: 8px; }
+.analysis-panel:not(.analysis-expanded) .analysis-summary .risk-metrics > button { padding: 8px; }
 .analysis-panel:not(.analysis-expanded) .analysis-summary .risk-metrics strong { font-size: 20px; }
 .analysis-expanded { overflow: hidden; }
 .analysis-expanded .analysis-health-scroll > .assessment-grid { grid-template-rows: minmax(0,1fr); }
 .analysis-expanded .asset-assessments { position: static; align-self: stretch; border-right: 1px solid #e0e6f2; padding-right: 12px; }
 @media (max-width:740px) { .analysis-expanded .analysis-health-scroll > .assessment-grid { grid-template-rows: minmax(68px,24%) minmax(0,1fr); } }
+
+/* Concrete issue details and concise cross-asset rollup. */
+.network-issue-summary { flex-shrink: 0; padding: 10px 14px; border: 1px solid var(--border, #dce4f4); border-radius: 12px; margin-bottom: 12px; font-size: 13px; }
+.network-issue-summary summary, .finding-evidence summary { cursor: pointer; font-weight: 600; }
+.network-issue-summary[open] { max-height: 240px; overflow: auto; }
+.network-issue-row { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid #e6eaf5; }
+.network-issue-row > div > span { display: block; margin-top: 4px; color: #667b9f; }
+.issue-asset-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.issue-asset-links button { padding: 3px 8px; border: 1px solid #dce4f4; border-radius: 6px; background: #f7f9ff; color: #3e5a85; font: inherit; }
+.finding-impact { padding: 10px 14px; background: #f7f9ff; border-radius: 8px; margin: 12px 0; }
+.finding-impact p { margin: 5px 0 0; }
+.finding-evidence { margin-top: 12px; font-size: 12px; color: #687e9d; }
+.finding-evidence dl { display: grid; grid-template-columns: 65px 1fr; gap: 6px; }
+.finding-evidence dd { margin: 0; overflow-wrap: anywhere; }
+.asset-identity-summary { font-size: 14px; line-height: 1.6; }
+.asset-identity-summary small { display: block; color: #7186a8; }
+.severity-dot.critical { background: #a8294d; }
+.severity-badge.critical { color: #a8294d; background: #fff0f3; }
+.finding-card.critical { border-left: 3px solid #a8294d; }
+
+.risk-metrics > button { text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
+.risk-metrics > button:hover { border-color: #bcc8f0; }
+.risk-metrics > button[aria-pressed=true] { background: #eef2ff; border-color: #8299ea; box-shadow: inset 0 0 0 1px #8299ea; }
+.analysis-hero { align-items: center; }
+.analysis-hero-total { border: 0; background: transparent; cursor: pointer; border-radius: 8px; }
+.analysis-hero-total:hover { background: #eef2ff; }
+.analysis-hero-copy h3 { margin: 0; }
+.analysis-overall-scroll .agent-insight { margin-top: 0; }
+.analysis-overall-scroll .agent-insight-content { max-height: none; overflow: visible; }
+.asset-assessments .clear-asset-filter { justify-content: center; padding: 7px 10px; color: #5368bb; font-size: 11px; background: #f0f4ff; }
+.asset-service-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 18px; }
+.asset-service-list span { padding: 5px 8px; border: 1px solid #e0e7f3; border-radius: 7px; font-size: 11px; color: #607493; background: #f8faff; overflow-wrap: anywhere; }
+.assessment-empty-result { color: #7b8ca6; font-size: 12px; margin: 12px 0 20px; }
+.analysis-health-scroll .analysis-empty { min-height: 0; }

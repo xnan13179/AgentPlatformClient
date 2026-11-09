@@ -1,15 +1,26 @@
+import type { AssetIdentity } from './graph';
 export type Finding = {
     id: string;
     title: string;
-    severity: 'high' | 'medium' | 'low';
+    severity: 'critical' | 'high' | 'medium' | 'low';
     category: string;
     description: string;
     recommendation: string;
     evidence: string;
     status: string;
     verified: boolean;
+    kind?: 'exposure' | 'configuration' | 'vulnerability';
+    issueKey?: string;
+    impact?: string;
+    cves?: string[];
+    port?: number;
+    detector?: string;
+    templateId?: string;
+    templateVersion?: string;
+    templateSha256?: string;
 };
 export type Assessment = {
+    identity?: AssetIdentity;
     coverage?: 'inventory' | 'tcp-exposure' | 'host-baseline' | 'service-baseline';
     checks?: { id: string; title: string; status: 'pass' | 'review' | 'unknown'; detail: string; recommendation: string; evidence: string }[];
     nodeId: string;
