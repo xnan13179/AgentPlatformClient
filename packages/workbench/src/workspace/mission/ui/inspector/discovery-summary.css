@@ -1,0 +1,11 @@
+.discovery-summary { margin: 12px 14px 18px; border: 1px solid #dde5f5; border-radius: 12px; background: #fff; color: #536986; font: 11px/1.7 var(--sans); min-width: 0; overflow: hidden; }
+.discovery-summary > summary { padding: 12px; cursor: pointer; font-weight: 600; list-style-position: inside; }
+.discovery-summary > summary:focus-visible { outline: 2px solid #6979e9; outline-offset: -3px; border-radius: 10px; }
+.discovery-review-counts { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; }
+.discovery-review-counts span { background: #f1f4fb; border-radius: 5px; padding: 2px 6px; }
+.discovery-table-scroll { max-height: min(420px,55vh); overflow: auto; padding: 0 12px 10px; scrollbar-gutter: stable; }
+.discovery-summary table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 11px; }
+.discovery-summary th { position: sticky; top: 0; background: #f5f7fc; font-weight: 600; color: #7686a0; }
+.discovery-summary th,.discovery-summary td { padding: 9px 4px; text-align: center; border-bottom: 1px solid #edf0f8; vertical-align: middle; }
+.discovery-summary th:first-child,.discovery-summary td:first-child { width: 48%; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.discovery-summary th:last-child { width: 25%; }

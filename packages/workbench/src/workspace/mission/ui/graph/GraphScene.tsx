@@ -11,6 +11,7 @@ import useGraphCapacity from './useGraphCapacity';
 import useGraphCamera from './state/useGraphCamera';
 import useGraphExplorer from './state/useGraphExplorer';
 import { InvestigationDetails } from '../investigation';
+import { resourceCountLabel } from '../../model/graph/counts.mjs';
 type Props = {
     nodes: MissionNode[];
     links: SceneLink[];
@@ -39,7 +40,7 @@ export default function Graph({ nodes, links, selected, onSelect, onEvidence, at
     function selectCase(id: string) { explorer.selectCase(id); setWindowCase(null); setActiveEvent(''); }
     return <div ref={graphRef} style={{ '--attack-color': story.active?.color ?? '#c63c54' } as CSSProperties} className={'mission-graph view-' + view + (story.cases.length > 1 ? ' multiple-investigations' : '')+(camera.dragging?' is-panning':'')}>
     <div className="graph-view-toggle" aria-label="拓扑维度">{(['2d', '3d'] as const).map(value => <button key={value} aria-pressed={view === value} onClick={() => camera.changeView(value)}>{value.toUpperCase()}</button>)}</div>
-    <GraphControls query={query} onQuery={explorer.search} group={group} onBack={() => explorer.expandGroup('')} grouped={graph.grouped} page={Math.min(page, graph.pages - 1)} pages={graph.pages} total={graph.total} onPage={explorer.changePage} focus={focus} onFocus={explorer.toggleFocus} selected={!!selected}/>
+    <GraphControls summary={resourceCountLabel(nodes)} query={query} onQuery={explorer.search} group={group} onBack={() => explorer.expandGroup('')} grouped={graph.grouped} page={Math.min(page, graph.pages - 1)} pages={graph.pages} total={graph.total} onPage={explorer.changePage} focus={focus} onFocus={explorer.toggleFocus} selected={!!selected}/>
     <svg aria-label="网络拓扑画布" viewBox={`${viewport.x} ${viewport.y} ${viewport.width} ${viewport.height}`} onWheel={event => camera.changeZoom(event.deltaY < 0 ? .15 : -.15)} onPointerDown={camera.begin} onPointerMove={event => camera.move(event, viewport)} onPointerUp={camera.end} onPointerCancel={camera.end} onLostPointerCapture={camera.end}>
       <title>{spatial?'拖动画布平移 · 滚轮缩放 · Alt + 拖动旋转':'拖动画布平移 · 滚轮缩放'}</title>
       <GraphDefinitions cases={story.cases}/>

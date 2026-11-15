@@ -30,6 +30,7 @@
 .status-dot,.live-dot { display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: #8091ab; }
 .status-dot.running,.live-dot { background: #089b96; box-shadow: 0 0 0 3px #089b9615; }
 .status-dot.completed { background: var(--green); }.status-dot.paused,.live-dot.history { background: var(--amber); }
+.status-dot.failed { background: #c84564; }.status-dot.partial { background: var(--amber); }
 .session-rail footer { display: flex; align-items: center; gap: 10px; margin-top: 18px; padding: 17px 6px 0; border-top: 1px solid #d7e1f0; color: var(--tx-2); font-size: 12px; }
 .session-rail footer small { display: block; font-size: 10px; margin-top: 2px; }
 .demo-icon { display: grid; place-items: center; width: 34px; height: 34px; color: var(--ac); background: #dcefeb; border-radius: 10px; }

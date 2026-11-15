@@ -15,6 +15,8 @@ const composition = new Set([
 export function dependencyViolation(from, to) {
   from = normalize(from);
   to = normalize(to);
+  if (/^(packages|apps)\//.test(from) && to.startsWith('tests/'))
+    return 'Production code must not import synthetic test fixtures';
   const owner = featureOf(from),
     target = featureOf(to);
   const missionModule = file => file.match(/workspace\/mission\/ui\/([^/]+)\//)?.[1];

@@ -4,7 +4,7 @@ test('desktop bridge keeps key private, rejects foreign frames, streams and clea
  class Window {constructor(options){this.options=options;this.webContents={mainFrame:{url:pathToFileURL(path.resolve(dir,'../../dist/index.html')).href},setWindowOpenHandler:()=>{},on:()=>{},session:{setPermissionRequestHandler:()=>{}},isDestroyed:()=>false,send:(name,data)=>sent.push(data)};window=this;}loadFile(){}on(){}}
  const saved={key:'',model:''};const store={config:()=>({configured:!!saved.key,model:saved.model,available:true}),get:()=>saved,load:async()=>{},configure:async v=>Object.assign(saved,v),clear:async()=>{saved.key=''}};
  const electron={app:{getPath:()=>'.unused-test-profile',whenReady:()=>Promise.resolve(),on:()=>{},quit:()=>{}},BrowserWindow:Window,ipcMain:{handle:(name,fn)=>handlers[name]=fn},Menu:{setApplicationMenu:()=>{}}};
- const globals={TextDecoder,Buffer,AbortController,AbortSignal,setTimeout,clearTimeout,fetch:async(url,options)=>{calls.push({url,options});return {ok:true,body:(async function*(){yield Buffer.from('data: {"choices":[{"delta":{"content":"测试回复"}}]}\n\ndata: [DONE]\n')})()}}};
+ const globals={process:{env:{}},TextDecoder,Buffer,AbortController,AbortSignal,setTimeout,clearTimeout,fetch:async(url,options)=>{calls.push({url,options});return {ok:true,body:(async function*(){yield Buffer.from('data: {"choices":[{"delta":{"content":"测试回复"}}]}\n\ndata: [DONE]\n')})()}}};
  const cache=new Map();
  function load(file) {
   if(file===path.join(dir,'services','credentials.cjs'))return {createCredentials:()=>store};

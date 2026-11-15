@@ -1,0 +1,19 @@
+.agent-markdown { font-size: 14px; line-height: 1.9; color: #3e526f; overflow-wrap: anywhere; min-width: 0; }
+.agent-markdown > :first-child { margin-top: 0; }.agent-markdown > :last-child { margin-bottom: 0; }
+.agent-markdown p { font-size: inherit; line-height: inherit; margin: 0 0 10px; white-space: normal; }
+.agent-markdown h3,.agent-markdown h4,.agent-markdown h5,.agent-markdown h6 { color: #263c5d; font-weight: 700; line-height: 1.65; margin: 18px 0 9px; font-size: 16px; }
+.agent-markdown strong { font-weight: 700; color: #2e4567; }
+.agent-markdown ul,.agent-markdown ol { padding-left: 23px; margin: 10px 0 14px; }
+.agent-markdown li { padding-left: 3px; margin: 6px 0; }.agent-markdown li > p { margin: 4px 0; }
+.agent-markdown code { font: .88em/1.6 var(--mono); color: #5763a7; background: #eaf0fa; border-radius: 5px; padding: 2px 5px; overflow-wrap: anywhere; white-space: break-spaces; }
+.agent-markdown pre { max-width: 100%; overflow: auto; padding: 14px 16px; border: 1px solid #dbe4f3; border-radius: 10px; background: #f0f4fb; margin: 12px 0; }
+.agent-markdown pre code { background: none; padding: 0; color: #394f73; white-space: pre; overflow-wrap: normal; }
+.agent-markdown blockquote { margin: 12px 0; padding: 8px 14px; border-left: 3px solid #9babdf; background: #f0f3fc; color: #627395; border-radius: 0 8px 8px 0; }
+.agent-markdown blockquote p { margin: 0; }
+.agent-markdown a { color: #4565c7; text-decoration: underline; text-underline-offset: 3px; }
+.agent-markdown hr { border: 0; border-top: 1px solid #dae3f2; margin: 18px 0; }
+.agent-markdown .markdown-table { width: 100%; overflow: auto; margin: 12px 0; }
+.agent-markdown table { border-collapse: collapse; font-size: .9em; min-width: 100%; }
+.agent-markdown th,.agent-markdown td { padding: 8px 12px; border: 1px solid #dce5f3; text-align: left; }.agent-markdown th { background: #eef3fc; font-weight: 650; }
+.mission-chat.right .agent-markdown { font-size: 13px; }.mission-chat.right .agent-markdown h3,.mission-chat.right .agent-markdown h4 { font-size: 14px; }
+.agent-insight-content .agent-markdown { font-size: 13px; }

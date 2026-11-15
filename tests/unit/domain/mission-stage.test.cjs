@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fixture = operations => ({ id: 'fixture', status: 'paused', awaitingApproval: true, completed: 0, operations, messages: [] });
 test('topology construction combines discovery and links before waiting for health', async () => {
-  const { startMission, advanceMission, projectGraph } = await import('../../../packages/domain/mission.mjs');
+  const { startMission, advanceMission, projectGraph } = await import('../../fixtures/mission/index.mjs');
   let s = startMission({ id: 'new', status: 'draft' }, '192.0.2.0/24', 'fixture', 'start');
   assert.equal(s.status, 'running');
   while (s.status === 'running') s = advanceMission(s, '2026-10-13T01:00:00Z', 'msg-' + s.completed);
@@ -14,7 +14,7 @@ test('topology construction combines discovery and links before waiting for heal
   assert.equal(advanceMission(s, 'later', 'no'), s);
 });
 test('single-step and per-stage authorization stop at boundaries and retain operation records', async () => {
-  const { createOperations, advanceMission, approveStage, cancelStage } = await import('../../../packages/domain/mission.mjs');
+  const { createOperations, advanceMission, approveStage, cancelStage } = await import('../../fixtures/mission/index.mjs');
   let s = fixture(createOperations('192.0.2.0/24'));
   assert.equal(advanceMission(s, 'now', 'msg'), s);
   const cancelled = cancelStage(s); assert.equal(cancelled.completed, 0); assert.deepEqual(cancelled.operations, s.operations);
@@ -32,7 +32,7 @@ test('single-step and per-stage authorization stop at boundaries and retain oper
   assert.equal(count, 4); assert.equal(s.completed, s.operations.length); assert.equal(s.awaitingApproval, false);
 });
 test('full workflow explicitly crosses stage boundaries and cancellation revokes it', async () => {
-  const { createOperations, advanceMission, approveStage, cancelStage } = await import('../../../packages/domain/mission.mjs');
+  const { createOperations, advanceMission, approveStage, cancelStage } = await import('../../fixtures/mission/index.mjs');
   const initial = fixture(createOperations('192.0.2.0/24'));
   let s = approveStage(initial, 'all'); assert.equal(s.runAll, true);
   for (let i = 0; i < 3; i++) s = advanceMission(s, 'now', 'm-' + i);
@@ -43,7 +43,7 @@ test('full workflow explicitly crosses stage boundaries and cancellation revokes
   assert.equal(s.messages.filter(m => m.kind === 'result').length, 1);
 });
 test('legacy discovery records merge for execution without changing data and legacy runs stay bounded', async () => {
-  const { createOperations, approveStage, advanceMission } = await import('../../../packages/domain/mission.mjs');
+  const { createOperations, approveStage, advanceMission } = await import('../../fixtures/mission/index.mjs');
   const operations = createOperations('192.0.2.10').map((op, i) => ({ ...op, stage: i < 2 ? 'discovery' : op.stage }));
   const original = JSON.stringify(operations); let s = approveStage(fixture(operations), 'stage');
   while (s.status === 'running') s = advanceMission(s, 'now', 'm');
@@ -54,7 +54,7 @@ test('legacy discovery records merge for execution without changing data and leg
   assert.equal(approveStage(legacy, 'invalid'), legacy);
 });
 test('risk findings and attack chain retain synthetic provenance, gaps and valid graph endpoints', async () => {
-  const { createOperations, projectGraph } = await import('../../../packages/domain/mission.mjs');
+  const { createOperations, projectGraph } = await import('../../fixtures/mission/index.mjs');
   const ops = createOperations('192.0.2.0/24'), assessments = ops.flatMap(o => o.assessment ? [o.assessment] : []);
   assert.equal(assessments.length, 36);
   assert.ok(assessments.every(a => a.findings.every(f => f.evidence && f.recommendation && !f.verified && f.status === '待验证')));

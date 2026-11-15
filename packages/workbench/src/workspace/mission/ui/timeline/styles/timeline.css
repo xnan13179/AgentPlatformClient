@@ -12,3 +12,13 @@
 @keyframes timeline-flow { 0% { top: 30px; opacity: 0; } 20% { opacity: .8; } 80% { opacity: .8; } 100% { top: calc(100% - 90px); opacity: 0; } }
 @keyframes timeline-orb { 50% { box-shadow: 0 0 0 5px color-mix(in srgb,var(--sc) 10%,transparent),0 3px 12px color-mix(in srgb,var(--sc) 15%,transparent); } }
 @keyframes timeline-spin { to { transform: rotate(360deg); } }
+.operation-evidence { margin-top: 6px; padding: 12px; border: 1px solid #dce5f6; border-radius: 10px; background: #fff; color: #344d70; box-shadow: 0 4px 14px #283f7010; }
+.operation-evidence header { display: flex; align-items: center; gap: 6px; margin-bottom: 9px; }
+.operation-evidence header strong { flex: 1; font-size: 12px; }.operation-evidence header > span { font-size: 10px; color: #557492; background: #eff5fc; border-radius: 5px; padding: 2px 5px; }
+.operation-evidence header button { border: 0; background: transparent; padding: 3px; color: #71809d; }
+.operation-evidence .agent-markdown { font-size: 12px; line-height: 1.8; font-family: inherit; }.operation-evidence .agent-markdown p { margin: 0 0 8px; }
+.operation-evidence dl { margin: 9px 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }.operation-evidence dl > div { display: grid; grid-template-columns: minmax(60px, .7fr) minmax(0, 1.3fr); gap: 8px; font-size: 11px; line-height: 1.6; }.operation-evidence dt { color: #7788a2; }.operation-evidence dd { margin: 0; overflow-wrap: anywhere; }
+.operation-evidence h4 { margin: 10px 0 5px; font-size: 11px; font-weight: 650; color: #456182; }
+.evidence-observations ul { list-style: none; padding: 0; margin: 0; }.evidence-observations li { padding: 7px 8px; margin: 4px 0; background: #f5f8fd; border-radius: 6px; font-size: 11px; line-height: 1.75; overflow-wrap: anywhere; }
+.evidence-limitations { border-top: 1px solid #edf1f8; margin-top: 10px; }.evidence-limitations p { margin: 4px 0; font-size: 11px; color: #73849d; line-height: 1.75; }
+.operation-evidence footer { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }.operation-evidence footer button { padding: 5px 6px; font-size: 10px; gap: 4px; background: #f8faff; border-color: #e1e8f6; }

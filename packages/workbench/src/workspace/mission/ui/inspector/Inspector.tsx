@@ -1,14 +1,15 @@
 import { useEffect, useRef } from 'react';
-import { Activity, Network, FileText, MessageSquare, Pause, Play, PanelRightClose, Globe, Server, ShieldCheck, Database, Package, Route } from 'lucide-react';
+import { Activity, Network, FileText, MessageSquare, Pause, Play, PanelRightClose, Globe, Server, ShieldCheck, Package, Route } from 'lucide-react';
 import type { useMission } from '../../state/useMission';
 import { Chat } from '../chat';
 import type { ChatMode } from '../chat';
 import { Timeline } from '../timeline';
-import { StageGate } from '../timeline';
 import { Analysis } from '../analysis';
 import { HoneyDetails } from '../honey';
 import { InvestigationDetails } from '../investigation';
 import { honeyRecords } from '../../model/honey';
+import DiscoveryEvidence from './DiscoveryEvidence';
+import DiscoverySummary from './DiscoverySummary';
 export type InspectorTab = 'timeline' | 'node' | 'report' | 'chat' | 'honey' | 'trace';
 const tabs = [
     { id: 'timeline', label: '执行', icon: Activity },
@@ -19,6 +20,7 @@ const tabs = [
     { id: 'chat', label: '对话', icon: MessageSquare },
 ] as const;
 const status = { draft: '待开始', running: '执行中', paused: '待确认', completed: '已完成' };
+const agentStatus = { running: '采集中', paused: '已暂停', completed: '已完成', partial: '部分完成', cancelled: '已取消', failed: '执行失败' };
 export default function Inspector({ mission: m, tab, onTab, chat, onChat, onEvidence, onAsk, onCollapse, onAnalysis, onHoney, onTrace }: {
     onCollapse: () => void;
     onAnalysis: () => void;
@@ -35,10 +37,13 @@ export default function Inspector({ mission: m, tab, onTab, chat, onChat, onEvid
     const operations = m.session.operations.slice(0, m.cursor + 1);
     const investigation = [...operations].reverse().find(op => op.investigation)?.investigation;
     const honey = honeyRecords(operations, m.graph.nodes);
+    const remote = m.session.remote;
+    const progress = remote?.progress;
+    const phaseLabel = remote?.status === 'paused' && remote.phase === 'analysis' ? 'AI 总结待重试' : remote?.status === 'running' ? remote.phase === 'analysis' ? 'AI 分析中' : remote.phase === 'planning' ? '规划检查步骤' : remote.phase === 'queued' ? '等待采集点' : '采集中' : remote ? agentStatus[remote.status] : '';
     const scroll = useRef<HTMLDivElement>(null);
-    useEffect(() => { scroll.current?.scrollTo({ top: 0 }); }, [tab, m.history, m.selected, m.session.id]);
+    useEffect(() => { scroll.current?.scrollTo({ top: 0 }); }, [tab, m.session.id]);
     return <aside className="mission-inspector" aria-label="任务详情">
-        <div className="mission-control"><div className="inspector-heading"><strong>任务详情</strong><span className="inspector-scope">{m.session.scope || '未开始'}</span></div><span className={'run-state ' + m.session.status}>{status[m.session.status]}</span><div className="control-actions">{['running', 'paused'].includes(m.session.status) && <button aria-label={m.session.status === 'running' ? '暂停任务' : '继续任务'} onClick={m.toggle}>{m.session.status === 'running' ? <Pause size={14}/> : <Play size={14}/>}</button>}<button aria-label="隐藏右侧栏" title="隐藏右侧栏" onClick={onCollapse}><PanelRightClose size={16}/></button></div></div>
+        <div className="mission-control"><div className="inspector-heading"><strong>任务详情</strong><span className="inspector-scope">{m.session.scope || '未开始'}</span></div><span className={'run-state ' + (remote?.status ?? m.session.status)}>{remote ? phaseLabel : status[m.session.status]}</span><div className="control-actions">{['running', 'paused'].includes(m.session.status) && <button aria-label={m.session.status === 'running' ? '暂停任务' : '继续任务'} onClick={m.toggle}>{m.session.status === 'running' ? <Pause size={14}/> : <Play size={14}/>}</button>}{remote && ['running', 'paused'].includes(remote.status) && <button aria-label="取消采集" title="取消采集并保留记录" onClick={m.stopAgent}>×</button>}<button aria-label="隐藏右侧栏" title="隐藏右侧栏" onClick={onCollapse}><PanelRightClose size={16}/></button></div></div>
         <div className="inspector-tabs" role="tablist" aria-label="详情内容">{tabs.map(({ id, label, icon: Icon }) => <button key={id} id={'tab-' + id} role="tab" aria-selected={tab === id} aria-controls={'panel-' + id} onClick={() => onTab(id)} onKeyDown={e => {
                 if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key))
                     return;
@@ -51,15 +56,15 @@ export default function Inspector({ mission: m, tab, onTab, chat, onChat, onEvid
         <div ref={scroll} className={'inspector-content tab-' + tab} role="tabpanel" id={'panel-' + tab} aria-labelledby={'tab-' + tab}>
             {m.session.status === 'draft' ? <div className="inspector-empty"><strong>等待任务开始</strong><p>执行后生成拓扑与操作记录</p></div> : <>
                 {tab === 'timeline' && <>
-                    <StageGate mission={m}/>
-                    {m.operation && <section className="operation-details"><div className="panel-title"><h2>操作输出</h2><span>{m.operation.id}</span></div><h3>{m.operation.title}</h3><p>{m.operation.output}</p><dl><dt>证据</dt><dd>{m.operation.evidence}</dd><dt>输入</dt><dd>{m.operation.nodeId ?? m.session.scope}</dd><dt><Database size={13}/>来源</dt><dd>{m.operation.source}</dd></dl><button onClick={() => onAsk('解释此操作与证据')}>询问此操作 ↗</button></section>}
-                    <Timeline session={m.session} cursor={m.cursor} historical={m.history !== null} onInspect={m.inspect} onLatest={m.latest}/>
+                    {remote && <section className={'agent-run-progress ' + remote.status} aria-label="Agent采集进度"><strong>Agent · {phaseLabel}</strong><progress value={remote.processed} max={Math.max(1, remote.total)}/><small>{remote.processed} / {remote.total} 项操作 · 范围 {m.session.scope}</small>{remote.phase === "collecting" && progress && progress.total > 0 && <small>{progress.label} · {progress.completed} / {progress.total} 批次</small>}{remote.phase === "analysis" && remote.status === "running" && <small>采集已结束，正在整理证据与生成分析。</small>}{remote.error && <p role="alert">{remote.error}</p>}{remote.status === 'failed' && remote.retryable && <button className="agent-retry" aria-label="重试失败步骤" onClick={m.toggle}><Play size={14}/>重试失败步骤</button>}</section>}
+                    <DiscoverySummary report={remote?.discoveryReport}/>
+                    <Timeline key={m.session.id} session={m.session} cursor={m.cursor} historical={m.history !== null} onInspect={m.inspect} onLatest={m.latest} onAsk={op => onAsk(`请解释执行时序第 ${op.index + 1} 步“${op.title}”的实际探测结果、证据和检查局限。`)}/>
                 </>}
-                {tab === 'node' && <section className="node-details"><div className="panel-title"><h2>节点信息</h2><span>{m.node ? '已选中' : '未选择'}</span></div>{m.node ? <><h3>{m.node.name}<span>{m.node.type}</span></h3><dl><dt><Globe size={13}/>地址</dt><dd>{m.node.ip}</dd><dt><Server size={13}/>服务</dt><dd>{m.node.services.join('、') || '等待分析'}</dd><dt><ShieldCheck size={13}/>状态</dt><dd>{m.node.honey ? '蜜点已标记' : m.node.risk ? '待复核' : '已发现'}</dd></dl>{m.node.honey && <button className="node-honey-button" onClick={onHoney}><Package size={14}/>查看蜜点部署信息</button>}<button className="evidence-button" onClick={() => m.node?.discoveredBy && onEvidence(m.node.discoveredBy)}>↗ 发现记录 · {m.node.discoveredBy}</button></> : <div className="inspector-empty"><Network size={30}/><p>选择拓扑节点查看信息</p></div>}</section>}
+                {tab === 'node' && <section className="node-details"><div className="panel-title"><h2>节点信息</h2><span>{m.node ? '已选中' : '未选择'}</span></div>{m.node ? <><h3>{m.node.name}<span>{m.node.type}</span></h3><dl><dt><Globe size={13}/>地址</dt><dd>{m.node.ip}</dd><dt>来源</dt><dd>{m.node.source}</dd>{m.node.mac && <><dt>MAC</dt><dd>{m.node.mac}{m.node.neighborState ? ` · ${m.node.neighborState}` : ""}</dd></>}<dt><Server size={13}/>服务</dt><dd>{m.node.services.join('、') || '未观测到开放服务'}</dd><dt><ShieldCheck size={13}/>状态</dt><dd>{m.node.honey ? '蜜点已标记' : m.node.observationState === 'candidate' ? '未证实在线' : m.node.risk ? '待复核' : '已发现'}</dd></dl><DiscoveryEvidence node={m.node}/>{m.node.honey && <button className="node-honey-button" onClick={onHoney}><Package size={14}/>查看蜜点部署信息</button>}<button className="evidence-button" onClick={() => m.node?.discoveredBy && onEvidence(m.node.discoveredBy)}>查看资产发现过程 ↗</button></> : <div className="inspector-empty"><Network size={30}/><p>选择拓扑节点查看信息</p></div>}</section>}
                 {tab === 'honey' && <HoneyDetails records={honey} investigation={investigation} compact onExpand={onHoney}/>}
                 {tab === 'trace' && <InvestigationDetails value={investigation} compact onExpand={onTrace}/>}
                 {tab === 'report' && <Analysis operations={m.session.operations.slice(0, m.cursor + 1)} onExpand={onAnalysis}/>}
-                {tab === 'chat' && (chat === 'right' ? <Chat session={m.session} mode={chat} onMode={onChat} onSend={onAsk}/> : <div className="inspector-empty"><MessageSquare size={30}/><p>{chat === 'hidden' ? '对话已隐藏' : chat === 'floating' ? '对话在浮动窗口中' : '对话已展开'}</p><button onClick={() => onChat('right')}>在此打开对话</button></div>)}
+                {tab === 'chat' && (chat === 'right' ? <Chat session={m.session} mode={chat} onMode={onChat} onSend={onAsk} busy={m.agentThinking} onHealth={() => { void m.startHealth(); }}/> : <div className="inspector-empty"><MessageSquare size={30}/><p>{chat === 'hidden' ? '对话已隐藏' : chat === 'floating' ? '对话在浮动窗口中' : '对话已展开'}</p><button onClick={() => onChat('right')}>在此打开对话</button></div>)}
             </>}
         </div>
     </aside>;
