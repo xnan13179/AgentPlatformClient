@@ -1,10 +1,11 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { createGraphScene } from '../../model/graph/scene.mjs';
 import type { MissionNode, Investigation } from '../../model/types';
 import GraphNodes from './GraphNodes';
 import GraphEdges, { type SceneLink } from './GraphEdges';
 import AttackOverlay from './AttackOverlay';
 import GraphControls from './GraphControls';
+import PageStrip from './HostDirectory';
 import GraphDefinitions from './GraphDefinitions';
 import GraphInvestigations from './GraphInvestigations';
 import useGraphCapacity from './useGraphCapacity';
@@ -20,14 +21,17 @@ type Props = {
     onEvidence: (id: string) => void;
     attack?: Investigation;
     onInvestigation?: (id?: string) => void;
+    overview?: boolean;
 };
-export default function Graph({ nodes, links, selected, onSelect, onEvidence, attack, onInvestigation }: Props) {
+export default function Graph({ nodes, links, selected, onSelect, onEvidence, attack, onInvestigation, overview = false }: Props) {
     const camera = useGraphCamera(), explorer = useGraphExplorer(camera.reset);
+    useEffect(() => { if (overview)
+        explorer.expandGroup(''); }, [overview]);
     const { ref: graphRef, pageSize } = useGraphCapacity();
     const [windowCase, setWindowCase] = useState<string | null>(null), [activeEvent, setActiveEvent] = useState('');
     const { view, yaw } = camera;
     const { query, group, page, chainOnly, caseId, focus } = explorer;
-    const projection = useMemo(() => createGraphScene(nodes, links, attack, { caseId, chainOnly, query, group, page, pageSize, view, yaw }), [nodes, links, attack, caseId, chainOnly, query, group, page, pageSize, view, yaw]);
+    const projection = useMemo(() => createGraphScene(nodes, links, attack, { caseId, chainOnly, query, group, page, pageSize, overview: overview && !group, view, yaw }), [nodes, links, attack, caseId, chainOnly, query, group, page, pageSize, overview, view, yaw]);
     const { story, graph, scene, positions, routing, frame, spatial } = projection;
     const viewport = camera.viewport(frame);
     const windowInvestigation = story.cases.find(item => item.id === windowCase);
@@ -38,9 +42,13 @@ export default function Graph({ nodes, links, selected, onSelect, onEvidence, at
         setWindowCase(event?.investigationId ?? story.active?.id ?? story.cases[0]?.id ?? '');
     }
     function selectCase(id: string) { explorer.selectCase(id); setWindowCase(null); setActiveEvent(''); }
-    return <div ref={graphRef} style={{ '--attack-color': story.active?.color ?? '#c63c54' } as CSSProperties} className={'mission-graph view-' + view + (story.cases.length > 1 ? ' multiple-investigations' : '')+(camera.dragging?' is-panning':'')}>
+    const currentPage = Math.min(page, graph.pages - 1);
+    const insideGroup = group !== '';
+    return <div ref={graphRef} style={{ '--attack-color': story.active?.color ?? '#c63c54' } as CSSProperties} className={'mission-graph view-' + view + (story.cases.length > 1 ? ' multiple-investigations' : '') + (camera.dragging ? ' is-panning' : '')}>
     <div className="graph-view-toggle" aria-label="拓扑维度">{(['2d', '3d'] as const).map(value => <button key={value} aria-pressed={view === value} onClick={() => camera.changeView(value)}>{value.toUpperCase()}</button>)}</div>
-    <GraphControls summary={resourceCountLabel(nodes)} query={query} onQuery={explorer.search} group={group} onBack={() => explorer.expandGroup('')} grouped={graph.grouped} page={Math.min(page, graph.pages - 1)} pages={graph.pages} total={graph.total} onPage={explorer.changePage} focus={focus} onFocus={explorer.toggleFocus} selected={!!selected}/>
+    {insideGroup || (graph.pages > 1 && !overview)
+        ? <PageStrip page={currentPage} pages={graph.pages} total={insideGroup ? (graph.shown ?? graph.total) : graph.total} query={query} onQuery={explorer.search} onPage={explorer.changePage} groups={insideGroup ? (graph.directories ?? []) : []} current={group} onGroup={explorer.expandGroup} onAll={insideGroup ? () => explorer.expandGroup('') : undefined}/>
+        : <GraphControls summary={resourceCountLabel(nodes)} query={query} onQuery={explorer.search} group={group} onBack={() => explorer.expandGroup('')} grouped={graph.grouped} page={currentPage} pages={graph.pages} total={graph.total} onPage={explorer.changePage} focus={focus} onFocus={explorer.toggleFocus} selected={!!selected}/>}
     <svg aria-label="网络拓扑画布" viewBox={`${viewport.x} ${viewport.y} ${viewport.width} ${viewport.height}`} onWheel={event => camera.changeZoom(event.deltaY < 0 ? .15 : -.15)} onPointerDown={camera.begin} onPointerMove={event => camera.move(event, viewport)} onPointerUp={camera.end} onPointerCancel={camera.end} onLostPointerCapture={camera.end}>
       <title>{spatial?'拖动画布平移 · 滚轮缩放 · Alt + 拖动旋转':'拖动画布平移 · 滚轮缩放'}</title>
       <GraphDefinitions cases={story.cases}/>

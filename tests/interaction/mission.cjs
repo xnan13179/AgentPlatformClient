@@ -263,13 +263,13 @@ async function verify(win) {
     const operations=nodes.map((node,index)=>({id:'op-'+index,index,stage:'topology',title:'发现资产',output:'合成测试样例',source:'合成测试样例',evidence:'FIX-'+index,change:{node}}));
     localStorage.setItem('honeyagent.mission.v1',JSON.stringify([{id:'large-fixture',remote:{runId:'large-test',revision:1,status:'completed',processed:1,total:1,analyze:false},title:'大图测试',scope:'10.0.0.0/16',status:'completed',completed:operations.length,operations,messages:[]}]));
   })()`);
-  await win.reload();await until(`!!document.querySelector('.graph-explorer')`,'large graph');
+  await win.reload();await until(`!!document.querySelector('.graph-explorer,.page-strip')`,'large graph');
   assert.ok(await run(`document.querySelectorAll('[data-node]').length<=64`));
+  await label('分组总览');
   await run(`document.querySelector('[aria-label^="展开分组"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);await sleep(100);
   assert.equal(await run(`document.querySelectorAll('[data-node]').length`),8);
   await nodeCoordinates();
   const firstPage=await run(`document.querySelector('[data-node]').getAttribute('data-node')`);
-  await label('拓扑筛选与搜索');
   await label('下一页资产');assert.notEqual(await run(`document.querySelector('[data-node]').getAttribute('data-node')`),firstPage);
   await click('2D');await shot('large-2d');await click('3D');await shot('large-3d');
   await run(`(() => {const el=document.querySelector('[aria-label="搜索拓扑资产"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'批量终端499');el.dispatchEvent(new Event('input',{bubbles:true}));})()`);await sleep(100);

@@ -27,9 +27,10 @@ export function layoutGraph(nodes, links) {
     let y = 80;
     for (const [, row] of [...rows].sort(([a], [b]) => a - b)) {
         row.sort((a, b) => a.type.localeCompare(b.type) || a.id.localeCompare(b.id));
-        const columns = Math.min(4, row.length);
+        const columns = row.length > 16 ? Math.ceil(Math.sqrt(row.length)) : Math.min(4, row.length);
+        const gapX = columns > 4 ? 210 : 245;
         for (let i = 0; i < row.length; i++)
-            output.push({ ...row[i], x: 550 + (i % columns - (columns - 1) / 2) * 245, y: y + Math.floor(i / columns) * 170 });
+            output.push({ ...row[i], x: 550 + (i % columns - (columns - 1) / 2) * gapX, y: y + Math.floor(i / columns) * 170 });
         y += Math.ceil(row.length / columns) * 170 + 40;
     }
     return output;

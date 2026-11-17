@@ -18,6 +18,12 @@ TraceGrid 的 Electron 客户端，提供任务会话、2D/3D 网络拓扑、执
 
 更新三个项目后，按 Agent README 重建 Nuclei SDK，再运行本项目 `npm run build`。没有 Greenbone、Docker 或新客户端依赖。
 
+## 合入 Browser 的界面改进
+
+已将 `AgentPlatformBrowser/feat/yunfan` 的现用任务台改动移植到 `feature/louhaonan_updateUI`：分组内翻页和分组切换、较紧凑的拓扑布局、节点服务卡片、服务用途标签及名称清理。工具栏“分组总览”切换分组展示；原有“扩大拓扑”仍单独控制全屏。端口推定仍保留标记，已有明确型号的打印机不因缺少名称被改为主机。
+
+桌面端继续使用 Electron 通信桥和原有连接设置，完整任务日志仍保存在当前本机记录中。未移入网页专用代理、旧的独立扫描服务和演示页面；界面不再依赖这些模块。空日志的历史任务会向中心补取已有结果，不重新扫描。
+
 ## 获取代码与部署准备
 
 当前客户端部署分支为 `feature/louhaonan_updateUI`；中心和采集端均为各自仓库的 `featureLou`。准备 Git、Node.js 22.12+（项目开发版本见 [.nvmrc](.nvmrc)），并允许 npm 下载依赖及 Electron 运行时。

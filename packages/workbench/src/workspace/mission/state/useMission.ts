@@ -10,8 +10,7 @@ export function useMission() {
     const [initial] = useState(restore), [sessions, setSessions] = useState(initial.sessions), [active, setActive] = useState(initial.sessions[0].id), [storageError, setStorageError] = useState(initial.error), [history, setHistory] = useState<number | null>(null), [selected, setSelected] = useState('');
     const session = sessions.find(s => s.id === active) ?? sessions[0];
     const agent = useAgentRuns(sessions, setSessions);
-    useEffect(() => { const error = saveMissions(localStorage, sessions, initial.error); if (error)
-        setStorageError(error); }, [sessions, initial.error]);
+    useEffect(() => { setStorageError(saveMissions(localStorage, sessions, initial.error)); }, [sessions, initial.error]);
     function choose(id: string) { setActive(id); setHistory(null); setSelected(''); }
     const cursor = history === null ? session.completed - 1 : Math.min(history, session.completed - 1);
     const graph = projectGraph(session.operations, cursor) as {

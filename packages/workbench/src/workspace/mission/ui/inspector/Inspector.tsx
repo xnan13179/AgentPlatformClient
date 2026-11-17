@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Activity, Network, FileText, MessageSquare, Pause, Play, PanelRightClose, Globe, Server, ShieldCheck, Package, Route } from 'lucide-react';
+import { Activity, Network, FileText, MessageSquare, Pause, Play, PanelRightClose, Package, Route, Globe, Radio, Fingerprint, ShieldCheck, Server } from 'lucide-react';
 import type { useMission } from '../../state/useMission';
 import { Chat } from '../chat';
 import type { ChatMode } from '../chat';
@@ -8,7 +8,7 @@ import { Analysis } from '../analysis';
 import { HoneyDetails } from '../honey';
 import { InvestigationDetails } from '../investigation';
 import { honeyRecords } from '../../model/honey';
-import DiscoveryEvidence from './DiscoveryEvidence';
+import DiscoveryEvidence, { ServiceList } from './DiscoveryEvidence';
 import DiscoverySummary from './DiscoverySummary';
 export type InspectorTab = 'timeline' | 'node' | 'report' | 'chat' | 'honey' | 'trace';
 const tabs = [
@@ -60,7 +60,7 @@ export default function Inspector({ mission: m, tab, onTab, chat, onChat, onEvid
                     <DiscoverySummary report={remote?.discoveryReport}/>
                     <Timeline key={m.session.id} session={m.session} cursor={m.cursor} historical={m.history !== null} onInspect={m.inspect} onLatest={m.latest} onAsk={op => onAsk(`请解释执行时序第 ${op.index + 1} 步“${op.title}”的实际探测结果、证据和检查局限。`)}/>
                 </>}
-                {tab === 'node' && <section className="node-details"><div className="panel-title"><h2>节点信息</h2><span>{m.node ? '已选中' : '未选择'}</span></div>{m.node ? <><h3>{m.node.name}<span>{m.node.type}</span></h3><dl><dt><Globe size={13}/>地址</dt><dd>{m.node.ip}</dd><dt>来源</dt><dd>{m.node.source}</dd>{m.node.mac && <><dt>MAC</dt><dd>{m.node.mac}{m.node.neighborState ? ` · ${m.node.neighborState}` : ""}</dd></>}<dt><Server size={13}/>服务</dt><dd>{m.node.services.join('、') || '未观测到开放服务'}</dd><dt><ShieldCheck size={13}/>状态</dt><dd>{m.node.honey ? '蜜点已标记' : m.node.observationState === 'candidate' ? '未证实在线' : m.node.risk ? '待复核' : '已发现'}</dd></dl><DiscoveryEvidence node={m.node}/>{m.node.honey && <button className="node-honey-button" onClick={onHoney}><Package size={14}/>查看蜜点部署信息</button>}<button className="evidence-button" onClick={() => m.node?.discoveredBy && onEvidence(m.node.discoveredBy)}>查看资产发现过程 ↗</button></> : <div className="inspector-empty"><Network size={30}/><p>选择拓扑节点查看信息</p></div>}</section>}
+                {tab === 'node' && <section className="node-details"><div className="panel-title"><h2>节点信息</h2><span>{m.node ? '已选中' : '未选择'}</span></div>{m.node ? <><h3>{m.node.name}<span>{m.node.type}</span></h3><dl><dt><Globe size={13}/>地址</dt><dd className="node-address">{m.node.ip}</dd><dt><Radio size={13}/>来源</dt><dd>{m.node.source}</dd>{m.node.mac && <><dt><Fingerprint size={13}/>MAC</dt><dd>{m.node.mac}{m.node.neighborState ? ` · ${m.node.neighborState}` : ""}</dd></>}<dt><ShieldCheck size={13}/>状态</dt><dd>{m.node.honey ? '蜜点已标记' : m.node.observationState === 'candidate' ? '未证实在线' : m.node.risk ? '待复核' : '已发现'}</dd><dt><Server size={13}/>服务</dt><dd><ServiceList services={m.node.services}/></dd></dl><DiscoveryEvidence node={m.node}/>{m.node.honey && <button className="node-honey-button" onClick={onHoney}><Package size={14}/>查看蜜点部署信息</button>}<button className="evidence-button" onClick={() => m.node?.discoveredBy && onEvidence(m.node.discoveredBy)}>查看资产发现过程 ↗</button></> : <div className="inspector-empty"><Network size={30}/><p>选择拓扑节点查看信息</p></div>}</section>}
                 {tab === 'honey' && <HoneyDetails records={honey} investigation={investigation} compact onExpand={onHoney}/>}
                 {tab === 'trace' && <InvestigationDetails value={investigation} compact onExpand={onTrace}/>}
                 {tab === 'report' && <Analysis operations={m.session.operations.slice(0, m.cursor + 1)} onExpand={onAnalysis}/>}

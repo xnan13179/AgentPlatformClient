@@ -2,7 +2,7 @@
 export const GROUP_THRESHOLD = 32;
 export const PAGE_SIZE = 16;
 import { addressRecordSource, addressReview } from './verification.mjs';
-export function graphView(nodes, links, { query = '', group = '', page = 0, focusIds = [], pageSize = PAGE_SIZE } = {}) {
+export function graphView(nodes, links, { query = '', group = '', page = 0, focusIds = [], pageSize = PAGE_SIZE, overview = true } = {}) {
     const capacity = Math.max(1, Math.min(PAGE_SIZE, Math.floor(pageSize) || PAGE_SIZE));
     const focusSet = new Set(focusIds.slice(0, 32));
     const text = query.trim().toLowerCase();
@@ -10,9 +10,7 @@ export function graphView(nodes, links, { query = '', group = '', page = 0, focu
     const ids = new Set(matching.map(n => n.id));
     if (nodes.length <= GROUP_THRESHOLD && !group)
         return { nodes: matching, links: links.filter(l => ids.has(l.source) && ids.has(l.target)), pages: 1, total: matching.length, grouped: false };
-    const key = n => n.observationState === 'candidate'
-        ? addressRecordSource(n) + ' · ' + addressReview(n)
-        : n.groupKey ?? (n.external ? '外部事件端点' : n.ip?.split('.').slice(0, 3).join('.') + '.0/24 · ' + n.type);
+    const key = bucketKey;
     const buckets = new Map();
     for (const n of matching) {
         const k = key(n);
@@ -21,11 +19,13 @@ export function graphView(nodes, links, { query = '', group = '', page = 0, focu
         buckets.get(k).push(n);
     }
     const groups = [...buckets].sort(([a], [b]) => a.localeCompare(b));
-    const selected = group ? (buckets.get(group) ?? []) : groups;
+    const hostGroups = groups.filter(([, members]) => members.some(node => node.id !== 'agent-observer' && node.type !== '采集器'));
+    const directMembers = !overview && !group && hostGroups.length === 1 ? hostGroups[0][1] : null;
+    const selected = directMembers ?? (group ? (buckets.get(group) ?? []) : groups);
     const pages = Math.max(1, Math.ceil(selected.length / capacity));
     const offset = Math.min(Math.max(0, page), pages - 1) * capacity;
     const output = [], mapping = new Map();
-    if (group) {
+    if (group || directMembers) {
         for (const n of selected.slice(offset, offset + capacity)) {
             output.push(n);
             mapping.set(n.id, n.id);
@@ -62,6 +62,14 @@ export function graphView(nodes, links, { query = '', group = '', page = 0, focu
         else
             joined.set(id, { ...l, id, source: a, target: b, count: 1 });
     }
-    return { nodes: output, links: [...joined.values()], pages, total: matching.length, grouped: true, group };
+    const directories = groups
+        .filter(([, members]) => members.length > 1 && members.some(node => node.id !== 'agent-observer' && node.type !== '采集器'))
+        .map(([id, members]) => ({ id, label: members.every(node => node.observationState === 'candidate') ? addressRecordSource(members[0]) : members[0].type + '分组', size: members.length }));
+    return { nodes: output, links: [...joined.values()], pages, total: matching.length, shown: selected.length, directories, grouped: true, group };
+}
+export function bucketKey(node) {
+    return node.observationState === 'candidate'
+        ? addressRecordSource(node) + ' · ' + addressReview(node)
+        : node.groupKey ?? (node.external ? '外部事件端点' : node.ip?.split('.').slice(0, 3).join('.') + '.0/24 · ' + node.type);
 }
 export { layoutGraph, layoutAttack, separateProjected, boundsOf } from './layout.mjs';

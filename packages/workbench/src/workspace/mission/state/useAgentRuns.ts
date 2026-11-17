@@ -26,9 +26,12 @@ export default function useAgentRuns(sessions: Session[], setSessions: Dispatch<
         } catch { /* Browser preview may have no desktop transport. */ }
         async function poll() {
             for (const session of latest.current) {
-                if (stopped || !session.remote || ['completed', 'partial', 'cancelled'].includes(session.remote.status) || pending.current.has(session.id)) continue;
+                if (stopped || !session.remote || pending.current.has(session.id)) continue;
+                const settled = ['completed', 'partial', 'cancelled'].includes(session.remote.status);
+                // Finished scans are stored without their operation log. Fetch that one run back when the log is empty.
+                if (settled && session.operations.length) continue;
                 // Reconcile saved failures once on opening, including tasks recovered by the Agent.
-                if (session.remote.status === 'failed' && refreshedFailures.current.has(session.remote.runId)) continue;
+                if (session.remote.status === 'failed' && session.operations.length && refreshedFailures.current.has(session.remote.runId)) continue;
                 pending.current.add(session.id);
                 try {
                     const run = await localAgent().get(session.remote.runId);
