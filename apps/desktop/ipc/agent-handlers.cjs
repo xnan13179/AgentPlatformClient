@@ -15,6 +15,7 @@ function registerAgentHandlers({ ipcMain, getWindow, entry, agent }) {
         'agent:start': body => agent.start(body),
         'agent:get': id => agent.get(id),
         'agent:list': () => agent.list(),
+        'agent:remove': id => agent.remove(id),
         'agent:command': (id, action) => agent.command(id, action),
         'agent:chat': (id, question, context) => agent.chat(id, question, context)
     };

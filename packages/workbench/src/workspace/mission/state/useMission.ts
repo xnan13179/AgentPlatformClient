@@ -49,14 +49,15 @@ export function useMission() {
             catch (err) { agent.reportError((err as Error).message); }
         },
         stopAgent: () => { void agent.command(session, 'cancel'); },
-        remove: (id: string) => {
-            const remaining = sessions.filter(s => s.id !== id);
-            if (remaining.length === sessions.length)
-                return;
-            const next = remaining.length ? remaining : [fresh()];
-            setSessions(next);
-            if (active === id)
-                choose(next[0].id);
+        remove: async (id: string) => {
+            const target = sessions.find(s => s.id === id);
+            if (!target) return;
+            await agent.remove(target);
+            setSessions(all => {
+                const remaining = all.filter(s => s.id !== id);
+                return remaining.length ? remaining : [fresh()];
+            });
+            if (active === id) { setActive(''); setHistory(null); setSelected(''); }
         },
         create: () => { const s = fresh(); setSessions(all => [s, ...all]); choose(s.id); },
         start: async (scope: string, note: string, options?: Omit<LocalAgentRequest, 'scope' | 'note' | 'requestId'>) => {

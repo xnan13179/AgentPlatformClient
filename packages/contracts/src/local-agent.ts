@@ -69,6 +69,7 @@ export type LocalAgentPort = {
     start(request: LocalAgentRequest): Promise<LocalAgentRun>;
     get(id: string): Promise<LocalAgentRun>;
     list?(): Promise<{ runs: LocalAgentRun[] }>;
+    remove?(id: string): Promise<{ id: string; deleted: boolean }>;
     command(id: string, action: 'pause' | 'resume' | 'cancel'): Promise<LocalAgentRun>;
     chat(id: string, question: string, context?: string): Promise<{ text: string; run?: LocalAgentRun; startedRuns?: LocalAgentRun[] }>;
 };

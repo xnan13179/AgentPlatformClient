@@ -14,7 +14,7 @@ function createLocalAgent({ profilePath = process.env.TRACEGRID_SERVER_PROFILE |
         catch { throw Error('请在设置中填写控制中心地址和访问令牌。'); }
         return validateProfile(raw);
     }
-    async function request(route, body, timeout = 15000, candidate) {
+    async function request(route, body, timeout = 15000, candidate, method = body === undefined ? 'GET' : 'POST') {
         const profile = candidate || await loadProfile();
         const url = new URL(profile.url);
         const secure = url.protocol === 'https:' || url.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(url.hostname);
@@ -25,7 +25,7 @@ function createLocalAgent({ profilePath = process.env.TRACEGRID_SERVER_PROFILE |
         let response, data;
         try {
             response = await fetcher(url.origin + route, {
-                method: body === undefined ? 'GET' : 'POST',
+                method,
                 headers: { Authorization: 'Bearer ' + profile.token, 'Content-Type': 'application/json' },
                 ...(body === undefined ? {} : { body: JSON.stringify(body) }),
                 signal: AbortSignal.timeout(timeout), redirect: 'error'
@@ -72,6 +72,7 @@ function createLocalAgent({ profilePath = process.env.TRACEGRID_SERVER_PROFILE |
         start: body => request('/v1/runs', body),
         get: id => request(runPath(id)),
         list: () => request('/v1/runs'),
+        remove: id => request(runPath(id), undefined, 15000, undefined, 'DELETE'),
         command: (id, action) => {
             if (!['pause', 'resume', 'cancel'].includes(action)) throw Error('任务指令无效');
             return request(runPath(id) + '/commands', { action });

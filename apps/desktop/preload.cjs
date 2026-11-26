@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('tracegridAgent', {
     start: body => invokeAgent('agent:start', body),
     get: id => invokeAgent('agent:get', id),
     list: () => invokeAgent('agent:list'),
+    remove: id => invokeAgent('agent:remove', id),
     command: (id, action) => invokeAgent('agent:command', id, action),
     chat: (id, question, context) => invokeAgent('agent:chat', id, question, context)
 });

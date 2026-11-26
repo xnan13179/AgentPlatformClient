@@ -12,21 +12,28 @@ export default function useAgentRuns(sessions: Session[], setSessions: Dispatch<
     const [thinking, setThinking] = useState('');
     const chatBusy = useRef(false);
     const pending = useRef(new Set<string>());
+    const removed = useRef(new Set<string>());
     const refreshedFailures = useRef(new Set<string>());
-    const merge = (id: string, run: LocalAgentRun) => setSessions(all => all.map(
+    const merge = (id: string, run: LocalAgentRun) => setSessions(all => removed.current.has(run.id) ? all : all.map(
         session => session.id === id ? applyAgentRun(session, run) as Session : session));
 
     useEffect(() => {
         let stopped = false;
         try {
             const bridge = localAgent();
+            const cached = new Set(latest.current.flatMap(session => session.remote ? [session.remote.runId] : []));
             if (bridge.list) void bridge.list().then(({ runs }) => {
-                if (!stopped && Array.isArray(runs)) setSessions(all => reconcileCenterRuns(all, runs) as Session[]);
+                if (!stopped && Array.isArray(runs)) {
+                    const available = new Set(runs.map(run => run.id));
+                    for (const id of cached) if (!available.has(id)) removed.current.add(id);
+                    setSessions(all => reconcileCenterRuns(all, runs.filter(run => !removed.current.has(run.id)), cached) as Session[]);
+                    setError('');
+                }
             }).catch(() => { /* Existing local history remains usable when the center is offline or legacy. */ });
         } catch { /* Browser preview may have no desktop transport. */ }
         async function poll() {
             for (const session of latest.current) {
-                if (stopped || !session.remote || pending.current.has(session.id)) continue;
+                if (stopped || !session.remote || removed.current.has(session.remote.runId) || pending.current.has(session.id)) continue;
                 const settled = ['completed', 'partial', 'cancelled'].includes(session.remote.status);
                 // Finished scans are stored without their operation log. Fetch that one run back when the log is empty.
                 if (settled && session.operations.length) continue;
@@ -40,7 +47,7 @@ export default function useAgentRuns(sessions: Session[], setSessions: Dispatch<
                         merge(session.id, run); setError('');
                     }
                 } catch (err) {
-                    if (!stopped) setError((err as Error).message);
+                    if (!stopped && !removed.current.has(session.remote.runId)) setError((err as Error).message);
                 } finally { pending.current.delete(session.id); }
             }
         }
@@ -53,6 +60,15 @@ export default function useAgentRuns(sessions: Session[], setSessions: Dispatch<
         error,
         thinking,
         reportError: (message: string) => setError(message),
+        async remove(session: Session) {
+            if (!session.remote) return;
+            const bridge = localAgent();
+            if (!bridge.remove) throw Error('当前客户端不支持同步删除，请更新并重启客户端。');
+            const result = await bridge.remove(session.remote.runId);
+            if (!result?.deleted || result.id !== session.remote.runId) throw Error('服务端未确认删除，客户端记录已保留。');
+            removed.current.add(result.id);
+            setError('');
+        },
         async start(session: Session, request: LocalAgentRequest) {
             const run = await localAgent().start(request);
             setSessions(all => all.map(item => item.id === session.id ? applyAgentRun({ ...item,

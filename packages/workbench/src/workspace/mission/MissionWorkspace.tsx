@@ -84,6 +84,6 @@ export default function MissionWorkspace() {
         {detail === 'trace' && <InvestigationDetails value={fullInvestigation} initialCase={traceCase} onClose={() => setDetail(null)}/>}
         {settings && <Settings onClose={() => setSettings(false)} motion={motion} onMotion={setMotion}/>}
         {(chat === 'expanded' || chat === 'floating') && <Chat session={m.session} mode={chat} onMode={showChat} onSend={ask} busy={m.agentThinking} onHealth={() => { void m.startHealth(); }} onReport={() => { showChat('right'); setAnalysisExpanded(true); }}/>}
-        {deleting && <DeleteMissionDialog title={m.sessions.find(item => item.id === deleting)?.title} onClose={() => setDeleting(null)} onConfirm={() => { m.remove(deleting); setDeleting(null); resetView(); }}/>}
+        {deleting && <DeleteMissionDialog title={m.sessions.find(item => item.id === deleting)?.title} onClose={() => setDeleting(null)} onConfirm={async () => { await m.remove(deleting); setDeleting(null); resetView(); }}/>}
     </div>;
 }
