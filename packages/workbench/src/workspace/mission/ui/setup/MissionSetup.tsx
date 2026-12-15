@@ -46,6 +46,7 @@ export default function MissionSetup({ onStart }: { onStart: (scope: string, not
     const [externalTarget, setExternalTarget] = useState('');
     const [target, setTarget] = useState<'network' | 'ip'>('network');
     const [note, setNote] = useState(''), [error, setError] = useState('');
+    const [credentialAudit, setCredentialAudit] = useState(false);
     const [connection, setConnection] = useState('连接中…'), [connected, setConnected] = useState(false);
     const [checking, setChecking] = useState(false), [pending, setPending] = useState(false);
     const [status, setStatus] = useState<LocalAgentStatus>();
@@ -129,7 +130,9 @@ export default function MissionSetup({ onStart }: { onStart: (scope: string, not
             if (mode !== 'chat' && execMode === 'manual' && !selectedTools.length) throw Error('请在右侧至少勾选 1 项功能');
             const chosen = mode !== 'chat' && execMode === 'manual' ? selectedTools : undefined;
             const effectiveNote = note.trim() || (chosen ? `自选执行 ${chosen.length} 项检查` : '');
-            setError(await onStart(scope, effectiveNote, setupOptions(mode, agentIds, target, chosen) as Options));
+            const options = setupOptions(mode, agentIds, target, chosen) as Options;
+            if (mode === 'network' && credentialAudit) options.credentialAudit = true;
+            setError(await onStart(scope, effectiveNote, options));
         } catch (err) { setError((err as Error).message); }
         finally { setPending(false); }
     }
@@ -201,6 +204,18 @@ export default function MissionSetup({ onStart }: { onStart: (scope: string, not
                             <SlidersHorizontal size={14}/><strong>自选功能执行</strong>
                         </button>
                     </div>}
+
+                    {mode === 'network' && <label className="setup-check setup-auth-check" title="默认关闭。勾选后智能体可对已观测到的 FTP/Redis/HTTP Basic 服务尝试不超过 8 组内置默认口令，每组一次、限速执行，命中即停；密码不保存。">
+                        <input
+                            type="checkbox"
+                            aria-label="授权默认口令验证"
+                            checked={credentialAudit}
+                            disabled={pending}
+                            onChange={event => setCredentialAudit(event.target.checked)}
+                        />
+                        <strong>已获授权：允许默认口令验证</strong>
+                        <small>仅 FTP/Redis/HTTP Basic · ≤8 组内置弱口令 · 命中即停 · 不保存密码</small>
+                    </label>}
 
                     <label className="field-label">
                         {execMode === 'manual' && mode !== 'chat' ? '备注（可选）' : '检查需求'}

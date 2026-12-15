@@ -21,9 +21,12 @@ export type LocalAgentRequest = {
     useAgentNetwork?: boolean;
     useAgentAddress?: boolean;
     selectedTools?: string[];
+    credentialAudit?: boolean;
 };
-export type AgentToolTemplate = { id: string; app?: string; title: string; severity: string; category?: string; custom?: boolean };
-export type AgentToolInfo = { id: string; module?: string; name: string; available: boolean; externalAvailable?: boolean; implementation?: string; purpose?: string; reason?: string; templates?: AgentToolTemplate[]; protocols?: string[] };
+export type AgentToolTemplate = { id: string; app?: string; title: string; severity: string; category?: string; custom?: boolean; plugin?: string };
+export type AgentPluginInfo = { id: string; name: string; version: string; enabled: boolean; source: string; sha256: string; rules: number; riskProfile: string };
+export type AgentRiskModelInfo = { id: string; name: string; version: string; pluginId: string; overrides: number };
+export type AgentToolInfo = { id: string; module?: string; name: string; available: boolean; externalAvailable?: boolean; implementation?: string; purpose?: string; reason?: string; templates?: AgentToolTemplate[]; protocols?: string[]; plugins?: AgentPluginInfo[]; pluginErrors?: { source: string; error: string }[]; riskModels?: AgentRiskModelInfo[] };
 export type CollectionAgent = {
     id: string; name: string; siteId: string; networkId: string; online: boolean; lastSeen: string | null;
     allowedScopes: string[]; network?: LocalAgentStatus['network']; networkTools?: AgentToolInfo[]; hostTools?: AgentToolInfo[];

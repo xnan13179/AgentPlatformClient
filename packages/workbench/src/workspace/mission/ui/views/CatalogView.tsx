@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Fingerprint, Globe, KeyRound, Layers, RefreshCw, Search, Shield, Wrench } from 'lucide-react';
+import { ArrowLeft, Fingerprint, Globe, KeyRound, Layers, PlugZap, RefreshCw, Search, Shield, Wrench } from 'lucide-react';
 import { localAgent } from '../../../../platform/agent/local-agent';
-import type { AgentToolInfo, LocalAgentStatus } from '../../../../../../contracts/src/local-agent';
+import type { AgentPluginInfo, AgentRiskModelInfo, AgentToolInfo, LocalAgentStatus } from '../../../../../../contracts/src/local-agent';
 import { groupTools, TOOL_DESCRIPTIONS } from '../shared/toolCatalog';
 
-type CatalogTab = 'tools' | 'rules' | 'protocols' | 'subdomains' | 'fingerprints';
+type CatalogTab = 'tools' | 'plugins' | 'rules' | 'protocols' | 'subdomains' | 'fingerprints';
 
 const PROTOCOL_DETAILS: readonly { id: string; port: string; check: string }[] = [
     { id: 'Redis', port: '6379', check: 'INFO server 无凭据访问控制核查' },
@@ -75,6 +75,10 @@ export default function CatalogView({ onBack }: { onBack?: () => void }) {
     }, [networkTools, hostTools]);
 
     const exposureRules = useMemo(() => networkTools.find(t => t.id === 'app_exposure_audit')?.templates || [], [networkTools]);
+    const exposureTool = networkTools.find(t => t.id === 'app_exposure_audit');
+    const plugins = useMemo(() => (exposureTool?.plugins || []) as AgentPluginInfo[], [exposureTool]);
+    const pluginErrors = useMemo(() => exposureTool?.pluginErrors || [], [exposureTool]);
+    const riskModels = useMemo(() => (exposureTool?.riskModels || []) as AgentRiskModelInfo[], [exposureTool]);
     const needle = query.trim().toLowerCase();
 
     return <div className="catalog-shell">
@@ -96,6 +100,7 @@ export default function CatalogView({ onBack }: { onBack?: () => void }) {
                     <div className="view-toolbar">
                         <div className="seg-group" role="tablist" aria-label="知识库分类">
                             <button type="button" role="tab" aria-selected={tab === 'tools'} onClick={() => setTab('tools')}><Wrench size={12}/>原子能力 ({networkTools.length + hostTools.length})</button>
+                            <button type="button" role="tab" aria-selected={tab === 'plugins'} onClick={() => setTab('plugins')}><PlugZap size={12}/>插件 ({plugins.length})</button>
                             <button type="button" role="tab" aria-selected={tab === 'rules'} onClick={() => setTab('rules')}><Shield size={12}/>暴露规则 ({exposureRules.length || '34+'})</button>
                             <button type="button" role="tab" aria-selected={tab === 'protocols'} onClick={() => setTab('protocols')}><KeyRound size={12}/>认证协议 (16)</button>
                             <button type="button" role="tab" aria-selected={tab === 'subdomains'} onClick={() => setTab('subdomains')}><Globe size={12}/>情报源 (22)</button>
@@ -126,6 +131,38 @@ export default function CatalogView({ onBack }: { onBack?: () => void }) {
                                 </div>
                             </div>;
                         })}
+                    </div>}
+
+                    {tab === 'plugins' && <div className="catalog-plugins">
+                        <div className="rule-banner">插件目录：<code>AgentPlatformAgent/config/plugins/</code>（YAML 声明式只读规则与风险模型，采集端每次任务重新加载）</div>
+                        {pluginErrors.length > 0 && <div className="view-empty compact">
+                            <Shield size={18}/><p>存在 {pluginErrors.length} 个校验失败的插件包（已整包跳过）：
+                            {pluginErrors.map(item => `${item.source}：${item.error}`).join('；')}</p>
+                        </div>}
+                        {!plugins.length && !pluginErrors.length ? <div className="view-empty compact">
+                            <PlugZap size={22}/><p>未安装插件。把 plugin.yaml 放入 config/plugins/ 后点「刷新」即可生效。</p>
+                        </div> : <div className="catalog-grid">
+                            {plugins.filter(p => !needle || `${p.id} ${p.name} ${p.source}`.toLowerCase().includes(needle)).map(p => (
+                                <article key={p.id} className={'catalog-item' + (p.enabled ? '' : ' disabled')} title={p.sha256}>
+                                    <div className="catalog-item-head">
+                                        <strong>{p.name}</strong>
+                                        <span className={'status-pill-xs ' + (p.enabled ? 'ok' : 'off')}>{p.enabled ? '已启用' : '已停用'}</span>
+                                    </div>
+                                    <p>{p.enabled ? `${p.rules} 条规则` : '已停用，规则不参与检测'}{p.riskProfile ? ' · 含风险模型' : ''}</p>
+                                    <small className="meta-chip">{p.id} · v{p.version} · {p.source}</small>
+                                </article>
+                            ))}
+                            {riskModels.map(r => (
+                                <article key={r.id} className="catalog-item" title={r.pluginId}>
+                                    <div className="catalog-item-head">
+                                        <strong>风险模型 · {r.name}</strong>
+                                        <span className="status-pill-xs ok">生效中</span>
+                                    </div>
+                                    <p>{r.overrides} 条严重度覆盖规则，来自插件 {r.pluginId}；原始证据不受影响。</p>
+                                    <small className="meta-chip">{r.id} · v{r.version}</small>
+                                </article>
+                            ))}
+                        </div>}
                     </div>}
 
                     {tab === 'rules' && <div className="catalog-rules">
