@@ -8,6 +8,7 @@
 .page-strip > button {width:30px;height:30px;padding:0;border-radius:50%;display:grid;place-items:center;background:#f4f7fc;border-color:#e1e8f3;color:#3559c4}
 .page-strip > button.page-strip-switch {width:auto;padding:0 10px;border-radius:999px;font-size:12px;font-weight:650;white-space:nowrap}
 .page-strip > button.page-strip-switch[aria-pressed=true] {background:#e7edff;color:#2451c2;border-color:#c9d7f5}
+.page-strip > button.page-strip-back {position:sticky;left:0;z-index:1;display:flex;gap:5px;background:#edf2ff;color:#3158c7;border-color:#cddaf8;box-shadow:5px 0 8px #ffffffeb}
 .page-strip > button:disabled {opacity:.35}
 .page-strip label {display:flex;align-items:center;gap:4px;width:92px;height:30px;padding:0 8px;border-radius:999px;background:#f4f7fc;color:#7b8da6;flex:none}
 .page-strip input {width:100%;min-width:0;border:0;padding:0;background:none;box-shadow:none;font-size:12px}

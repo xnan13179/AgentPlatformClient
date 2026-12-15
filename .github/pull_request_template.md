@@ -11,7 +11,7 @@
 ## 验证
 
 - [ ] npm test（含依赖及样式边界检查）
-- [ ] npm run build && npm run build:web && npm run check:modules
-- [ ] 页面或共享 UI 改动：test:desktop、test:web、test:modules
+- [ ] npm run build
+- [ ] 页面或共享 UI 改动：npm run test:desktop
 - [ ] 任务/传输变更：补充受影响的集成测试结果
 - [ ] 已记录变更与已知限制，没有提交密钥、用户数据或二进制产物

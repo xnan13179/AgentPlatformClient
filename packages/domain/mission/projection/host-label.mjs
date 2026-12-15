@@ -68,12 +68,18 @@ export function displayHost(node) {
     const computer = computerLabel(names);
     const evidence = evidenceText(node);
     const title = computer || (node.name && node.name !== node.ip ? node.name : node.ip);
+    if (node.observationState === 'candidate' && node.discoveryMethods?.includes('passive_subdomain_discovery'))
+        return { title: names[0] || (node.name && node.name !== node.ip ? node.name : node.ip), grade: 'address',
+            note: '公开证书域名线索 · 尚未确认在线', names };
     if (node.observationState === 'candidate')
         return { title, grade: 'address', note: '地址记录 · 本次未收到响应', names };
     if (printer)
         return { title: printer, grade: 'device', note: '打印机 · ' + printer, names: [printer, ...names.filter(name => name !== printer)] };
     if (node.type === '打印机' && node.identity?.model)
         return { title, grade: 'device', note: '打印机 · ' + node.identity.model, names };
+    if (node.identity?.category)
+        return { title, grade: node.identity.confidence === 'identified' ? 'identified' : node.identity.basis?.length ? 'declared' : 'address',
+            note: node.identity.summary || node.identity.category, names };
     const role = deviceNote(evidence);
     if (role)
         return { title, grade: 'device', note: role, names };

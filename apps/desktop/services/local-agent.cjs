@@ -73,6 +73,11 @@ function createLocalAgent({ profilePath = process.env.TRACEGRID_SERVER_PROFILE |
         get: id => request(runPath(id)),
         list: () => request('/v1/runs'),
         remove: id => request(runPath(id), undefined, 15000, undefined, 'DELETE'),
+        input: (id, interactionId, answer) => {
+            if (typeof interactionId !== 'string' || !interactionId || interactionId.length > 100) throw Error('确认事项无效');
+            if (typeof answer !== 'string' || !answer.trim() || answer.length > 4000) throw Error('请输入 1–4000 字的回答');
+            return request(runPath(id) + '/input', { interactionId, answer: answer.trim() }, 400000);
+        },
         command: (id, action) => {
             if (!['pause', 'resume', 'cancel'].includes(action)) throw Error('任务指令无效');
             return request(runPath(id) + '/commands', { action });

@@ -1,5 +1,7 @@
 export type AssetIdentity = {
     deviceType: string;
+    category?: string;
+    basis?: string[];
     model: string;
     os: string;
     products: string[];
@@ -20,6 +22,7 @@ export type MissionNode = {
     risk: boolean;
     honey: boolean;
     services: string[];
+    openPorts?: number[];
     source: string;
     discoveredBy?: string;
     groupKey?: string;

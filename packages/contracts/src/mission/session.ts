@@ -2,7 +2,7 @@ import type { MissionNode } from './graph';
 import type { Assessment } from './assessment';
 import type { HoneyDeployment } from './honey';
 import type { Investigation } from './investigation';
-import type { DiscoveryReport } from '../local-agent';
+import type { AgentInteraction, AgentState, DiscoveryReport } from '../local-agent';
 export type Operation = {
     completedAt?: string;
     assessment?: Assessment;
@@ -39,6 +39,8 @@ export type Operation = {
 };
 export type Session = {
     remote?: {
+        interaction?: AgentInteraction;
+        agentState?: AgentState;
         discoveryReport?: DiscoveryReport;
         runId: string;
         revision: number;
@@ -47,12 +49,20 @@ export type Session = {
         total: number;
         analyze: boolean;
         error?: string;
+        waitingReason?: string;
         retryable?: boolean;
         phase?: 'planning' | 'queued' | 'collecting' | 'analysis' | 'finished';
         agentId?: string;
         siteId?: string;
         siteName?: string;
         dispatchState?: string;
+        mode?: 'local' | 'tcp' | 'chat' | 'network';
+        external?: boolean;
+        hostname?: string;
+        scheme?: 'http' | 'https';
+        urlPort?: number;
+        selectedTools?: string[];
+        executedTools?: { tool: string; status: string }[];
         progress?: { tool: string; label: string; completed: number; total: number; scope: string };
     };
     id: string;

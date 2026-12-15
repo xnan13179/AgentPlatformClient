@@ -45,7 +45,7 @@ test('agent IPC rejects foreign frames and exposes only bounded methods', async 
     assert.throws(() => handlers['agent:start']({ sender: win.webContents, senderFrame: { url: frame.url } }, {}), /未授权/);
     await handlers['agent:command']({ sender: win.webContents, senderFrame: frame }, 'fixture-1', 'pause');
     assert.deepEqual(calls, [{ name: 'command', args: ['fixture-1', 'pause'] }]);
-    assert.deepEqual(Object.keys(handlers).sort(), ['agent:status', 'agent:start', 'agent:get', 'agent:list', 'agent:remove', 'agent:command', 'agent:chat',
+    assert.deepEqual(Object.keys(handlers).sort(), ['agent:status', 'agent:start', 'agent:get', 'agent:list', 'agent:remove', 'agent:input', 'agent:command', 'agent:chat',
         'agent:connection', 'agent:configure-connection', 'agent:test-connection', 'agent:model-settings', 'agent:configure-model', 'agent:test-model'].sort());
 });
 

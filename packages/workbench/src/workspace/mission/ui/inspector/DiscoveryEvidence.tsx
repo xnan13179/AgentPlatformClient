@@ -15,6 +15,7 @@ const methods: Record<string, string> = {
     local_discovery: '同网段广播/多播', dns_cache: 'DNS 缓存线索', dns_ptr: 'DNS 反向名称', nmap_host_probes: 'Nmap 多报文发现',
     device_identity: '设备属性查询',
     response_verify: '多协议补充复核',
+    passive_subdomain_discovery: '多源被动子域名',
 };
 const reviewStates = { responded: '已收到实际协议响应', no_response: '已复核，本次未收到响应', limited: '复核受限，未能完整检查', not_checked: '缺少补充复核记录' };
 
@@ -39,7 +40,8 @@ export default function DiscoveryEvidence({ node }: { node: MissionNode }) {
             {node.observationState && <><dt><Fact icon={Wifi}>响应状态</Fact></dt><dd className={responded ? 'response-live' : undefined}>{responded ? '已收到实际回复' : addressRecordSource(node) + '，尚未证实在线'}</dd></>}
             {(node.verification || node.observationState === 'candidate') && <><dt><Fact icon={ClipboardCheck}>补充复核</Fact></dt><dd title={node.verification?.summary}>{node.verification ? reviewStates[node.verification.state] : '尚无补充复核记录'}{node.verification?.summary && <p>{node.verification.summary}</p>}</dd></>}
             {!!shown.names.length && <><dt><Fact icon={Tag}>可用名称</Fact></dt><dd>{shown.names.join('、')}</dd></>}
-            {node.identity && <><dt><Fact icon={Monitor}>设备画像</Fact></dt><dd>{node.identity.summary}</dd></>}
+            {node.identity && <><dt><Fact icon={Monitor}>设备类型</Fact></dt><dd title={node.identity.basis?.join('；')}>{node.identity.category || node.identity.deviceType}</dd></>}
+            {!!node.identity?.basis?.length && <><dt><Fact icon={ClipboardCheck}>分类依据</Fact></dt><dd>{node.identity.basis.join('；')}</dd></>}
             {!!node.identity?.products?.length && <><dt><Fact icon={Server}>产品声明</Fact></dt><dd>{node.identity.products.join('、')}</dd></>}
             {!!node.identity?.os && <><dt><Fact icon={Laptop}>系统声明</Fact></dt><dd>{node.identity.os}</dd></>}
             {!!node.identity?.model && <><dt><Fact icon={Cpu}>设备型号</Fact></dt><dd>{node.identity.model}</dd></>}

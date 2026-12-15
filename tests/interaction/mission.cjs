@@ -267,6 +267,7 @@ async function verify(win) {
   assert.ok(await run(`document.querySelectorAll('[data-node]').length<=64`));
   await label('分组总览');
   await run(`document.querySelector('[aria-label^="展开分组"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);await sleep(100);
+  await run(`document.querySelector('[aria-label="展开分组 其他主机"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);await sleep(100);
   assert.equal(await run(`document.querySelectorAll('[data-node]').length`),8);
   await nodeCoordinates();
   const firstPage=await run(`document.querySelector('[data-node]').getAttribute('data-node')`);

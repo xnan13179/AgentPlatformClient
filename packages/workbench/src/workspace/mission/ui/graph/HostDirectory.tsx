@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 
 export default function PageStrip({ page, pages, total, query, onQuery, onPage, groups = [], current = '', onGroup, onAll }: {
     page: number;
@@ -14,7 +14,7 @@ export default function PageStrip({ page, pages, total, query, onQuery, onPage, 
 }) {
     const choices = groups.length > 1 && groups.length <= 4 ? groups : [];
     return <section className="page-strip" aria-label="主机翻页">
-        {onAll && <button type="button" className="page-strip-switch" onClick={onAll}>全部分组</button>}
+        {onAll && <button type="button" className="page-strip-switch page-strip-back" aria-label="返回上一级分组" title="返回上一级" onClick={onAll}><ArrowLeft size={16}/><span>返回上一级</span></button>}
         {choices.map(item => <button key={item.id} type="button" className="page-strip-switch" aria-pressed={item.id === current} onClick={() => onGroup?.(item.id)}>{item.label}</button>)}
         {pages > 1 && <button type="button" aria-label="上一页资产" disabled={page === 0} onClick={() => onPage(page - 1)}><ChevronLeft size={16}/></button>}
         {pages > 1 && <strong>第 {page + 1} / {pages} 页</strong>}

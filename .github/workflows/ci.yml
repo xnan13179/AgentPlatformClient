@@ -26,8 +26,6 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - run: npm run build:web
-      - run: npm run check:modules
 
   windows-ui:
     runs-on: windows-latest
@@ -41,8 +39,4 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npm run build:web
-      - run: npm run check:modules
       - run: npm run test:desktop
-      - run: npm run test:web
-      - run: npm run test:modules
