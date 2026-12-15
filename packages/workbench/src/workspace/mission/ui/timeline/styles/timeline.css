@@ -22,3 +22,5 @@
 .evidence-observations ul { list-style: none; padding: 0; margin: 0; }.evidence-observations li { padding: 7px 8px; margin: 4px 0; background: #f5f8fd; border-radius: 6px; font-size: 11px; line-height: 1.75; overflow-wrap: anywhere; }
 .evidence-limitations { border-top: 1px solid #edf1f8; margin-top: 10px; }.evidence-limitations p { margin: 4px 0; font-size: 11px; color: #73849d; line-height: 1.75; }
 .operation-evidence footer { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }.operation-evidence footer button { padding: 5px 6px; font-size: 10px; gap: 4px; background: #f8faff; border-color: #e1e8f6; }
+.timeline-page-controls { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: flex-end; gap: 7px; padding: 5px 0 8px 43px; margin-bottom: 5px; background: #fbfcfff5; }
+.timeline-page-controls span { color: #6a7e9f; font: 10px var(--mono); }.timeline-page-controls button { padding: 4px; border: 1px solid #dce5f5; border-radius: 6px; background: #f3f6fd; color: #5576bd; }.timeline-page-controls button:disabled { opacity: .35; }

@@ -22,8 +22,11 @@ export function applyChatTasks(sessions, sessionId, turn) {
     return next;
 }
 
-export function reconcileCenterRuns(sessions, runs) {
-    let next = [...sessions];
+export function reconcileCenterRuns(sessions, runs, knownRunIds) {
+    const available = new Set(runs.map(run => run.id));
+    // Only prune cached tasks after a successful full listing; keep drafts and newly submitted work.
+    let next = sessions.filter(session => !session.remote || available.has(session.remote.runId)
+        || knownRunIds && !knownRunIds.has(session.remote.runId));
     for (const run of runs) {
         const existing = next.find(session => session.remote?.runId === run.id);
         if (existing) {
@@ -36,5 +39,5 @@ export function reconcileCenterRuns(sessions, runs) {
             next = [applyAgentRun(session, run), ...next];
         }
     }
-    return next;
+    return next.length ? next : [freshMission('draft')];
 }

@@ -1,5 +1,19 @@
 /* Compact canvas tools. Expanded controls float over the graph instead of resizing it. */
-.graph-explorer {position:absolute;left:176px;top:18px;z-index:9}
+.mission-graph {container-type:inline-size}
+.page-strip {position:absolute;z-index:9;top:16px;left:214px;right:142px;display:flex;align-items:center;gap:8px;height:46px;padding:4px 6px 4px 8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;border:1px solid #d7e2f2;border-radius:999px;background:#ffffffeb;box-shadow:0 8px 22px #243e6214;color:#314864}
+.page-strip > * {flex-shrink:0}
+@container(max-width:1000px){.page-strip{top:64px;left:16px;right:16px}}
+.page-strip strong {font-size:13px;font-weight:650;white-space:nowrap}
+.page-strip > span {font-size:12px;color:#6d809c;white-space:nowrap}
+.page-strip > button {width:30px;height:30px;padding:0;border-radius:50%;display:grid;place-items:center;background:#f4f7fc;border-color:#e1e8f3;color:#3559c4}
+.page-strip > button.page-strip-switch {width:auto;padding:0 10px;border-radius:999px;font-size:12px;font-weight:650;white-space:nowrap}
+.page-strip > button.page-strip-switch[aria-pressed=true] {background:#e7edff;color:#2451c2;border-color:#c9d7f5}
+.page-strip > button.page-strip-back {position:sticky;left:0;z-index:1;display:flex;gap:5px;background:#edf2ff;color:#3158c7;border-color:#cddaf8;box-shadow:5px 0 8px #ffffffeb}
+.page-strip > button:disabled {opacity:.35}
+.page-strip label {display:flex;align-items:center;gap:4px;width:92px;height:30px;padding:0 8px;border-radius:999px;background:#f4f7fc;color:#7b8da6;flex:none}
+.page-strip input {width:100%;min-width:0;border:0;padding:0;background:none;box-shadow:none;font-size:12px}
+.identity-grade {display:inline-block;margin-bottom:4px;padding:1px 6px;border-radius:99px;background:#eef2f8;font-size:11px}
+.graph-explorer {position:absolute;left:214px;top:18px;z-index:9}
 .graph-explorer button {font-size:11px}
 .graph-explorer .graph-tools-trigger {height:34px;gap:6px;padding:6px 9px;background:#ffffffed;border-color:#dce3ef;border-radius:9px;color:#637897}
 .graph-tools-popover {position:absolute;top:44px;left:0;width:258px;max-width:calc(100vw - 64px);padding:12px;background:#fff;border:1px solid #dce4f1;border-radius:13px;box-shadow:0 12px 36px #243e6320;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
@@ -52,10 +66,10 @@
 .mission-graph .local-event-branch {stroke:var(--attack-color,#c63c54);opacity:.6}
 @container(max-width:850px){
  .graph-investigation-picker{left:18px;top:61px;max-width:calc(100% - 36px)}
- .graph-explorer{left:163px}
+ .graph-explorer{left:199px}
  .mission-graph .attack-alert{top:104px}
 }
-@media(max-width:760px){.graph-explorer{left:141px}.graph-tools-trigger span{display:none}.graph-explorer .graph-tools-trigger{padding:6px}.graph-tools-popover{left:-110px}}
+@media(max-width:760px){.graph-explorer{left:173px}.graph-tools-trigger span{display:none}.graph-explorer .graph-tools-trigger{padding:6px}.graph-tools-popover{left:-110px}}
 
 .attack-step-badge rect {fill:#fff5f8;stroke:#dd7894;stroke-width:1}.attack-step-badge text {text-anchor:middle;font:650 12px var(--sans);fill:#b42e53}.local-event-branch {fill:none;stroke:#d87891;stroke-width:1.5;stroke-linecap:round}.local-event-panel {pointer-events:none}.local-event-panel rect {fill:#fffafc;stroke:#edc8d4;stroke-width:1}.local-event-panel text {font:550 10px var(--sans);fill:#946174}.attack-step-badge .local-event-title {text-anchor:start;font-size:12px;fill:#81394e}.local-event-row rect {stroke:#f0d4de;fill:#fff}.attack-route.event-current .attack-step-badge rect {fill:#fff1de;stroke:#df993f}.attack-route:hover .attack-step-badge rect {stroke:#ca3e65;fill:#ffedf3}
 

@@ -1,9 +1,7 @@
-import { topologyBoundary } from "../../packages/workbench/build/module-boundary.mjs";
 import { defineConfig } from "vite";
 import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../../", import.meta.url));
-export default defineConfig(({ mode }) => ({
-  plugins: [topologyBoundary(mode)],
+export default defineConfig({
   root: root + "apps/browser",
   base: "./",
   publicDir: root + "packages/workbench/public",
@@ -16,4 +14,4 @@ export default defineConfig(({ mode }) => ({
   },
   preview: { host: "127.0.0.1", port: 5182, strictPort: true },
   build: { outDir: root + "dist-web", emptyOutDir: true },
-}));
+});

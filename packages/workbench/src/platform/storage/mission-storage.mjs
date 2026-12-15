@@ -1,6 +1,31 @@
 export const MISSION_STORAGE_KEY = 'honeyagent.mission.v1';
 export const SYNTHETIC_ARCHIVE_KEY = 'tracegrid.mission.synthetic-archive.v1';
 
+// Session updates are immutable. Reuse the large operation/message payloads when
+// only task progress changes, while retaining the complete recovery record.
+const serializedCollections = new WeakMap();
+const serializedSessions = new WeakMap();
+const savedPayloads = new WeakMap();
+
+function serializeSession(session) {
+    if (serializedSessions.has(session)) return serializedSessions.get(session);
+    const fields = [];
+    for (const [key, value] of Object.entries(session)) {
+        let encoded;
+        if ((key === 'operations' || key === 'messages') && Array.isArray(value)) {
+            encoded = serializedCollections.get(value);
+            if (encoded === undefined) {
+                encoded = JSON.stringify(value);
+                serializedCollections.set(value, encoded);
+            }
+        } else encoded = JSON.stringify(value);
+        if (encoded !== undefined) fields.push(JSON.stringify(key) + ':' + encoded);
+    }
+    const encoded = '{' + fields.join(',') + '}';
+    serializedSessions.set(session, encoded);
+    return encoded;
+}
+
 export function isSyntheticMission(session) {
     return !session.remote && session.operations.some(operation =>
         /合成|模拟|synthetic|mock/i.test(operation.source || '') ||
@@ -45,7 +70,10 @@ export function saveMissions(storage, sessions, recoveryError = '') {
     if (recoveryError)
         return recoveryError;
     try {
-        storage.setItem(MISSION_STORAGE_KEY, JSON.stringify(sessions));
+        const payload = '[' + sessions.map(serializeSession).join(',') + ']';
+        if (savedPayloads.get(storage) === payload) return '';
+        storage.setItem(MISSION_STORAGE_KEY, payload);
+        savedPayloads.set(storage, payload);
         return '';
     }
     catch {

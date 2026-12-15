@@ -14,17 +14,21 @@ export type Link = {
 };
 export const GROUP_THRESHOLD: number;
 export const PAGE_SIZE: number;
+export function bucketKey(node: GroupNode): string;
 export function graphView(nodes: GroupNode[], links: Link[], options?: {
     query?: string;
     group?: string;
     page?: number;
     focusIds?: string[];
     pageSize?: number;
+    overview?: boolean;
 }): {
     nodes: GroupNode[];
     links: Link[];
     pages: number;
     total: number;
+    shown?: number;
+    directories?: { id: string; label: string; size: number }[];
     grouped: boolean;
     group?: string;
 };

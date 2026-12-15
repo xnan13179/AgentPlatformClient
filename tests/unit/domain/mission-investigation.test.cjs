@@ -16,9 +16,9 @@ test('large graph projection is bounded, paged, searchable and preserves source 
  const {graphView,PAGE_SIZE}=await import('../../../packages/workbench/src/workspace/mission/model/graph/view.mjs');
  const nodes=Array.from({length:5000},(_,i)=>({id:'n'+i,name:'资产'+i,ip:'10.'+Math.floor(i/250)+'.0.'+(i%250),type:'终端',services:[],x:0,y:0}));
  const links=nodes.slice(1).map(n=>({id:'l'+n.id,source:'n0',target:n.id,createdBy:'op-'+n.id}));const before=JSON.stringify({nodes,links});
- const overview=graphView(nodes,links,{focusIds:['n0','n2499']});assert.ok(overview.grouped);assert.ok(overview.nodes.length<=64);assert.ok(overview.nodes.some(n=>n.id==='n2499'));
- const bucket=overview.nodes.find(n=>n.group);const first=graphView(nodes,links,{group:bucket.group});const second=graphView(nodes,links,{group:bucket.group,page:1});assert.equal(first.nodes.length,PAGE_SIZE);assert.ok(first.pages>1);assert.ok(!first.nodes.some(n=>second.nodes.some(m=>m.id===n.id)));
- const narrow=graphView(nodes,links,{group:bucket.group,pageSize:8});assert.equal(narrow.nodes.length,8);assert.ok(narrow.pages>first.pages);
+ const overview=graphView(nodes,links,{focusIds:['n0','n2499']});assert.ok(overview.grouped);assert.ok(overview.nodes.length<=64);assert.ok(overview.nodes.every(n=>n.group));
+ const bucket=overview.nodes.find(n=>n.group);const systems=graphView(nodes,links,{group:bucket.group});const leaf=systems.nodes.find(n=>n.group);const first=graphView(nodes,links,{group:leaf.group});const second=graphView(nodes,links,{group:leaf.group,page:1});assert.equal(first.nodes.length,PAGE_SIZE);assert.ok(first.pages>1);assert.ok(!first.nodes.some(n=>second.nodes.some(m=>m.id===n.id)));
+ const narrow=graphView(nodes,links,{group:leaf.group,pageSize:8});assert.equal(narrow.nodes.length,8);assert.ok(narrow.pages>first.pages);
  const match=graphView(nodes,links,{query:'资产4321'});assert.equal(match.nodes.length,1);assert.equal(match.nodes[0].id,'n4321');
  const crowded=graphView(nodes,links,{focusIds:nodes.map(n=>n.id)});assert.ok(crowded.nodes.length<=64);
  assert.equal(JSON.stringify({nodes,links}),before);

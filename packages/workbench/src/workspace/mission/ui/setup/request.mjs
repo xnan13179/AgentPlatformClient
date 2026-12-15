@@ -3,8 +3,10 @@ export function primaryInterface(network) {
 }
 
 // The center owns port/protocol defaults and tool planning. The form sends intent only.
-export function setupOptions(mode, agentIds, target) {
-    return { mode, agentIds, approved: mode === 'network', analyze: true,
+export function setupOptions(mode, agentIds, target, selectedTools) {
+    return { mode: mode === 'external' ? 'network' : mode, agentIds, approved: mode === 'network' || mode === 'external', analyze: true,
         useAgentNetwork: mode === 'network' && target === 'network',
-        useAgentAddress: mode === 'network' && target === 'ip', extended: mode === 'local' };
+        useAgentAddress: mode === 'network' && target === 'ip', extended: mode === 'local',
+        ...(mode === 'external' ? { external: true } : {}),
+        ...(Array.isArray(selectedTools) && selectedTools.length ? { selectedTools } : {}) };
 }

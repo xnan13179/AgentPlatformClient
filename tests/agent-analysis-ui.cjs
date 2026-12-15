@@ -66,7 +66,7 @@ const server = http.createServer(async (req, res) => {
                 if (body.agentIds?.length === 2) result = { ...snapshot, relatedRuns: [{ ...snapshot, id: 'fixture-site-b', siteName: '实验室', agentId: 'b', siteId: 'lab', parentRunId: snapshot.id, status: 'running', phase: 'queued', operations: [], summary: '' }] };
             }
         }
-        else if (req.url === '/v1/runs') result = { runs: [] };
+        else if (req.url === '/v1/runs') result = { runs: snapshot ? [snapshot] : [] };
         else if (req.url === '/v1/runs/fixture-site-b') result = { ...snapshot, id: 'fixture-site-b', siteName: '实验室', agentId: 'b', status: 'running', phase: 'queued', operations: [], summary: '' };
         else if (req.url === '/v1/runs/fixture-run/chat') {
             if (body.question === '测试模型失败') { res.writeHead(502,{'Content-Type':'application/json'}); res.end(JSON.stringify({error:'模型响应超时；已有采集结果保留。'})); return; }
@@ -316,6 +316,8 @@ async function verify(win) {
     assert.match(await run(`document.querySelector('.session-item.active small').textContent`), /部分完成/);
     assert.equal(await run(`!!document.querySelector('[aria-label="重试失败步骤"]')`), false);
     // A failure saved by an older client must reconcile with an externally recovered Agent run.
+    // Let the debounced save finish before replacing the saved record with the legacy fixture.
+    await until(`JSON.parse(localStorage.getItem('honeyagent.mission.v1')).find(session=>session.remote?.runId==='fixture-run')?.remote.status==='partial'`);
     await run(`(() => { const sessions=JSON.parse(localStorage.getItem('honeyagent.mission.v1')); const primary=sessions.find(session=>session.remote?.runId==='fixture-run'); primary.remote.status='failed'; primary.remote.revision=2; localStorage.setItem('honeyagent.mission.v1', JSON.stringify([primary,...sessions.filter(session=>session!==primary)])); })()`);
     const getsBeforeReload = requests.filter(item => item.url === '/v1/runs/fixture-run').length;
     await win.reload();

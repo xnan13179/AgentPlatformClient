@@ -1,6 +1,8 @@
 import type { Operation } from './mission/session';
 
 export type LocalAgentRequest = {
+    urlPort?: number;
+    scheme?: 'http' | 'https';
     requestId: string;
     scope: string;
     mode: 'local' | 'tcp' | 'chat' | 'network';
@@ -11,14 +13,20 @@ export type LocalAgentRequest = {
     approved: boolean;
     analyze: boolean;
     extended?: boolean;
+    depth?: 'light' | 'deep';
+    external?: boolean;
+    hostname?: string;
     note: string;
     agentIds?: string[];
     useAgentNetwork?: boolean;
     useAgentAddress?: boolean;
+    selectedTools?: string[];
 };
+export type AgentToolTemplate = { id: string; app?: string; title: string; severity: string; category?: string; custom?: boolean };
+export type AgentToolInfo = { id: string; module?: string; name: string; available: boolean; externalAvailable?: boolean; implementation?: string; purpose?: string; reason?: string; templates?: AgentToolTemplate[]; protocols?: string[] };
 export type CollectionAgent = {
     id: string; name: string; siteId: string; networkId: string; online: boolean; lastSeen: string | null;
-    allowedScopes: string[]; network?: LocalAgentStatus['network']; networkTools?: LocalAgentStatus['networkTools'];
+    allowedScopes: string[]; network?: LocalAgentStatus['network']; networkTools?: AgentToolInfo[]; hostTools?: AgentToolInfo[];
     scopeSource?: 'agent-interfaces';
 };
 export type LocalAgentStatus = {
@@ -30,10 +38,13 @@ export type LocalAgentStatus = {
     execution?: { os: string; elevated: boolean; privilege: string; policy: string };
     capabilities: string[];
     agents?: CollectionAgent[];
-    networkTools?: { id: string; module: string; name: string; available: boolean; reason?: string }[];
+    networkTools?: AgentToolInfo[];
+    hostTools?: AgentToolInfo[];
     network?: { available: boolean; reason?: string; maxAddresses?: number; batchSize?: number; interfaces: { name: string; ip: string; cidr: string; prefix: number; defaultRoute: boolean; addresses: number; scanAllowed: boolean }[] };
 };
 export type LocalAgentRun = {
+    interaction?: AgentInteraction;
+    agentState?: AgentState;
     discoveryReport?: DiscoveryReport;
     id: string;
     revision: number;
@@ -45,6 +56,7 @@ export type LocalAgentRun = {
     total: number;
     summary: string;
     error: string;
+    waitingReason?: string;
     retryable?: boolean;
     parentRunId?: string;
     agentId?: string;
@@ -57,6 +69,8 @@ export type LocalAgentRun = {
     relatedRuns?: LocalAgentRun[];
     phase?: 'planning' | 'queued' | 'collecting' | 'analysis' | 'finished';
     progress?: { tool: string; label: string; completed: number; total: number; scope: string };
+    plan?: { summary?: string; source?: string; steps?: { id: string; tool: string; reason?: string }[] };
+    stepResults?: Record<string, { status?: string; reason?: string }>;
 };
 export type LocalAgentPort = {
     connection?(): Promise<{ url: string; configured: boolean }>;
@@ -69,9 +83,16 @@ export type LocalAgentPort = {
     start(request: LocalAgentRequest): Promise<LocalAgentRun>;
     get(id: string): Promise<LocalAgentRun>;
     list?(): Promise<{ runs: LocalAgentRun[] }>;
+    remove?(id: string): Promise<{ id: string; deleted: boolean }>;
+    input?(id: string, interactionId: string, answer: string): Promise<LocalAgentRun>;
     command(id: string, action: 'pause' | 'resume' | 'cancel'): Promise<LocalAgentRun>;
     chat(id: string, question: string, context?: string): Promise<{ text: string; run?: LocalAgentRun; startedRuns?: LocalAgentRun[] }>;
 };
+export type AgentInteraction = { id: string; question: string; options: string[]; answer?: string; response?: string };
+export type AgentState = { phase: string; lastAction?: string; currentGoal?: string; taskPlan?: string[];
+    autonomousMode?: boolean; executionMode?: 'autonomous' | 'manual'; actionCount?: number; actionLimit?: number; lastTool?: string;
+    retryAttempt?: number; retryLimit?: number;
+    lastError?: { code?: string; httpStatus?: number; message: string; at?: string } };
 export type ModelSettings = { baseUrl: string; model: string; reasoning: string; configured: boolean; keySource: string; wireApi: string; executionPolicy: string };
 export type ModelDraft = { baseUrl: string; model: string; reasoning: string; apiKey?: string; clearApiKey?: boolean };
 export type DiscoveryReport = { responded: number; candidates: number; scope: string; note: string;

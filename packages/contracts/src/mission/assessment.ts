@@ -9,6 +9,13 @@ export type Finding = {
     evidence: string;
     status: string;
     verified: boolean;
+    confidence?: 'confirmed' | 'candidate';
+    evidenceSummary?: string;
+    remediation?: {
+        steps: string[];
+        verification: string[];
+        references?: { title: string; url: string }[];
+    };
     kind?: 'exposure' | 'configuration' | 'vulnerability';
     issueKey?: string;
     impact?: string;

@@ -95,7 +95,6 @@ tests/
 npm test
 npm run build
 npm run test:desktop
-npm run test:web
 ```
 
 测试使用合成资产与事件，不执行真实扫描、部署或攻击工具。

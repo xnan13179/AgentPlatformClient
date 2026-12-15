@@ -1,4 +1,4 @@
-import { Activity, CircleAlert, CircleCheck, CircleHelp, FileSearch } from 'lucide-react';
+import { Activity, ChevronDown, CircleAlert, CircleCheck, CircleHelp, FileSearch } from 'lucide-react';
 import type { Assessment } from '../../../../../../contracts/src/mission/assessment';
 
 export default function HealthCheckList({ checks }: { checks: NonNullable<Assessment['checks']> }) {
@@ -11,7 +11,7 @@ export default function HealthCheckList({ checks }: { checks: NonNullable<Assess
             return <section className={'health-check ' + check.status} key={check.id}>
                 <div className="health-check-title"><Icon size={16}/><strong>{check.title}</strong><span>{({ pass: '通过', review: '需复核', unknown: '未检查' })[check.status]}</span></div>
                 <p>{check.detail}</p>
-                <details className="health-check-evidence"><summary><FileSearch size={12}/>查看证据与建议</summary><p>{check.detail}</p>{check.recommendation && <p>{check.recommendation}</p>}</details>
+                <details className="health-check-evidence"><summary><FileSearch size={13}/>查看证据与建议<ChevronDown size={13}/></summary><div className="health-check-evidence-body"><b>检测结果</b><p>{check.detail}</p>{check.recommendation && <><b>处理建议</b><p>{check.recommendation}</p></>}</div></details>
             </section>;
         })}</div>
     </>;

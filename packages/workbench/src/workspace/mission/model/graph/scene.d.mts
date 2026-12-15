@@ -20,6 +20,7 @@ export function createGraphScene(nodes: MissionNode[], links: Link[], investigat
     group: string;
     page: number;
     pageSize: number;
+    overview?: boolean;
     view: '2d' | '3d';
     yaw: number;
 }): {
