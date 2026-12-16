@@ -29,14 +29,18 @@ export function reconcileCenterRuns(sessions, runs, knownRunIds) {
         || knownRunIds && !knownRunIds.has(session.remote.runId));
     for (const run of runs) {
         const existing = next.find(session => session.remote?.runId === run.id);
+        // The list endpoint returns a summary without the operation log; keep what the
+        // session already has (or start empty) and let the per-session poll fill it in.
+        const operations = Array.isArray(run.operations) ? run.operations : existing?.operations || [];
+        const hydrated = operations === run.operations ? run : { ...run, operations };
         if (existing) {
-            next = next.map(session => session === existing ? applyAgentRun(session, run) : session);
+            next = next.map(session => session === existing ? applyAgentRun(session, hydrated) : session);
         } else {
             const messages = (run.conversation || []).filter(item => ['user', 'assistant'].includes(item.role))
                 .map((item, i) => ({ id: run.id + '-history-' + i, role: item.role, text: item.content }));
             const session = { ...freshMission('center-' + run.id),
                 scope: run.request.scope, note: run.request.note || '', messages };
-            next = [applyAgentRun(session, run), ...next];
+            next = [applyAgentRun(session, hydrated), ...next];
         }
     }
     return next.length ? next : [freshMission('draft')];
