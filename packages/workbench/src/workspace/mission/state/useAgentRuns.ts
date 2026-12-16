@@ -82,17 +82,25 @@ export default function useAgentRuns(sessions: Session[], setSessions: Dispatch<
 
     useEffect(() => {
         let stopped = false;
+        let listTimer: ReturnType<typeof setInterval> | undefined;
         try {
             const bridge = localAgent();
             const cached = new Set(latest.current.flatMap(session => session.remote ? [session.remote.runId] : []));
-            if (bridge.list) void bridge.list().then(({ runs }) => {
-                if (!stopped && Array.isArray(runs)) {
-                    const available = new Set(runs.map(run => run.id));
-                    for (const id of cached) if (!available.has(id)) removed.current.add(id);
-                    setSessions(all => reconcileCenterRuns(all, runs.filter(run => !removed.current.has(run.id)), cached) as Session[]);
-                    setError('');
-                }
-            }).catch(() => { /* Existing local history remains usable when the center is offline or legacy. */ });
+            // Tasks can also be created outside this window (another client, API, agent chat).
+            // Re-list periodically so the rail reflects the center instead of only the first load.
+            const refreshList = () => {
+                if (!bridge.list) return;
+                void bridge.list().then(({ runs }) => {
+                    if (!stopped && Array.isArray(runs)) {
+                        const available = new Set(runs.map(run => run.id));
+                        for (const id of cached) if (!available.has(id)) removed.current.add(id);
+                        setSessions(all => reconcileCenterRuns(all, runs.filter(run => !removed.current.has(run.id)), cached) as Session[]);
+                        setError('');
+                    }
+                }).catch(() => { /* Existing local history remains usable when the center is offline or legacy. */ });
+            };
+            refreshList();
+            listTimer = setInterval(refreshList, 10000);
         } catch { /* Browser preview may have no desktop transport. */ }
         async function poll() {
             await Promise.all(latest.current.map(async session => {
@@ -118,6 +126,7 @@ export default function useAgentRuns(sessions: Session[], setSessions: Dispatch<
         const timer = setInterval(() => { void poll(); }, 1000);
         return () => {
             stopped = true; clearInterval(timer);
+            if (listTimer !== undefined) clearInterval(listTimer);
             if (mergeTimer.current !== undefined) clearTimeout(mergeTimer.current);
             mergeTimer.current = undefined; queuedSnapshots.current.clear();
         };
